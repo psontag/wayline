@@ -280,6 +280,8 @@ export const GenerateRequest = z
     route: z.string().optional(),
     /** Fewer proposals than usual, e.g. when several requests share one list. */
     maxProposals: z.number().int().min(1).optional(),
+    /** Routes to stay away from, as encoded lines. See routeOutline(). */
+    avoid: z.array(z.string()).optional(),
     /**
      * Start and end on the network at the given places, not at a station
      * nearby, e.g. to plan one day of a trip again.
@@ -389,6 +391,8 @@ export type GenerateProgress = z.infer<typeof GenerateProgress>;
 
 /** The limit to relax when nothing fits. */
 export const FailedLimit = z.enum([
+  /** Routes fit, but all are close to one in `avoid`. */
+  "avoid",
   "area",
   "days",
   "kmPerDay",

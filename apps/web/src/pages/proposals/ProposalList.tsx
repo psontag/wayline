@@ -20,7 +20,14 @@ import {
   Suggestion,
   useFormat,
 } from "@wayline/ui";
-import { ArrowRight, Mountain, RotateCcw, SearchX } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Mountain,
+  RefreshCw,
+  RotateCcw,
+  SearchX,
+} from "lucide-react";
 import {
   type ReactNode,
   useLayoutEffect,
@@ -71,6 +78,10 @@ export type ProposalListProps = {
   /** Why saving the selected proposal failed. */
   openError?: string;
   onRelax: (request: GenerateRequest) => void;
+  /** Searches for other routes than all shown so far. */
+  onShowOthers: () => void;
+  /** Back to the list before "Show others". */
+  onBack?: () => void;
   /** With several starts: where a proposal starts, and the train there. */
   startOf?: (proposal: Proposal) => string | undefined;
   /** First tag of a card: how the train comes in on a day trip. */
@@ -94,6 +105,8 @@ export function ProposalList({
   opening,
   openError,
   onRelax,
+  onShowOthers,
+  onBack,
   startOf,
   wayOf,
   also,
@@ -134,13 +147,23 @@ export function ProposalList({
     picked ? selected : undefined,
   );
 
+  const back = onBack && (
+    <Button variant="ghost" onClick={onBack}>
+      <ArrowLeft aria-hidden />
+      {t("others.back")}
+    </Button>
+  );
+  const limit = status === "failed" ? generation.failedLimit : undefined;
   const message =
-    status === "failed" && generation.failedLimit ? (
-      <NoResult
-        request={request}
-        onRelax={onRelax}
-        limit={generation.failedLimit}
+    limit === "avoid" ? (
+      <MessagePanel
+        icon={<SearchX aria-hidden />}
+        title={t("others.none")}
+        text={t("others.noneText", { start: request.startStation?.name ?? "" })}
+        actions={back}
       />
+    ) : limit ? (
+      <NoResult request={request} onRelax={onRelax} limit={limit} />
     ) : status === "error" ? (
       <Failure retry={generation.retry} />
     ) : status === "cancelled" && proposals.length === 0 ? (
@@ -215,6 +238,17 @@ export function ProposalList({
           />
         ))}
         {status === "running" && <ProposalCardSkeleton />}
+        {(status === "done" || back) && (
+          <div className="flex flex-col gap-1">
+            {status === "done" && (
+              <Button onClick={onShowOthers}>
+                <RefreshCw aria-hidden />
+                {t("others.show")}
+              </Button>
+            )}
+            {back}
+          </div>
+        )}
       </PanelSection>
     </div>
   );
@@ -620,7 +654,7 @@ function NoResult({
   onRelax,
 }: {
   request: GenerateRequest;
-  limit: NonNullable<Generation["failedLimit"]>;
+  limit: Exclude<NonNullable<Generation["failedLimit"]>, "avoid">;
   onRelax: (request: GenerateRequest) => void;
 }) {
   const { t } = useTranslation("proposals");

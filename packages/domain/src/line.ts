@@ -45,6 +45,20 @@ export function encodeLine(coords: LonLat[]): string {
   );
 }
 
+const OUTLINE_KM = 0.5;
+
+/** The course of a route with a point about every 500 m, as an encoded line. */
+export function routeOutline(legs: Leg[]): string {
+  const points = routePoints(legs);
+  let last = -Infinity;
+  const kept = points.filter((p, i) => {
+    if (i < points.length - 1 && p.km - last < OUTLINE_KM) return false;
+    last = p.km;
+    return true;
+  });
+  return encodeLine(kept.map((p) => p.coord));
+}
+
 /** All points of the legs, with km from the first point. */
 export function routePoints(legs: Leg[]): RoutePoint[] {
   const out: RoutePoint[] = [];
