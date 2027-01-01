@@ -92,6 +92,12 @@ const meters = (lon1: number, lat1: number, lon2: number, lat2: number) =>
     (lat2 - lat1) * M_PER_DEG,
   );
 
+/**
+ * Nodes taken from the queue by all routes, for the benchmark (`pnpm bench`).
+ * The count doesn't depend on machine speed.
+ */
+export const routeCounts = { settled: 0 };
+
 /** A* on the routing tiles. Loads tiles as the search reaches them. */
 export class Router {
   private keys: Set<string>;
@@ -597,6 +603,7 @@ export class Router {
         }
       }
     }
+    routeCounts.settled += done.size;
     if (best === Infinity) return undefined;
     if (bestEnd === undefined)
       return this.leg([{ tile: a.tile, e: a.e, f0: a.f, f1: b.f }]);

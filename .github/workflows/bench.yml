@@ -1,10 +1,19 @@
-# Search benchmark on PRs with the perf label: the PR next to its base.
+# Search benchmark on PRs that change the search or the routing: the PR next to
+# its base. Fails when the PR needs over 20 % more work.
 # See "Search benchmark" in docs/09-development.md.
 name: Bench
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - .github/workflows/bench.yml
+      - packages/domain/src/**
+      - packages/planner/bench/**
+      - packages/planner/src/**
+      - packages/providers/src/TiledNetworkSource.ts
+      - packages/providers/src/networkTile.ts
+      - packages/router/src/**
+      - "!**/*.test.ts"
 
 permissions:
   contents: read
@@ -15,7 +24,6 @@ concurrency:
 
 jobs:
   bench:
-    if: contains(github.event.pull_request.labels.*.name, 'perf')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -26,9 +34,20 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
+      # New route data only exists after the merge, so there is nothing to run on.
+      - id: changed
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
+          if git diff --quiet FETCH_HEAD HEAD -- pipeline; then
+            echo "data=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "data=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::This PR changes the route data. Skipped the benchmark."
+          fi
+
       # The route data the data workflow saves on main. Building it here would
       # mean an 8 GB download.
-      - id: data
+      - if: steps.changed.outputs.data == 'false'
         uses: actions/cache/restore@v6.1.0
         with:
           path: |
@@ -36,17 +55,16 @@ jobs:
             apps/web/public/data/de-*
           key: data-none
           restore-keys: data-
-      - if: steps.data.outputs.cache-matched-key == ''
-        run: echo "::notice::No route data in the cache yet. Skipped the benchmark."
+          fail-on-cache-miss: true
 
       # Without time limits, so the work counts are exact on any machine.
       - name: Benchmark the base
-        if: steps.data.outputs.cache-matched-key != ''
+        if: steps.changed.outputs.data == 'false'
         env:
           BENCH_TIME_LIMITS: "0"
+          BENCH_RUNS: "1"
           BENCH_OUT: ${{ runner.temp }}/base.json
         run: |
-          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
           git worktree add -q "$RUNNER_TEMP/base" FETCH_HEAD
           ln -s "$PWD"/apps/web/public/data/latest.json "$PWD"/apps/web/public/data/de-* "$RUNNER_TEMP/base/apps/web/public/data/"
           cd "$RUNNER_TEMP/base"
@@ -54,12 +72,17 @@ jobs:
           pnpm bench
 
       - name: Benchmark the PR
-        if: steps.data.outputs.cache-matched-key != ''
+        if: steps.changed.outputs.data == 'false'
         env:
           BENCH_TIME_LIMITS: "0"
+          BENCH_RUNS: "1"
           BENCH_BASE: ${{ runner.temp }}/base.json
+          BENCH_MAX_MORE: "20"
+        # With pipefail, so a failed benchmark fails the step.
+        shell: bash
         run: |
-          pnpm bench | tee "$RUNNER_TEMP/bench.txt"
+          status=0
+          pnpm bench | tee "$RUNNER_TEMP/bench.txt" || status=$?
           {
             echo "## Search benchmark"
             echo
@@ -67,3 +90,4 @@ jobs:
             echo
             grep '^|' "$RUNNER_TEMP/bench.txt"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
