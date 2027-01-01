@@ -8,6 +8,7 @@ import { AppShell } from "./components/AppShell";
 import { ErrorScreen, NotFoundScreen } from "./components/ErrorPanel";
 import { DevComponentsPage } from "./pages/DevComponentsPage";
 import { validateDayTripSearch } from "./pages/dayTrip/search";
+import { validateMultiTripSearch } from "./pages/multiTrip/search";
 import { validateNewTripSearch } from "./pages/newTrip/search";
 import { validateProposalsSearch } from "./pages/proposals/search";
 import { SettingsPage } from "./pages/settings/SettingsPage";
@@ -47,6 +48,16 @@ const dayTripRoute = createRoute({
   component: lazyRouteComponent(
     () => import("./pages/dayTrip/DayTripPage"),
     "DayTripPage",
+  ),
+});
+
+const multiTripRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/multi",
+  validateSearch: validateMultiTripSearch,
+  component: lazyRouteComponent(
+    () => import("./pages/multiTrip/MultiTripPage"),
+    "MultiTripPage",
   ),
 });
 
@@ -111,6 +122,7 @@ const routeTree = rootRoute.addChildren([
   tripListRoute,
   newTripRoute,
   dayTripRoute,
+  multiTripRoute,
   planTripRoute,
   importTripRoute,
   proposalsRoute,

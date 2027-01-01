@@ -71,10 +71,10 @@ export function dayRequests(trip: {
 }
 
 /** The distances, with another current one in place of the nearest. */
-export function kmOptions(current: number): number[] {
+export function kmOptions(current: number, choices = kmChoices): number[] {
   const off = (km: number) => Math.abs(km - current);
-  const nearest = kmChoices.reduce((a, b) => (off(b) < off(a) ? b : a));
-  return kmChoices.map((km) => (km === nearest ? current : km));
+  const nearest = choices.reduce((a, b) => (off(b) < off(a) ? b : a));
+  return choices.map((km) => (km === nearest ? current : km));
 }
 
 /** Sorted choices with the current value, when it is not one of them. */

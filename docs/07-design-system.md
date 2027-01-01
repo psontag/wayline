@@ -186,6 +186,7 @@ A screen has at most one primary button (`variant="primary"`, accent fill). Ever
 | Trip list | New trip |
 | New trip | None. The cards are the choices. |
 | Day trip | Open trip |
+| Multi-day trip | Show trips, then Open trip |
 | Plan | Show trips. On Where, Ride n days once a signed route is picked. |
 | Proposals | Open trip |
 | Import | Create trip |
@@ -297,7 +298,7 @@ Every side panel follows these rules: the trip editor, proposals, new trip, impo
 - The panel header names the level. On the top level: title and its menu. On a detail level: back button and switches to the items next to it (day chips, prev and next).
 - Below the header the panel is a stack of sections. Nothing else.
 - Forms are panels too (plan, import). Their sections hold form fields and don't fold. The submit button sits in a footer under the sections.
-- Day trip: the settings sit above the Proposals section in the same panel. They apply at once, without a submit button. The rare ones are in More, folded.
+- Day trip, and multi-day trip with its trips: the settings sit above the Proposals section in the same panel. They apply at once, without a submit button. The rare ones are in More, folded.
 - Proposals: the header names the search (places and dates). One Proposals section holds the cards. Search progress is its notice.
 - Actions for the whole screen (save state, undo, share, export) sit in the top bar, not in the panel.
 - The map and the panel stay in sync: hovering an item highlights it on the map, clicking it on the map opens it in the panel.
@@ -380,6 +381,7 @@ Click a day card, a route on the map or a day chip to open a day.
 | Trip list | Trips, Select, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
 | Proposals | Places, dates | Proposals |
 | Day trip | Day trip | Ride, More (folded), Proposals |
+| Multi-day trip | Multi-day trip | Start, Days, Ride, More (folded). With the trips: Days (folded), Ride, More (folded), Proposals |
 | Plan, Where | Where to ride, tabs Areas · Signed routes · A place | Days, Train from home (folded), then the tab: Areas, Signed routes or Start |
 | Plan, Area | All areas, area name, train time, a line with weather and trains, the 16-day strip | Start, Signed routes. The footer holds shape, km a day, More settings and Show trips. |
 | Plan, Trip | Where, Trip settings | Trip, Start and end, When, Ride, Hotel (several days) |
@@ -436,6 +438,8 @@ The same thing always has the same name in the UI. Translations use one fixed te
 | Anywhere | A one-day ride in any direction, back by train |
 | With the wind | Planning a day trip with the wind forecast |
 | Train out | Taking the train to the start of a ride that ends at home |
+| Finish | Where a multi-day trip ends: any, at start, train home or a place |
+| Train home | A multi-day trip that ends at a station |
 | Back by | Latest arrival on the last day |
 | Half day, short day | A day shortened by a late start or an early back-by time |
 | Proposed route | The route of a stage as proposed, shown after a change |
