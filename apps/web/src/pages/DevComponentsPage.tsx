@@ -1394,6 +1394,7 @@ function ProposalDemos() {
             days={days}
             selected={selected === n}
             onSelect={() => setSelected(n)}
+            onDiscard={() => undefined}
           >
             <Button variant="primary">{t("demo.openTrip")}</Button>
           </ProposalCard>

@@ -135,7 +135,7 @@ export class LocalTripStore implements TripStore {
   }
 }
 
-async function indexedDbOrMemory(): Promise<KeyValue> {
+export async function indexedDbOrMemory(): Promise<KeyValue> {
   try {
     const store = createStore("wayline", "trips");
     await keys(store);

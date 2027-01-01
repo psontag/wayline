@@ -7,6 +7,7 @@ import {
   CloudRain,
   CloudSun,
   Euro,
+  EyeOff,
   FilePen,
   Heart,
   List,
@@ -62,6 +63,7 @@ export const sectionIcons = {
   completed: CircleCheck,
   drafts: FilePen,
   shared: Users,
+  discarded: EyeOff,
   more: SlidersHorizontal,
 };
 

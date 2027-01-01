@@ -224,6 +224,22 @@ export const Shares = z.object({
 });
 export type Shares = z.infer<typeof Shares>;
 
+/** A proposal the user doesn't want to see again. */
+export const Discarded = z.object({
+  id: z.string().min(1).max(100),
+  /** Title of its card, e.g. "Via Baunach". */
+  name: z.string().max(200),
+  /** Towns on the way. */
+  via: z.array(z.string().max(200)).max(20),
+  /** Meters */
+  distance: z.number().nonnegative(),
+  /** Its course, see routeOutline. */
+  line: z.string().min(1).max(50_000),
+  /** ISO timestamp */
+  createdAt: z.iso.datetime(),
+});
+export type Discarded = z.infer<typeof Discarded>;
+
 export const WeatherSample = z.object({
   /** Local time "YYYY-MM-DDTHH:MM" */
   time: z.string(),

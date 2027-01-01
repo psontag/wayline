@@ -233,7 +233,7 @@ Routes for one day of a trip, to the same stop or to another town. The editor's 
 
 ## Routes to avoid
 
-A request can have `avoid`: routes shown before, as encoded lines with a point about every 500 m. The search then looks for others.
+A request can have `avoid`: routes shown before or discarded, as encoded lines with a point about every 500 m. The search then looks for others.
 
 - A route is dropped when more than 60 % of its km are in the corridor of one of them, in either direction. The parts near both ends don't count. See `avoided.ts`.
 - Candidates whose nodes all lie along one of them are not tried.

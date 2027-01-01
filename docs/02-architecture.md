@@ -12,8 +12,8 @@ Browser (React SPA)
  ├─ weather → Open-Meteo
  └─ calls → Cloudflare Worker (one hostname, behind Access)
               ├─ static assets: the SPA and geodata (/data/*)
-              ├─ /api: trips
-              └─ storage: trips in D1
+              ├─ /api: trips, discarded routes
+              └─ storage: both in D1
 
 GitHub Action (push to main) → Cloudflare setup → deploy
 GitHub Action (monthly, pipeline change) → geodata → deploy
@@ -98,6 +98,8 @@ How the UI shows each code: `13-errors.md`.
 | `PUT /api/trips/:id` | Save a trip. Fails with `CONFLICT` if `updatedAt` doesn't match. |
 | `DELETE /api/trips/:id` | Delete a trip |
 | `GET/PUT /api/trips/:id/shares` | Emails a trip is shared with. Owner only. |
+| `GET /api/discarded` | The user's discarded routes, newest first |
+| `PUT/DELETE /api/discarded/:id` | Discard a route, bring it back |
 | `GET /data/*` | Geodata (static assets) |
 
 ## Geodata

@@ -1,4 +1,5 @@
 import {
+  type Discarded,
   type GenerateRequest,
   headwindShare,
   type Proposal,
@@ -40,6 +41,7 @@ import { useTripsWeather } from "../../data/queries";
 import { stageWind } from "../tripEditor/stageWeather";
 import { useWindStart } from "../tripEditor/useWindStart";
 import { bedsNear, useTripPlaces } from "../tripEditor/stopChoices";
+import { DiscardedRoutes } from "./DiscardedRoutes";
 import { proposalLetter, routeColorAt } from "./routeColor";
 import {
   type ComparisonTag,
@@ -82,6 +84,13 @@ export type ProposalListProps = {
   onShowOthers: () => void;
   /** Back to the list before "Show others". */
   onBack?: () => void;
+  /** name: title of the card. */
+  onDiscard: (proposal: Proposal, name: string) => void;
+  /** A search for others in place of discarded ones runs. */
+  replacing: boolean;
+  /** All discarded routes, also from other searches. */
+  discarded: Discarded[];
+  onBringBack: (route: Discarded) => void;
   /** With several starts: where a proposal starts, and the train there. */
   startOf?: (proposal: Proposal) => string | undefined;
   /** First tag of a card: how the train comes in on a day trip. */
@@ -107,6 +116,10 @@ export function ProposalList({
   onRelax,
   onShowOthers,
   onBack,
+  onDiscard,
+  replacing,
+  discarded,
+  onBringBack,
   startOf,
   wayOf,
   also,
@@ -153,27 +166,37 @@ export function ProposalList({
       {t("others.back")}
     </Button>
   );
+  const discardedRoutes = (open: boolean) => (
+    <DiscardedRoutes
+      routes={discarded}
+      defaultOpen={open}
+      onBringBack={onBringBack}
+    />
+  );
   const limit = status === "failed" ? generation.failedLimit : undefined;
-  const message =
-    limit === "avoid" ? (
-      <MessagePanel
-        icon={<SearchX aria-hidden />}
-        title={t("others.none")}
-        text={t("others.noneText", { start: request.startStation?.name ?? "" })}
-        actions={back}
-      />
-    ) : limit ? (
-      <NoResult request={request} onRelax={onRelax} limit={limit} />
-    ) : status === "error" ? (
-      <Failure retry={generation.retry} />
-    ) : status === "cancelled" && proposals.length === 0 ? (
-      <Cancelled retry={generation.retry} />
-    ) : undefined;
+  const nothingLeft =
+    limit === "avoid" ||
+    (status === "done" && proposals.length === 0 && !replacing);
+  const message = nothingLeft ? (
+    <MessagePanel
+      icon={<SearchX aria-hidden />}
+      title={t("others.none")}
+      text={t("others.noneText", { start: request.startStation?.name ?? "" })}
+      actions={back}
+    />
+  ) : limit ? (
+    <NoResult request={request} onRelax={onRelax} limit={limit} />
+  ) : status === "error" ? (
+    <Failure retry={generation.retry} />
+  ) : status === "cancelled" && proposals.length === 0 ? (
+    <Cancelled retry={generation.retry} />
+  ) : undefined;
   if (message) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {settings}
         {message}
+        {nothingLeft && discardedRoutes(true)}
       </div>
     );
   }
@@ -230,6 +253,7 @@ export function ProposalList({
             onSelect={() => onSelect(p.id)}
             onHover={(hover) => onHover(hover ? p.id : undefined)}
             onHoverDay={onHoverDay}
+            onDiscard={(name) => onDiscard(p, name)}
             onOpen={() => onOpen(p)}
             opening={opening === p.id}
             openError={p.id === selected ? openError : undefined}
@@ -237,7 +261,7 @@ export function ProposalList({
             way={wayOf?.(p)}
           />
         ))}
-        {status === "running" && <ProposalCardSkeleton />}
+        {(status === "running" || replacing) && <ProposalCardSkeleton />}
         {(status === "done" || back) && (
           <div className="flex flex-col gap-1">
             {status === "done" && (
@@ -250,6 +274,7 @@ export function ProposalList({
           </div>
         )}
       </PanelSection>
+      {discardedRoutes(false)}
     </div>
   );
 }
@@ -401,6 +426,7 @@ function ProposalItem({
   onSelect,
   onHover,
   onHoverDay,
+  onDiscard,
   onOpen,
   opening,
   openError,
@@ -430,6 +456,7 @@ function ProposalItem({
   onSelect: () => void;
   onHover: (hover: boolean) => void;
   onHoverDay: (day: number | undefined) => void;
+  onDiscard: (name: string) => void;
   onOpen: () => void;
   opening: boolean;
   openError: string | undefined;
@@ -620,6 +647,7 @@ function ProposalItem({
       })}
       selected={selected}
       onSelect={onSelect}
+      onDiscard={() => onDiscard(name)}
       onHover={onHover}
       onHoverDay={onHoverDay}
     >
