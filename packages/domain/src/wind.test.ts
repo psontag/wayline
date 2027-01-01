@@ -8,15 +8,17 @@ import type {
   Trip,
   WeatherSample,
 } from "./schema";
-import type { WindShares } from "./weather";
+import { weatherAlongStage, type WindShares } from "./weather";
 import {
   dayWind,
   headwindShare,
   isOpenRide,
   plansWithWind,
   reverseTrip,
+  turnHint,
   windAt,
   windEffort,
+  windStart,
 } from "./wind";
 
 const wind = (head: number, tail: number, avgSpeed = 20): WindShares => ({
@@ -186,5 +188,97 @@ describe("planning with the wind", () => {
     expect(plansWithWind({ ...request, kind: "multi-day-loop" })).toBe(false);
     expect(plansWithWind({ ...request, startDate: undefined })).toBe(false);
     expect(plansWithWind({ ...request, withWind: false })).toBe(false);
+  });
+});
+
+describe("turnHint", () => {
+  it("says the wind turned when the headwind grew since planning", () => {
+    expect(turnHint({ headwind: 0.1 }, 0.9, 0.1)).toBe("turned");
+  });
+
+  it("only offers the better way when the ride was picked like that", () => {
+    expect(turnHint({ headwind: 0.9 }, 0.9, 0.1)).toBe("better");
+    expect(turnHint(undefined, 0.9, 0.1)).toBe("better");
+  });
+
+  it("is quiet when the other way does not help", () => {
+    expect(turnHint({ headwind: 0.1 }, 0.5, 0.4)).toBeUndefined();
+  });
+
+  it("stays quiet once kept, until the headwind grows again", () => {
+    expect(turnHint({ headwind: 0.6, kept: true }, 0.6, 0.1)).toBeUndefined();
+    expect(turnHint({ headwind: 0.6, kept: true }, 0.8, 0.1)).toBe("turned");
+  });
+
+  it("counts a gain of exactly 20 points", () => {
+    expect(turnHint(undefined, 0.6, 0.4)).toBe("better");
+  });
+});
+
+describe("windStart", () => {
+  const date = "2027-06-12";
+  // 54 km due east: 3 h riding, 3 h 22 with breaks.
+  const route = [
+    { coord: [10, 50] as LonLat, km: 0 },
+    { coord: [10.755, 50] as LonLat, km: 54 },
+  ];
+  const stats = { distance: 54_000, ascent: 0 };
+  const start = (
+    byHour: (hour: number) => { from: number; rain?: number },
+    options: Partial<Parameters<typeof windStart>[1]> = {},
+  ) =>
+    windStart(
+      (startTime) =>
+        weatherAlongStage(
+          route as Parameters<typeof weatherAlongStage>[0],
+          { date, startTime, avgSpeed: 18 },
+          (_, time) => {
+            const { from, rain = 0 } = byHour(Number(time.slice(11, 13)));
+            return {
+              time,
+              temperature: 15,
+              apparentTemperature: 15,
+              precipitation: rain,
+              precipitationProbability: rain ? 1 : 0,
+              windSpeed: 20,
+              windGusts: 30,
+              windDirection: from,
+            };
+          },
+        ),
+      { stats, avgSpeed: 18, start: "09:00", ...options },
+    );
+  // From the east until noon, then from the west.
+  const turnsAtNoon = (hour: number) => ({ from: hour < 12 ? 90 : 270 });
+
+  it("waits for the wind to turn at noon", () => {
+    const hint = start(turnsAtNoon);
+    expect(hint?.start).toBe("12:00");
+    expect(hint?.before).toBeGreaterThan(0.8);
+    expect(hint?.after).toBe(0);
+  });
+
+  it("is quiet when the wind stays the same", () => {
+    expect(start(() => ({ from: 90 }))).toBeUndefined();
+  });
+
+  it("does not trade headwind for rain", () => {
+    expect(
+      start((h) => ({ ...turnsAtNoon(h), rain: h < 12 ? 0 : 2 })),
+    ).toBeUndefined();
+  });
+
+  it("leaves out starts that are over and rides in the dark", () => {
+    const morning = (hour: number) => ({ from: hour < 12 ? 270 : 90 });
+    expect(start(morning, { start: "11:00" })?.start).toBeDefined();
+    expect(
+      start(morning, { start: "11:00", earliest: "10:30" }),
+    ).toBeUndefined();
+    const daylight = {
+      date,
+      sunrise: `${date}T07:00`,
+      sunset: `${date}T14:00`,
+    };
+    expect(start(turnsAtNoon, { daylight })?.start).not.toBe("12:00");
   });
 });

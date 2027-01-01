@@ -105,6 +105,8 @@ export function withStartDate(
   const next = { ...trip };
   delete next.status;
   delete next.startDate;
+  // Was for the old date.
+  delete next.plannedWind;
   if (!startDate) return next;
   const last = lastDay({ startDate, stageCount: trip.stages.length });
   return last && last < today

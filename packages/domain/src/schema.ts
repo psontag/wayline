@@ -197,6 +197,16 @@ export const Trip = z.object({
   /** Without it, no dates or weather. */
   startDate: IsoDate.optional(),
   settings: Settings,
+  /**
+   * One-day trips: headwind share when the ride was picked, 0 to 1. Shows
+   * whether the wind turned since. kept: the rider keeps the direction.
+   */
+  plannedWind: z
+    .object({
+      headwind: z.number().min(0).max(1),
+      kept: z.boolean().optional(),
+    })
+    .optional(),
   stages: z.array(Stage),
   /** Stages as proposed. A changed stage can go back to its proposal. */
   proposed: z.array(Stage).optional(),
