@@ -115,7 +115,7 @@ Derived when shown: dates, weather, booking links.
 |---|---|
 | Move or add a via point | The legs next to it and the stats of that stage. If the new route would ride out to a join and back along the old route, the join goes and the next leg is routed too. Up to 2 joins per side, never a via point, the start or the stop. |
 | Remove a via point | The two legs next to it become one |
-| Move a stop | Only the leg that passes the new stop, split at it. This and the next stage get new stats. A stop that is not the proposed one leaves the route first, so a place has the same route whatever the stop was. |
+| Move a stop | Only the leg that passes the new stop, split at it. A day that gets over 35 % longer than the longer of the two was planned is routed anew through its via points, so it does not ride to the old stop and back. This and the next stage get new stats. A stop that is not the proposed one leaves the route first, so a place has the same route whatever the stop was. |
 | Take another route | The stage's legs and stats from the generator's day, via points dropped. To the same stop, hotel and next stage stay. To another town, the stop moves, the hotel is the generator's pick and the next stage rides the generator's path on. |
 | Revert a stage | Route, stop and hotel as proposed. The next stage starts at the proposed stop. |
 | Select a hotel | Stop moves to the hotel. Same as moving a stop. |
