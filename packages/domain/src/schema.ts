@@ -177,6 +177,13 @@ export type Settings = z.infer<typeof Settings>;
 
 export const TRIP_SCHEMA_VERSION = 1;
 
+/**
+ * draft: opened from a proposal and not kept. completed: ridden. Trips
+ * without a status are planned with a start date, else wanted.
+ */
+export const TripStatus = z.enum(["draft", "completed"]);
+export type TripStatus = z.infer<typeof TripStatus>;
+
 export const Trip = z.object({
   schemaVersion: z.literal(TRIP_SCHEMA_VERSION),
   id: z.string(),
@@ -186,6 +193,7 @@ export const Trip = z.object({
   /** Conflict check on save. */
   updatedAt: z.iso.datetime(),
   kind: TripKind,
+  status: TripStatus.optional(),
   /** Without it, no dates or weather. */
   startDate: IsoDate.optional(),
   settings: Settings,
@@ -330,6 +338,8 @@ export const Proposal = z.object({
   tags: z.array(RouteTag).optional(),
   /** Open day ride the other way: train out, ride home. */
   homeward: z.boolean().optional(),
+  /** Day trips with the wind: below 1 the wind helps. */
+  windFactor: z.number().optional(),
   /** 0 to 1: share of km on signed cycle routes. */
   signedShare: z.number().optional(),
   /**

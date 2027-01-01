@@ -1,4 +1,5 @@
 import {
+  isExpiredDraft,
   summarizeTrip,
   type Trip,
   type TripSummary,
@@ -8,8 +9,16 @@ import type { Db } from "./db";
 
 const notFound = (id: string) => new WaylineError("NOT_FOUND", `No trip ${id}`);
 
-/** Own trips and trips shared with the user, last updated first. */
-export async function listTrips(db: Db, email: string): Promise<TripSummary[]> {
+/**
+ * Own trips and trips shared with the user, last updated first. Deletes the
+ * user's expired drafts.
+ */
+export async function listTrips(
+  db: Db,
+  email: string,
+  now = new Date(),
+): Promise<TripSummary[]> {
+  await addVia(db, email);
   const { results } = await db
     .prepare(
       `SELECT summary, 0 AS shared, updated_at FROM trips WHERE owner = ?
@@ -20,10 +29,43 @@ export async function listTrips(db: Db, email: string): Promise<TripSummary[]> {
     )
     .bind(email, email)
     .all<{ summary: string; shared: number }>();
-  return results.map((r) => {
+  const trips = results.map((r) => {
     const summary: TripSummary = JSON.parse(r.summary);
     return r.shared ? { ...summary, shared: true } : summary;
   });
+  const expired = trips.filter((t) => !t.shared && isExpiredDraft(t, now));
+  for (const { id, updatedAt } of expired) {
+    // Not if it was changed in between.
+    await db
+      .prepare(
+        "DELETE FROM trips WHERE id = ? AND owner = ? AND updated_at = ?",
+      )
+      .bind(id, email, updatedAt)
+      .run();
+  }
+  return trips.filter((t) => !expired.includes(t));
+}
+
+/** Summaries saved before they had `via` get it once. */
+async function addVia(db: Db, email: string) {
+  const { results } = await db
+    .prepare(
+      `SELECT id, data, updated_at FROM trips
+       WHERE json_extract(summary, '$.via') IS NULL AND (owner = ? OR EXISTS
+       (SELECT 1 FROM shares WHERE trip_id = trips.id AND email = ?))`,
+    )
+    .bind(email, email)
+    .all<{ id: string; data: string; updated_at: string }>();
+  for (const row of results) {
+    await db
+      .prepare("UPDATE trips SET summary = ? WHERE id = ? AND updated_at = ?")
+      .bind(
+        JSON.stringify(summarizeTrip(JSON.parse(row.data) as Trip)),
+        row.id,
+        row.updated_at,
+      )
+      .run();
+  }
 }
 
 /** A trip the user owns or that is shared with them. */

@@ -1,5 +1,6 @@
 import {
   addDays,
+  isExpiredDraft,
   parseTrip,
   summarizeTrip,
   type Trip,
@@ -40,8 +41,11 @@ export class LocalTripStore implements TripStore {
     const kv = await this.kv();
     const ids = (await kv.keys()).filter((k) => k.startsWith(TRIP));
     const trips = await Promise.all(ids.map((k) => kv.get(k)));
-    return trips
-      .map((t) => summarizeTrip(parseTrip(t)))
+    const summaries = trips.map((t) => summarizeTrip(parseTrip(t)));
+    const expired = summaries.filter((t) => isExpiredDraft(t, this.now()));
+    await Promise.all(expired.map((t) => kv.del(TRIP + t.id)));
+    return summaries
+      .filter((t) => !expired.includes(t))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 

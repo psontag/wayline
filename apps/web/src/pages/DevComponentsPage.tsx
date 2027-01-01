@@ -45,7 +45,7 @@ import {
   NumberInput,
   PlaceMarker,
   RadioCards,
-  TripCard,
+  TripRow,
   AlternativeMarker,
   DateButton,
   ElevationProfile,
@@ -94,6 +94,8 @@ import {
   type RainKind,
   RainLegend,
   RainStrip,
+  RideDayPicker,
+  TripKindCard,
 } from "@wayline/ui";
 import {
   Mountain,
@@ -106,7 +108,6 @@ import {
   Pencil,
   Redo2,
   Share2,
-  Users,
   TrainFront,
   Trash2,
   Undo2,
@@ -1042,30 +1043,30 @@ function FormDemos() {
   );
 }
 
-const demoPreview: [number, number][] = [
-  [10.9, 49.9],
-  [10.95, 50.02],
-  [11.06, 50.14],
-  [11.2, 50.2],
-  [11.32, 50.24],
-  [11.45, 50.1],
-  [11.57, 49.94],
-];
-
 function TripDemos() {
   const { t } = useTranslation("devComponents");
   const [dialog, setDialog] = useState(false);
   const [shareDialog, setShareDialog] = useState(false);
+  const [openRow, setOpenRow] = useState(true);
+  const [checked, setChecked] = useState(true);
   return (
     <Section title={t("section.trips")}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TripCard
-          title={<a href="#trip">{t("demo.tripName")}</a>}
-          badge={<Badge>{t("demo.oneWay")}</Badge>}
-          dates={t("demo.tripDates")}
-          stats={t("demo.tripStats")}
-          preview={demoPreview}
-          actions={
+        <ul className="flex flex-col gap-1">
+          <TripRow
+            title={t("demo.tripName")}
+            color="route1"
+            stats={t("demo.tripStats")}
+            open={openRow}
+            onClick={() => setOpenRow(!openRow)}
+            selection={{
+              checked: false,
+              active: false,
+              label: t("demo.selectTrip"),
+              onToggle: () => undefined,
+            }}
+          >
+            <Button size="sm">{t("demo.openTrip")}</Button>
             <Menu
               trigger={
                 <IconButton
@@ -1086,21 +1087,29 @@ function TripDemos() {
                 {t("demo.delete")}
               </MenuItem>
             </Menu>
-          }
-        />
-        <TripCard
-          title={<a href="#trip">{t("demo.tripName")}</a>}
-          badge={<Badge>{t("demo.oneWay")}</Badge>}
-          dates={t("demo.tripDates")}
-          stats={t("demo.tripStats")}
-          byline={
-            <>
-              <Users aria-hidden />
-              {t("demo.sharedBy")}
-            </>
-          }
-          preview={demoPreview}
-        />
+          </TripRow>
+          <TripRow
+            title={t("demo.tripName")}
+            badge={<Badge>{t("demo.draft")}</Badge>}
+            subtitle={t("demo.sharedBy")}
+            stats={t("demo.tripStats")}
+            onClick={() => setChecked(!checked)}
+            selection={{
+              checked,
+              active: true,
+              label: t("demo.selectTrip"),
+              onToggle: () => setChecked(!checked),
+            }}
+            notice={
+              <ChangeNotice
+                title={t("demo.ridden")}
+                actionLabel={t("demo.yes")}
+                onAction={() => undefined}
+                secondary={{ label: t("demo.no"), onClick: () => undefined }}
+              />
+            }
+          />
+        </ul>
         <div className="flex flex-col items-start gap-3">
           <div className="flex gap-2">
             <Button variant="danger" onClick={() => setDialog(true)}>
@@ -1295,6 +1304,52 @@ function ProposalDemos() {
               />
             ),
           }))}
+        />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <TripKindCard
+          kind="day"
+          title={t("demo.kindDay")}
+          text={t("demo.kindText")}
+          className="md:col-span-2"
+        >
+          <RideDayPicker
+            aria-label={t("demo.rideDays")}
+            days={[
+              {
+                label: t("demo.rideToday"),
+                rain: "showers",
+                weather: t("demo.rideTodayWeather"),
+                wind: { to: 90, speed: 24, text: t("demo.rideTodayWind") },
+                onPick: () => {},
+              },
+              {
+                label: t("demo.rideTomorrow"),
+                selected: true,
+                rain: "dry",
+                weather: t("demo.rideTomorrowWeather"),
+                wind: { to: 45, speed: 12, text: t("demo.rideTomorrowWind") },
+                onPick: () => {},
+              },
+            ]}
+            other={{
+              label: t("demo.rideOther"),
+              hint: t("demo.rideOther"),
+              value: "",
+              min: "2027-01-01",
+              onPick: () => {},
+            }}
+          />
+        </TripKindCard>
+        <TripKindCard
+          kind="multi"
+          title={t("demo.kindMulti")}
+          text={t("demo.kindText")}
+        />
+        <TripKindCard
+          kind="explore"
+          title={t("demo.kindExplore")}
+          text={t("demo.kindText")}
         />
       </div>
       <div className="flex max-w-panel flex-col gap-3">

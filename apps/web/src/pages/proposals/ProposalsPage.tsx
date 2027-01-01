@@ -8,20 +8,20 @@ import {
   timeToHours,
   windAt,
 } from "@wayline/domain";
-import { Button, MessagePanel, useFormat } from "@wayline/ui";
+import { Button, cn, MessagePanel, useFormat } from "@wayline/ui";
 import { useTrainTime } from "./useTrainTime";
 import { Route } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebouncedHover } from "../../components/useDebouncedHover";
 import { useIsPhone } from "../../components/useIsPhone";
 import { useDayWind } from "../../data/queries";
 import { useFailedText } from "../../errors";
 import { useAreaName, useAreaShape } from "../newTrip/useAreas";
-import { ProposalList } from "./ProposalList";
+import { type CardTag, ProposalList } from "./ProposalList";
 import { ProposalsHeader } from "./ProposalsHeader";
 import { ProposalsMap } from "./ProposalsMap";
-import { useGeneration } from "./useGeneration";
+import { requestOf, useGeneration } from "./useGeneration";
 import { useOpenProposal } from "./useOpenProposal";
 
 /** Waits this long before the map follows the pointer in the list. */
@@ -59,12 +59,10 @@ function Proposals({ request }: { request: GenerateRequest }) {
   const navigate = useNavigate({ from: "/proposals" });
   const format = useFormat();
   const trainTime = useTrainTime(request.startDate);
-  const requests = [request, ...(also ?? [])];
-  // Ids are "<request index>-<id>" with several requests.
   const startOf =
     also &&
     ((p: Proposal) => {
-      const place = requests[Number(p.id.split("-")[0])]?.startStation;
+      const place = requestOf(p, request, also).startStation;
       if (!place) return undefined;
       const minutes = trainTime(place);
       return minutes === undefined
@@ -74,6 +72,60 @@ function Proposals({ request }: { request: GenerateRequest }) {
             time: format.duration(minutes / 60),
           });
     });
+  const onSelected = useCallback(
+    (id: string) =>
+      void navigate({
+        search: (s) => ({ ...s, selected: id }),
+        replace: true,
+      }),
+    [navigate],
+  );
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ProposalsHeader request={request} also={also} area={area} />
+      <ProposalsView
+        request={request}
+        also={also}
+        area={area}
+        selected={selected}
+        onSelected={onSelected}
+        onRelax={(next) => void navigate({ search: { request: next } })}
+        {...(startOf && { startOf })}
+      />
+    </div>
+  );
+}
+
+/** Runs the search and shows its proposals: map and side panel. */
+export function ProposalsView({
+  request,
+  also,
+  area,
+  selected,
+  onSelected,
+  onRelax,
+  startOf,
+  wayOf,
+  settings,
+}: {
+  request: GenerateRequest;
+  also?: GenerateRequest[] | undefined;
+  area?: string | undefined;
+  selected: string | undefined;
+  onSelected: (id: string) => void;
+  onRelax: (request: GenerateRequest) => void;
+  /** Where a proposal starts, and the train there. */
+  startOf?: (proposal: Proposal) => string | undefined;
+  /** First tag of a card: how the train comes in on a day trip. */
+  wayOf?: (proposal: Proposal) => CardTag;
+  /**
+   * The search inputs, on top of the panel instead of its header. The
+   * proposals of all requests stay then.
+   */
+  settings?: ReactNode;
+}) {
+  const { t } = useTranslation("proposals");
+  const navigate = useNavigate();
   const home = request.startStation?.coord;
   const windOn = plansWithWind(request) && !!home;
   const dayWind = useDayWind(windOn ? home : undefined, request.startDate);
@@ -81,7 +133,13 @@ function Proposals({ request }: { request: GenerateRequest }) {
   const wind = windOn ? (dayWind.isPending ? null : dayWind.data) : undefined;
   const areaOutline = useAreaShape(area);
   const areaName = useAreaName(area);
-  const generation = useGeneration(request, wind, also, areaOutline);
+  const generation = useGeneration(
+    request,
+    wind,
+    also,
+    areaOutline,
+    !!settings,
+  );
   // Wind in the middle of the ride, shown at the start.
   const middle =
     wind?.length &&
@@ -117,10 +175,7 @@ function Proposals({ request }: { request: GenerateRequest }) {
   const select = (id: string) => {
     setFocused(id);
     setPickedFor(asked);
-    void navigate({
-      search: (s) => ({ ...s, selected: id }),
-      replace: true,
-    });
+    onSelected(id);
   };
 
   useEffect(() => {
@@ -141,12 +196,9 @@ function Proposals({ request }: { request: GenerateRequest }) {
   const follow = generation.status === "running" && !picked;
   useEffect(() => {
     if (first && (!known || (follow && first !== selected))) {
-      void navigate({
-        search: (s) => ({ ...s, selected: first }),
-        replace: true,
-      });
+      onSelected(first);
     }
-  }, [first, known, follow, selected, navigate]);
+  }, [first, known, follow, selected, onSelected]);
 
   const places: Place[] = [
     request.startStation,
@@ -160,45 +212,50 @@ function Proposals({ request }: { request: GenerateRequest }) {
     });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ProposalsHeader request={request} also={also} area={area} />
-      {/* Phones: the map stays on top while the list scrolls below it. */}
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="relative h-2/5 shrink-0 lg:h-auto lg:min-h-0 lg:min-w-0 lg:flex-1">
-          <ProposalsMap
-            proposals={proposals}
-            places={places}
-            highlighted={hovered ?? selected}
-            highlightedDay={hoveredDay}
-            focused={focused === selected ? focused : undefined}
-            onSelect={select}
-            compact={isPhone}
-            {...(middle && home && { wind: { ...middle, at: home } })}
-          />
-        </div>
-        <aside className="flex min-h-0 flex-1 flex-col border-t border-border bg-surface lg:w-panel lg:flex-none lg:border-t-0 lg:border-l">
-          <ProposalList
-            request={request}
-            generation={generation}
-            selected={selected}
-            picked={picked}
-            onSelect={select}
-            onHover={setHovered}
-            onHoverDay={setHoveredDay}
-            onOpen={onOpen}
-            opening={open.isPending ? open.variables.id : undefined}
-            openError={
-              open.isError
-                ? failedText(t("card.openFailed"), open.error)
-                : undefined
-            }
-            onRelax={(next) => void navigate({ search: { request: next } })}
-            {...(startOf && { startOf })}
-            {...(also && { also })}
-            areaName={areaName}
-          />
-        </aside>
+    // Phones: the map stays on top while the list scrolls below it.
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div
+        className={cn(
+          "relative shrink-0 lg:h-auto lg:min-h-0 lg:min-w-0 lg:flex-1",
+          // The settings need room too.
+          settings ? "h-1/4" : "h-2/5",
+        )}
+      >
+        <ProposalsMap
+          proposals={proposals}
+          places={places}
+          highlighted={hovered ?? selected}
+          highlightedDay={hoveredDay}
+          focused={focused === selected ? focused : undefined}
+          onSelect={select}
+          compact={isPhone}
+          {...(middle && home && { wind: { ...middle, at: home } })}
+        />
       </div>
+      <aside className="flex min-h-0 flex-1 flex-col border-t border-border bg-surface lg:w-panel lg:flex-none lg:border-t-0 lg:border-l">
+        <ProposalList
+          request={request}
+          generation={generation}
+          selected={selected}
+          picked={picked}
+          onSelect={select}
+          onHover={setHovered}
+          onHoverDay={setHoveredDay}
+          onOpen={onOpen}
+          opening={open.isPending ? open.variables.id : undefined}
+          openError={
+            open.isError
+              ? failedText(t("card.openFailed"), open.error)
+              : undefined
+          }
+          onRelax={onRelax}
+          {...(startOf && { startOf })}
+          {...(wayOf && { wayOf })}
+          {...(also && { also })}
+          areaName={areaName}
+          {...(settings && { settings })}
+        />
+      </aside>
     </div>
   );
 }

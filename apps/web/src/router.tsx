@@ -7,11 +7,12 @@ import {
 import { AppShell } from "./components/AppShell";
 import { ErrorScreen, NotFoundScreen } from "./components/ErrorPanel";
 import { DevComponentsPage } from "./pages/DevComponentsPage";
+import { validateDayTripSearch } from "./pages/dayTrip/search";
 import { validateNewTripSearch } from "./pages/newTrip/search";
 import { validateProposalsSearch } from "./pages/proposals/search";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { validateTripEditorSearch } from "./pages/tripEditor/search";
-import { TripListPage } from "./pages/tripList/TripListPage";
+import { validateTripListSearch } from "./pages/tripList/search";
 
 // Each screen owns its folder in pages/, including its search params.
 // Screens with a map load lazily: MapLibre is large.
@@ -23,12 +24,35 @@ const rootRoute = createRootRoute({
 const tripListRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: TripListPage,
+  validateSearch: validateTripListSearch,
+  component: lazyRouteComponent(
+    () => import("./pages/tripList/TripListPage"),
+    "TripListPage",
+  ),
 });
 
 const newTripRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/new",
+  component: lazyRouteComponent(
+    () => import("./pages/newTrip/StartPage"),
+    "StartPage",
+  ),
+});
+
+const dayTripRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/day",
+  validateSearch: validateDayTripSearch,
+  component: lazyRouteComponent(
+    () => import("./pages/dayTrip/DayTripPage"),
+    "DayTripPage",
+  ),
+});
+
+const planTripRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/plan",
   validateSearch: validateNewTripSearch,
   component: lazyRouteComponent(
     () => import("./pages/newTrip/NewTripPage"),
@@ -86,6 +110,8 @@ const devComponentsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   tripListRoute,
   newTripRoute,
+  dayTripRoute,
+  planTripRoute,
   importTripRoute,
   proposalsRoute,
   tripEditorRoute,

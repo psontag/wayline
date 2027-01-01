@@ -56,27 +56,51 @@ export function bestOf(
     .slice(0, MAX_KEPT);
 }
 
-/** Adds found proposals to the shown ones. many: several requests. */
+/** Loops and rides by train in one list: the wind first, then the score. */
+export function byWind(a: Proposal, b: Proposal): number {
+  const wind = (p: Proposal) => Math.round((p.windFactor ?? 1) * 10);
+  return wind(a) - wind(b) || b.score - a.score;
+}
+
+/**
+ * Adds found proposals to the shown ones. many: several requests. mix: keeps
+ * all of them, best wind first.
+ */
 export function mergeProposals(
   old: Proposal[],
   found: Proposal[],
   many: boolean,
   inside?: (p: Proposal) => number,
+  mix = false,
 ): Proposal[] {
   const all = [...old, ...found];
-  return many ? bestOf(all, inside) : all.sort(byRank);
+  if (!many) return all.sort(byRank);
+  return mix ? all.sort(byWind) : bestOf(all, inside);
+}
+
+/** The request a proposal came from. Ids are "<index>-<id>" with several. */
+export function requestOf(
+  proposal: Proposal,
+  request: GenerateRequest,
+  also: GenerateRequest[] = [],
+): GenerateRequest {
+  return also.length
+    ? ([request, ...also][Number(proposal.id.split("-")[0])] ?? request)
+    : request;
 }
 
 /**
  * Runs the trip generator for a request, then for each of `also`, one after
  * another. Proposals come in one by one. wind: hourly wind to plan with.
  * Null waits for it. area: the picked area, to keep routes inside it first.
+ * mix: keep the proposals of all requests, not only the best few.
  */
 export function useGeneration(
   request: GenerateRequest | undefined,
   wind?: HourlyWind[] | null,
   also: GenerateRequest[] = [],
   area?: MultiPolygon,
+  mix = false,
 ) {
   const { generator } = useServices();
   // Read when proposals come in: the area may load after the run started.
@@ -98,6 +122,7 @@ export function useGeneration(
       ? JSON.stringify({
           requests: [request, ...also],
           wind: wind?.length ? wind : undefined,
+          mix,
         })
       : undefined;
   const [run, setRun] = useState(0);
@@ -121,16 +146,17 @@ export function useGeneration(
     // Start on the next task: React's strict mode mounts twice, and a
     // second run would restart the worker.
     const timer = setTimeout(() => {
-      const { requests, wind } = JSON.parse(key) as {
+      const { requests, wind, mix } = JSON.parse(key) as {
         requests: GenerateRequest[];
         wind?: HourlyWind[];
+        mix: boolean;
       };
       const many = requests.length > 1;
       // Ids are unique within a run only.
       const tag = (i: number, p: Proposal) =>
         many ? { ...p, id: `${i}-${p.id}` } : p;
       const merge = (old: Proposal[], found: Proposal[]) =>
-        mergeProposals(old, found, many, inside.current);
+        mergeProposals(old, found, many, inside.current, mix);
       const runAll = async () => {
         let done: Proposal[] = [];
         let failedLimit: FailedLimit | undefined;
@@ -138,7 +164,8 @@ export function useGeneration(
         for (const [i, request] of requests.entries()) {
           update((s) => ({ ...s, run: { index: i, count: requests.length } }));
           // Only the best few of all runs stay, so each run stops sooner.
-          const asked = many ? { ...request, maxProposals: MAX_KEPT } : request;
+          const asked =
+            many && !mix ? { ...request, maxProposals: MAX_KEPT } : request;
           const result = await generator.generate(asked, {
             signal: ac.signal,
             ...(wind ? { wind } : {}),

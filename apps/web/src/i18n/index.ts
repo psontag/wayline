@@ -2,6 +2,7 @@ import { uiResources } from "@wayline/ui/i18n";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import common from "./en/common.json";
+import dayTrip from "./en/dayTrip.json";
 import devComponents from "./en/devComponents.json";
 import importTrip from "./en/importTrip.json";
 import map from "./en/map.json";
@@ -18,6 +19,7 @@ export const resources = {
   en: {
     ...uiResources.en,
     common,
+    dayTrip,
     devComponents,
     importTrip,
     map,

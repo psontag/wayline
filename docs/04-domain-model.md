@@ -23,12 +23,29 @@ Trip
 | `schemaVersion` | Version of the stored trip format |
 | `updatedAt` | Used for the conflict check on save (HTTP 409, `CONFLICT`) |
 | `kind` | `one-way`, `multi-day-loop`, `route`, `day-loop` |
+| `status` | Optional. `draft`: opened from a proposal and not kept. `completed`: ridden. See [Status](#status). |
 | `startDate` | Optional. Without it, no dates or weather. |
 | `settings` | See below |
 | `stages` | Ordered list. A single route is a trip with one stage. |
 | `proposed` | Optional. The stages as proposed, kept when a proposal is opened. A changed stage can go back to them. |
 | `sharedWith` | Emails of friends who can view |
 | `trains` | Saved train connections: `direction` (`there` or `back`), stations, local departure and arrival, changes, line names. Several per direction are fine. |
+
+### Status
+
+`tripGroup` gives the group a trip shows in:
+
+| Group | When |
+|---|---|
+| Planned | A start date, and not completed. Also drafts that start by tomorrow or are over. |
+| Want to ride | No start date |
+| Completed | `status: completed` |
+| Drafts | `status: draft` |
+
+- Setting a date in the past completes a trip. Setting a later date or clearing the date removes the status.
+- After the last day, a trip that is not completed asks "Did you ride it?". Yes completes it. No clears the date.
+- Every edit keeps a draft: it loses the status. So do Keep and sharing.
+- A draft is deleted 30 days after the last change or its last day, whichever is later. This happens when its owner loads the trip list.
 
 ### Settings
 

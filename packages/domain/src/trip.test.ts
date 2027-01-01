@@ -1,5 +1,114 @@
 import { describe, expect, it } from "vitest";
-import { shortTrip, tripTitle } from "./trip";
+import type { Trip } from "./schema";
+import {
+  asksIfRidden,
+  isExpiredDraft,
+  keepTrip,
+  parseTrip,
+  shortTrip,
+  tripGroup,
+  tripTitle,
+  withStartDate,
+} from "./trip";
+
+const today = "2027-01-01";
+
+describe("tripGroup", () => {
+  const two = { stageCount: 2 };
+
+  it("goes by the date", () => {
+    expect(tripGroup(two, today)).toBe("wanted");
+    expect(tripGroup({ ...two, startDate: "2027-05-01" }, today)).toBe(
+      "planned",
+    );
+    const ridden = { ...two, startDate: "2026-05-01" };
+    expect(tripGroup(ridden, today)).toBe("planned");
+    expect(tripGroup({ ...ridden, status: "completed" }, today)).toBe(
+      "completed",
+    );
+  });
+
+  it("shows drafts with the planned trips from the day before", () => {
+    const draft = { ...two, status: "draft" as const };
+    expect(tripGroup(draft, today)).toBe("draft");
+    expect(tripGroup({ ...draft, startDate: "2027-01-03" }, today)).toBe(
+      "draft",
+    );
+    expect(tripGroup({ ...draft, startDate: "2027-01-02" }, today)).toBe(
+      "planned",
+    );
+  });
+
+  it("asks after the last day", () => {
+    const trip = { ...two, startDate: "2026-12-31" };
+    expect(asksIfRidden(trip, today)).toBe(false);
+    expect(asksIfRidden(trip, "2027-01-02")).toBe(true);
+    expect(asksIfRidden({ ...trip, status: "completed" }, "2027-01-02")).toBe(
+      false,
+    );
+    expect(asksIfRidden(two, today)).toBe(false);
+  });
+});
+
+describe("isExpiredDraft", () => {
+  const draft = {
+    status: "draft" as const,
+    stageCount: 1,
+    updatedAt: "2027-01-01T10:00:00.000Z",
+  };
+  const at = (date: string) => new Date(`${date}T12:00:00Z`);
+
+  it("keeps a draft for 30 days", () => {
+    expect(isExpiredDraft(draft, at("2027-01-31"))).toBe(false);
+    expect(isExpiredDraft(draft, at("2027-02-01"))).toBe(true);
+  });
+
+  it("counts from the last day of a dated draft", () => {
+    const dated = { ...draft, startDate: "2027-06-01" };
+    expect(isExpiredDraft(dated, at("2027-07-01"))).toBe(false);
+    expect(isExpiredDraft(dated, at("2027-07-02"))).toBe(true);
+  });
+
+  it("never expires kept trips", () => {
+    const kept = { stageCount: 1, updatedAt: draft.updatedAt };
+    expect(isExpiredDraft(kept, at("2030-01-01"))).toBe(false);
+  });
+});
+
+describe("withStartDate", () => {
+  const trip: Trip = parseTrip({
+    schemaVersion: 1,
+    id: "t",
+    name: "T",
+    owner: "me",
+    createdAt: "2026-10-20T08:00:00.000Z",
+    updatedAt: "2026-10-20T08:00:00.000Z",
+    kind: "day-loop",
+    status: "draft",
+    settings: { profile: "touring", kmPerDay: 80, maxAscentPerDay: 1200 },
+    stages: [],
+  });
+
+  it("completes a trip with a past date", () => {
+    const past = withStartDate(trip, "2026-12-31", today);
+    expect(past.status).toBe("completed");
+    const moved = withStartDate(past, "2027-02-01", today);
+    expect(moved).not.toHaveProperty("status");
+    expect(moved.startDate).toBe("2027-02-01");
+  });
+
+  it("clears the date", () => {
+    const cleared = withStartDate(trip, undefined, today);
+    expect(cleared).not.toHaveProperty("startDate");
+    expect(cleared).not.toHaveProperty("status");
+  });
+
+  it("keeps a draft", () => {
+    expect(keepTrip(trip)).not.toHaveProperty("status");
+    const completed: Trip = { ...trip, status: "completed" };
+    expect(keepTrip(completed)).toBe(completed);
+  });
+});
 
 describe("shortTrip", () => {
   const wuerzburg: [number, number] = [9.931, 49.793];
