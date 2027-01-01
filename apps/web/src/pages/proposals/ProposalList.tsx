@@ -4,8 +4,8 @@ import {
   type Proposal,
   ridingHours,
   type RouteTag,
-  type StageWeather,
   type WindDay,
+  windDays as toWindDays,
 } from "@wayline/domain";
 import {
   Button,
@@ -28,6 +28,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useTripsWeather } from "../../data/queries";
+import { useWindStart } from "../tripEditor/useWindStart";
 import { bedsNear, useTripPlaces } from "../tripEditor/stopChoices";
 import { proposalLetter, routeColorAt } from "./routeColor";
 import {
@@ -100,7 +101,7 @@ export function ProposalList({
   const weather = useTripsWeather(proposals.map((p) => p.trip));
   const windDays = proposals.map((p, i) => {
     const days = weather[i];
-    return days ? toWindDays(days, p) : undefined;
+    return days ? toWindDays(days, p.trip.stages) : undefined;
   });
   const headwind = new Map(
     proposals.flatMap((p, i) => {
@@ -342,13 +343,6 @@ function CancelledNotice({ retry }: { retry: () => void }) {
   );
 }
 
-function toWindDays(days: StageWeather[], proposal: Proposal): WindDay[] {
-  return days.map((d, i) => ({
-    wind: d.wind,
-    distance: proposal.trip.stages[i]?.stats.distance ?? 0,
-  }));
-}
-
 /** A stop with this many places to sleep or fewer is flagged. */
 const WEAK_STOP_BEDS = 2;
 
@@ -410,6 +404,7 @@ function ProposalItem({
     ? proposal.via
     : trip.stages.slice(0, -1).map((s) => s.end.name);
   const wind = windDays && windTag(windDays);
+  const windStart = useWindStart(selected ? trip : undefined);
   const places = useTripPlaces(trip);
   // All beds, not only in budget: budgets guess from OSM stars.
   const beds = useMemo(
@@ -584,6 +579,15 @@ function ProposalItem({
       onHover={onHover}
       onHoverDay={onHoverDay}
     >
+      {windStart && (
+        <p className="text-sm text-text-muted">
+          {t("card.windStart", {
+            time: windStart.start,
+            after: format.percent(windStart.after),
+            before: format.percent(windStart.before),
+          })}
+        </p>
+      )}
       {openError && <InlineError>{openError}</InlineError>}
       <Button variant="primary" onClick={onOpen} disabled={opening}>
         {opening ? t("card.opening") : t("card.open")}

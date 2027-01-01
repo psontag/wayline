@@ -133,6 +133,7 @@
     "routeChanged": "Day {{day}} is now {{distance}}. Arrival, weather and alternatives are updated.",
     "reverted": "Day {{day}} is back as proposed.",
     "reversed": "The trip now runs the other way round.",
+    "startMoved": "The trip now starts at {{time}}.",
     "dateMoved": "The trip now starts on {{date}}.",
     "completed": "The trip is now under Completed.",
     "wanted": "The trip is back in Want to ride, without a date.",
@@ -147,10 +148,15 @@
     "reverseLoop": "Ride it the other way round",
     "reverseTrip": "Ride from {{from}} to {{to}}",
     "reverseDetail": "{{after}} headwind instead of {{before}}",
-    "reverseTrains": "Trains change.",
     "switch": "Switch",
-    "dates": "Headwind on other start dates",
-    "betterDate": "Starting on {{date}} has {{after}} headwind instead of {{before}}."
+    "turned": "The wind turned. {{way}} for {{after}} headwind instead of {{before}}.",
+    "turnBack": "Ride to {{place}} and take the train back",
+    "turnOut": "Take the train to {{place}} and ride home",
+    "turnTrip": "Ride from {{from}} to {{to}}",
+    "turnLoop": "Ride it the other way round",
+    "turnAround": "Turn around",
+    "keep": "Keep it",
+    "start": "Start at {{time}}"
   },
   "phone": {
     "sheet": "Stages of the trip",
