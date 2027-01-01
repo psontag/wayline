@@ -18,8 +18,6 @@ export type TripRowProps = {
   selection?: {
     checked: boolean;
     label: string;
-    /** Always shows the box. Else it shows on hover. */
-    active: boolean;
     onToggle: (event: MouseEvent) => void;
   };
   /** The row is open and shows its children. */
@@ -28,6 +26,8 @@ export type TripRowProps = {
   highlighted?: boolean;
   onClick: (event: MouseEvent) => void;
   onHover?: (on: boolean) => void;
+  /** At the end of the row, e.g. a link to the trip. */
+  end?: ReactNode;
   /** Question with an action. Shows also when closed. */
   notice?: ReactNode;
   /** Actions of the open row. */
@@ -35,7 +35,7 @@ export type TripRowProps = {
   ref?: Ref<HTMLLIElement>;
 };
 
-/** One trip in the trip list. Opens in place. */
+/** One trip in the trip list. A click opens it in place, the box selects it. */
 export function TripRow({
   title,
   color,
@@ -47,53 +47,52 @@ export function TripRow({
   highlighted = false,
   onClick,
   onHover,
+  end,
   notice,
   children,
   ref,
 }: TripRowProps) {
-  const showBox = selection && (selection.active || selection.checked);
   return (
     <li
       ref={ref}
       className={cn(
-        "group flex flex-col rounded-md border",
-        open || selection?.checked
+        "flex flex-col rounded-md border",
+        open
           ? "border-selected-border outline-1 -outline-offset-2 outline-selected-border"
-          : "border-transparent hover:bg-hover",
-        highlighted && "bg-hover",
+          : "border-transparent",
+        selection?.checked
+          ? "bg-selected"
+          : highlighted
+            ? "bg-hover"
+            : !open && "hover:bg-hover",
       )}
       onPointerEnter={onHover && (() => onHover(true))}
       onPointerLeave={onHover && (() => onHover(false))}
     >
       <div className="flex items-start">
-        <span className="relative flex size-10 shrink-0 items-center justify-center">
-          <span
-            className={cn(
-              "size-3 rounded-full",
-              color ? routeColorClasses[color] : "bg-text-muted",
-              selection && "group-focus-within:opacity-0 group-hover:opacity-0",
-              showBox && "opacity-0",
-            )}
+        {selection ? (
+          <Checkbox
+            checked={selection.checked}
+            aria-label={selection.label}
+            onToggle={selection.onToggle}
+            {...(color && { color })}
           />
-          {selection && (
-            <Checkbox
-              checked={selection.checked}
-              aria-label={selection.label}
-              onToggle={selection.onToggle}
+        ) : (
+          <span className="flex size-10 shrink-0 items-center justify-center">
+            <span
               className={cn(
-                "absolute",
-                !showBox &&
-                  "opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
+                "size-3 rounded-full",
+                color ? routeColorClasses[color] : "bg-text-muted",
               )}
             />
-          )}
-        </span>
+          </span>
+        )}
         <button
           type="button"
-          aria-expanded={selection?.active ? undefined : open}
+          aria-expanded={open}
           onClick={onClick}
           className={cn(
-            "flex min-w-0 flex-1 flex-col gap-0.5 rounded-md py-2 pr-3 text-left",
+            "flex min-w-0 flex-1 flex-col gap-0.5 rounded-md py-2 pr-1 text-left select-none",
             focusRing,
           )}
         >
@@ -110,6 +109,9 @@ export function TripRow({
             {stats}
           </span>
         </button>
+        {end && (
+          <span className="flex h-10 shrink-0 items-center pr-1">{end}</span>
+        )}
       </div>
       {notice && <div className="px-2.5 pb-2.5">{notice}</div>}
       {open && children && (

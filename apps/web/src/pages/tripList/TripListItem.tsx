@@ -3,11 +3,9 @@ import {
   addDays,
   asksIfRidden,
   localTimeToDate,
-  tripGroup,
   type TripSummary,
 } from "@wayline/domain";
 import {
-  Badge,
   Button,
   ChangeNotice,
   DateButton,
@@ -22,6 +20,7 @@ import {
   CalendarCheck,
   CircleCheck,
   Download,
+  ChevronRight,
   Ellipsis,
   Heart,
   Trash2,
@@ -29,6 +28,7 @@ import {
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { today as localToday } from "../../today";
+import { FarTown } from "./FarTown";
 import { tripColor } from "./tripView";
 import type { TripActionsState } from "./useTripActions";
 
@@ -56,11 +56,12 @@ export function TripListItem({
   const today = localToday();
   const draft = trip.status === "draft";
   const asks = !trip.shared && asksIfRidden(trip, today);
-  const inDrafts = tripGroup(trip, today) === "draft";
   const date = (iso: string) => localTimeToDate(iso);
   const subtitle = trip.shared
     ? t("sharedBy", { owner: trip.owner })
-    : trip.via.length > 0 && t("via", { towns: format.list(trip.via) });
+    : trip.via.length > 0
+      ? t("via", { towns: format.list(trip.via) })
+      : trip.kind === "day-loop" && <FarTown line={trip.preview} />;
 
   return (
     <TripRow
@@ -68,7 +69,6 @@ export function TripListItem({
       {...row}
       title={trip.name}
       {...(!draft && { color: tripColor(trip.id) })}
-      badge={draft && !inDrafts && <Badge>{t("draft")}</Badge>}
       subtitle={subtitle}
       stats={
         <>
@@ -90,6 +90,19 @@ export function TripListItem({
             {t("ascent", { ascent: format.elevation(trip.stats.ascent) })}
           </span>
         </>
+      }
+      end={
+        <Button
+          asChild
+          iconOnly
+          size="sm"
+          variant="ghost"
+          aria-label={t("openNamed", { name: trip.name })}
+        >
+          <Link to="/trips/$tripId" params={{ tripId: trip.id }}>
+            <ChevronRight aria-hidden />
+          </Link>
+        </Button>
       }
       notice={
         asks && (
@@ -114,7 +127,7 @@ export function TripListItem({
       </Button>
       {!trip.shared && (
         <>
-          {draft && !asks && (
+          {draft && (
             <Button
               size="sm"
               disabled={actions.busy}

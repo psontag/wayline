@@ -1,5 +1,6 @@
 export {
   Router,
+  routeCounts,
   type FetchFile,
   type RoutedLeg,
   type RouteOptions,

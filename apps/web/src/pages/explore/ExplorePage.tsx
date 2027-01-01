@@ -9,7 +9,7 @@ import {
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorScreen } from "../../components/ErrorPanel";
-import { today } from "../../today";
+import { useNow } from "../../components/useNow";
 import { dayDefaults } from "../dayTrip/dayTrip";
 import { multiDefaults } from "../multiTrip/multiTrip";
 import { AreasSection } from "../newTrip/AreasSection";
@@ -59,7 +59,7 @@ function Explore({ places }: { places: Place[] }) {
   const { t } = useTranslation("explore");
   const search = useSearch({ from: "/explore" });
   const navigate = useNavigate({ from: "/explore" });
-  const [now] = useState(today);
+  const now = useNow().date;
 
   const filter = useMemo(
     (): ReachFilter => ({

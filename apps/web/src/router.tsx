@@ -7,16 +7,15 @@ import {
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { ErrorScreen, NotFoundScreen } from "./components/ErrorPanel";
-import { DevComponentsPage } from "./pages/DevComponentsPage";
 import { validateDayTripSearch } from "./pages/dayTrip/search";
 import { validateExploreSearch } from "./pages/explore/search";
 import { validateMultiTripSearch } from "./pages/multiTrip/search";
-import { SettingsPage } from "./pages/settings/SettingsPage";
 import { validateTripEditorSearch } from "./pages/tripEditor/search";
 import { validateTripListSearch } from "./pages/tripList/search";
 
 // Each screen owns its folder in pages/, including its search params.
-// Screens with a map load lazily: MapLibre is large.
+// All screens load lazily. Keep MapLibre out of the code they share: it is
+// larger than everything the start page needs.
 
 const rootRoute = createRootRoute({
   component: AppShell,
@@ -109,7 +108,10 @@ const tripEditorRoute = createRoute({
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/settings",
-  component: SettingsPage,
+  component: lazyRouteComponent(
+    () => import("./pages/settings/SettingsPage"),
+    "SettingsPage",
+  ),
 });
 
 const mapRoute = createRoute({
@@ -121,7 +123,10 @@ const mapRoute = createRoute({
 const devComponentsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/dev/components",
-  component: DevComponentsPage,
+  component: lazyRouteComponent(
+    () => import("./pages/DevComponentsPage"),
+    "DevComponentsPage",
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
@@ -140,6 +145,8 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  // Loads the code of a screen when the pointer is on its link.
+  defaultPreload: "intent",
   // Errors in a screen show inside the app shell, with the top bar.
   defaultErrorComponent: ({ error, reset }) => (
     <ErrorScreen
@@ -156,5 +163,9 @@ export const router = createRouter({
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
+  }
+  interface HistoryState {
+    /** The trip was opened from its proposals, one step back. */
+    fromProposals?: boolean;
   }
 }

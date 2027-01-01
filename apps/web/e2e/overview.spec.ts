@@ -100,9 +100,11 @@ test("several trips are deleted with undo", async ({ page }, info) => {
   await addTrips(page);
   const idea = page.getByRole("button", { name: /^Idea/ });
   const ridden = page.getByRole("button", { name: /^Ridden/ });
-  await page.getByRole("button", { name: "Select", exact: true }).click();
-  await idea.click();
-  await ridden.click();
+  const select = async () => {
+    await page.getByRole("checkbox", { name: "Select Idea" }).click();
+    await page.getByRole("checkbox", { name: "Select Ridden" }).click();
+  };
+  await select();
   await expect(page.getByText("2 selected")).toBeVisible();
   await screenshots(page, info, "trips-selected");
 
@@ -111,9 +113,15 @@ test("several trips are deleted with undo", async ({ page }, info) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(idea).toBeVisible();
 
-  await page.getByRole("button", { name: "Select", exact: true }).click();
-  await idea.click();
-  await ridden.click();
+  // Undo stays on the next screen.
+  await select();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("link", { name: "New trip" }).first().click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("link", { name: "Trips", exact: true }).click();
+  await expect(idea).toBeVisible();
+
+  await select();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText("2 trips deleted.")).toHaveCount(0);
@@ -135,6 +143,9 @@ test("filters stay in the URL", async ({ page }) => {
   await expect(page.getByRole("button", { name: /^Idea/ })).toHaveCount(0);
   await page.getByRole("searchbox").fill("nowhere");
   await expect(page.getByText("No trips fit these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByRole("button", { name: /^Idea/ })).toBeVisible();
+  await expect(page).toHaveURL("/trips");
 });
 
 test("a draft stays once it is kept", async ({ page }) => {
@@ -146,4 +157,28 @@ test("a draft stays once it is kept", async ({ page }) => {
   await expect(
     section(page, /^Want to ride/).getByRole("button", { name: /^Opened/ }),
   ).toBeVisible();
+});
+
+test("opened proposals are drafts, not plans", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("wayline.homeStation", "Bamberg"),
+  );
+  await open(page, "/day?date=2026-11-09&train=none");
+  const openTrip = page.getByRole("button", { name: "Open trip" });
+  for (const letter of ["A", "B"]) {
+    await expect(page.getByRole("progressbar")).toHaveCount(0, {
+      timeout: 45_000,
+    });
+    await page
+      .locator("article")
+      .getByRole("button", { name: new RegExp(`^${letter} ?Via`) })
+      .click();
+    await openTrip.click();
+    await expect(page).toHaveURL(/\/trips\//);
+    await page.goBack();
+  }
+  await open(page, "/trips");
+  await expect(page.getByRole("button", { name: /^Planned 1$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Drafts ?2/ })).toBeVisible();
+  await expect(page.getByText("Did you ride it?")).toHaveCount(0);
 });

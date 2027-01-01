@@ -7,6 +7,7 @@ import {
   type Trip,
 } from "@wayline/domain";
 import {
+  Button,
   ChangeNotice,
   DayCard,
   DayWeather,
@@ -17,6 +18,7 @@ import {
   SurfaceBar,
   useFormat,
 } from "@wayline/ui";
+import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWeather } from "../../data/queries";
@@ -35,12 +37,15 @@ export function TripPanel({
   hovered,
   onHover,
   onOpenDay,
+  onProposals,
 }: {
   trip: Trip;
   editor: TripEditorState;
   hovered?: number;
   onHover: (index: number | undefined) => void;
   onOpenDay: (index: number) => void;
+  /** Back to the proposals the trip was opened from. */
+  onProposals?: (() => void) | undefined;
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
@@ -61,6 +66,14 @@ export function TripPanel({
   return (
     <>
       <PanelHeader
+        nav={
+          onProposals && (
+            <Button variant="ghost" size="sm" onClick={onProposals}>
+              <ChevronLeft aria-hidden />
+              {t("panel.proposals")}
+            </Button>
+          )
+        }
         title={
           renaming ? (
             <InlineEdit

@@ -5,7 +5,37 @@ import { join } from "node:path";
 const today = new Date("2026-11-08T10:00:00+01:00");
 export const sampleTrip = "/trips/sample-bamberg-bad-rodach";
 
-export async function open(page: Page, path: string) {
+/** An empty base map. Fonts stay, for the labels of our own layers. */
+const emptyStyle = (background: string) => ({
+  version: 8,
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {},
+  layers: [
+    {
+      id: "background",
+      type: "background",
+      paint: { "background-color": background },
+    },
+  ],
+});
+
+/** Drawing the real map takes most of the time on a machine without a GPU. */
+async function skipBaseMap(page: Page) {
+  await page.route("https://tiles.openfreemap.org/styles/*", (route) =>
+    route.fulfill({
+      json: emptyStyle(
+        route.request().url().endsWith("dark") ? "#0c0c0c" : "#f2f3f0",
+      ),
+    }),
+  );
+  await page.route(
+    "https://s3.amazonaws.com/elevation-tiles-prod/**",
+    (route) => route.abort(),
+  );
+}
+
+export async function open(page: Page, path: string, { realMap = false } = {}) {
+  if (!realMap) await skipBaseMap(page);
   await page.clock.setFixedTime(today);
   await page.goto(path);
 }

@@ -240,7 +240,7 @@ Stop markers in the trip editor, when a day is selected:
 | Other days | Small `marker` circle with the number, faded, muted name |
 | Other routes' ends | The day number in a dashed circle in the route's color, with name, km and hotels: "this could be stop 2". Filled in that color while previewed. |
 
-Lines on the trip list. The color comes from the trip id, so a trip keeps it. The dot in the list has the same color.
+Lines on the trip list. The color comes from the trip id, so a trip keeps it. The box in the list has the same color. The legend shows the line styles in `text-muted`.
 
 | Trip | Line |
 |---|---|
@@ -252,7 +252,8 @@ Lines on the trip list. The color comes from the trip id, so a trip keeps it. Th
 
 Screens add only their own sources, layers and markers as children. Line and fill layers use `MapLayer`, so they sit below the base map labels. Screens don't set a base style, controls or their own fitting.
 
-- Base styles: OpenFreeMap Positron (light) and Dark.
+- Base styles: OpenFreeMap Positron (light) and Dark. `darkBaseMap.ts` recolors Dark with tokens, so land, roads and place names stand out.
+- `labelLayers.ts` moves all base map labels above the roads. Our layers go between the two, so no road covers a route.
 - Map and chart colors come from a `useThemeTokens()` hook. It reads the resolved CSS variables and re-applies them on theme change.
 - When the base style swaps, our own layers are added again.
 - OSM attribution is shown in both themes.
@@ -377,7 +378,7 @@ Click a day card, a route on the map or a day chip to open a day.
 
 | Panel | Header | Sections |
 |---|---|---|
-| Trip list | Trips, Select, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
+| Trip list | Trips, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
 | Day trip | Day trip | Ride, More (folded), Proposals |
 | Multi-day trip | Multi-day trip | Start, Days, Ride, More (folded). With the trips: Days (folded), Ride, More (folded), Proposals |
 | Explore | Explore, what to pick | Days, Train from home (folded), then tabs: Best for these days and Other areas, or Signed routes |
