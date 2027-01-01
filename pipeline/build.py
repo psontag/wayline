@@ -91,8 +91,6 @@ def osm_file(cache, area):
         dst = os.path.join(cache, "work", os.path.basename(src).replace("-latest.", "-filtered."))
         if stale(dst, src, __file__):
             subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", dst, src, *OSM_FILTER], check=True)
-        if os.environ.get("CI"):
-            os.remove(src)  # the runner disk is small
         filtered.append(dst)
     if len(filtered) == 1:
         return filtered[0]
