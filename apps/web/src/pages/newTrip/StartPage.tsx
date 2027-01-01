@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { TextLink, TripKindCard } from "@wayline/ui";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,10 +9,14 @@ import { useNow } from "../../components/useNow";
 import { NextTrip } from "./NextTrip";
 import { usePlaces } from "./usePlaces";
 
+/** Lets this screen load its own data, such as the weather, first. */
+const PRELOAD_DELAY_MS = 1000;
+
 /** Start page: what to ride. */
 export function StartPage() {
   const { t } = useTranslation("newTrip");
   const navigate = useNavigate();
+  const router = useRouter();
   const { generator } = useServices();
   const { home } = usePlaces();
   const now = useNow();
@@ -28,6 +32,16 @@ export function StartPage() {
     });
     if (request) generator.prepare(request);
   }, [generator, home, now.date]);
+
+  // The next screens need the map, which is large. Load it ahead of the click.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const to of ["/day", "/multi", "/explore"] as const) {
+        void router.preloadRoute({ to });
+      }
+    }, PRELOAD_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [router]);
 
   return (
     <div className="mx-auto flex w-full max-w-choice flex-col gap-4 p-4 md:my-auto md:gap-5 md:p-6">
