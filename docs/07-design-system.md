@@ -253,6 +253,7 @@ Lines on the trip list. The color comes from the trip id, so a trip keeps it. Th
 Screens add only their own sources, layers and markers as children. Line and fill layers use `MapLayer`, so they sit below the base map labels. Screens don't set a base style, controls or their own fitting.
 
 - Base styles: OpenFreeMap Positron (light) and Dark. `darkBaseMap.ts` recolors Dark with tokens, so land, roads and place names stand out.
+- `labelLayers.ts` moves all base map labels above the roads. Our layers go between the two, so no road covers a route.
 - Map and chart colors come from a `useThemeTokens()` hook. It reads the resolved CSS variables and re-applies them on theme change.
 - When the base style swaps, our own layers are added again.
 - OSM attribution is shown in both themes.

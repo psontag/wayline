@@ -138,7 +138,7 @@ Geodata:
 
 ## Search benchmark
 
-`pnpm bench` runs the trips in `packages/planner/bench/trips.ts` and prints a table: proposals, load, ms per search step, total, and the Dijkstra work (one-to-all runs, runs to a target, nodes settled). Work counts don't depend on machine speed.
+`pnpm bench` runs the trips in `packages/planner/bench/trips.ts` and prints a table: proposals, load, ms per search step, total, and the Dijkstra work (one-to-all runs, runs to a target, nodes settled) and the nodes settled by the router. Work counts don't depend on machine speed.
 
 | Variable | Default | Effect |
 |---|---|---|
@@ -149,6 +149,7 @@ Geodata:
 | `BENCH_DATA` | `latest.json` | Dataset version in `apps/web/public/data/` |
 | `BENCH_OUT` | – | Writes the results to this JSON file |
 | `BENCH_BASE` | – | Compares with a JSON file from `BENCH_OUT` |
+| `BENCH_MAX_MORE` | – | Fails when the trip search or the router needs more than this many % more work than `BENCH_BASE` |
 
 ```sh
 BENCH_TIME_LIMITS=0 BENCH_OUT=before.json pnpm bench
@@ -157,7 +158,11 @@ BENCH_TIME_LIMITS=0 BENCH_BASE=before.json pnpm bench
 
 `BENCH_RUNS=1` shows the first search after page load, with cold routing tiles.
 
-In CI: add the `perf` label to a PR. `.github/workflows/bench.yml` runs the benchmark without time limits on the base and the PR and writes the table to the job summary. It uses the route data the data workflow cached on main and skips with a notice when there is none.
+In CI, `.github/workflows/bench.yml` runs on PRs that change the search or the routing:
+
+- It runs each trip once, without time limits, on the base and the PR and writes the table to the job summary.
+- It fails when the trip search or the router needs over 20 % more work per trip on average. Times don't count.
+- It uses the route data cached on main and fails when there is none. A PR that changes `pipeline/` skips it with a warning, because its data doesn't exist yet.
 
 ## Environments
 
@@ -188,6 +193,6 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
 | Trigger | Steps |
 |---|---|
-| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. |
+| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
 | Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |

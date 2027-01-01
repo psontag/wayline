@@ -35,6 +35,7 @@ import { HillshadeLayer } from "../HillshadeLayer";
 import { NetworkLayer } from "../NetworkLayer";
 import { useHiddenPlaceLabels } from "../placeLabels";
 import { liftDarkBaseMap } from "./darkBaseMap";
+import { raiseLabels } from "./labelLayers";
 import { registerLineTiles } from "./lineTiles";
 
 // MapLibre finds its worker next to its own module. Vite moves both, so
@@ -195,16 +196,12 @@ export function AppMap({
 
   const hideLabels = useHiddenPlaceLabels(mapRef, hiddenLabels);
   const onStyle = () => {
-    const layers = mapRef.current?.getStyle()?.layers ?? [];
-    // Base map labels come from vector tiles. Own symbol layers, like wind
-    // arrows, may already be on the map.
-    setLabelLayerId(
-      layers.find((layer) => layer.type === "symbol" && "source-layer" in layer)
-        ?.id,
-    );
-    hideLabels();
     const map = mapRef.current?.getMap();
-    if (map && layers.length && resolvedTheme === "dark") {
+    // For the browser test of the layer order.
+    if (import.meta.env.DEV) Object.assign(window, { waylineMap: map });
+    if (map) setLabelLayerId(raiseLabels(map));
+    hideLabels();
+    if (map?.getStyle()?.layers.length && resolvedTheme === "dark") {
       liftDarkBaseMap(map, tokens);
     }
     // The compact attribution opens on load and covers the map on phones.

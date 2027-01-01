@@ -27,13 +27,13 @@ import {
   TransitousTrains,
   type WeatherProvider,
 } from "@wayline/providers";
-import { LINES_PROTOCOL } from "../components/map/lineTiles";
 import { offlineAware } from "./apiClient";
 import { sameStation } from "./homeStation";
 import { dataUrl, MOCK_DATA } from "./dataUrl";
 import { ApiTripStore, fetchMe, withMovedTrips } from "./ApiTripStore";
 import { indexedDbForecastCache } from "./forecastCache";
 import { createTripGenerator } from "./generator";
+import { LINES_PROTOCOL } from "./linesProtocol";
 import { LocalRouting } from "./LocalRouting";
 import { LocalTripStore } from "./LocalTripStore";
 import type { TripGenerator } from "./TripGenerator";
