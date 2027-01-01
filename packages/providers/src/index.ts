@@ -6,6 +6,7 @@ export {
   parseJourneys,
   parseStopId,
 } from "./dbRest/DbRestTrains";
+export { FakeAddresses } from "./mock/FakeAddresses";
 export { FakeTrains } from "./mock/FakeTrains";
 export { cellOf, FakeWeather } from "./mock/FakeWeather";
 export { MockNetworkSource } from "./mock/MockNetworkSource";
@@ -27,6 +28,7 @@ export {
 export { OsmLodging, toOption } from "./osm/OsmLodging";
 export { openSource } from "./openSource";
 export { decodeNetworkTile } from "./networkTile";
+export { TransitousAddresses } from "./transitous/TransitousAddresses";
 export {
   TransitousTrains,
   geocodeUrl,

@@ -25,6 +25,8 @@ export type ComboboxProps = {
   onValueChange: (value: string) => void;
   placeholder?: string;
   searchPlaceholder?: string;
+  /** Shown without options. Default: no matches. */
+  emptyText?: string | undefined;
   id?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
@@ -39,6 +41,7 @@ export function Combobox({
   onValueChange,
   placeholder,
   searchPlaceholder,
+  emptyText,
   ...props
 }: ComboboxProps) {
   const { t } = useTranslation("ui");
@@ -104,7 +107,7 @@ export function Combobox({
             </div>
             <Command.List className="p-1">
               <Command.Empty className="px-2 py-3 text-sm text-text-muted">
-                {t("combobox.empty")}
+                {emptyText ?? t("combobox.empty")}
               </Command.Empty>
               {options.map((option) => (
                 <Command.Item

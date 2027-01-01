@@ -108,6 +108,19 @@ export interface TrainProvider {
   ): Promise<TrainOption[]>;
 }
 
+export type Address = {
+  /** Street and house number. */
+  name: string;
+  /** Postal code and town. */
+  town: string;
+  coord: LonLat;
+};
+
+export interface AddressProvider {
+  /** Addresses that match a typed text, best match first. */
+  search(text: string): Promise<Address[]>;
+}
+
 /** The part of fetch we use. Works without DOM or Worker types. */
 export type HttpFetch = (
   url: string,

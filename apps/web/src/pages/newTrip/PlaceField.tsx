@@ -1,6 +1,6 @@
 import type { Place } from "@wayline/domain";
 import { Combobox, type ComboboxOption, useFormat } from "@wayline/ui";
-import { Crosshair, MapPin, TrainFront } from "lucide-react";
+import { Crosshair, House, MapPin, TrainFront } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { nearbyStation, placeKey, searchPlaces } from "./places";
@@ -10,6 +10,8 @@ type PlaceFieldProps = {
   places: Place[];
   value: Place | null;
   onChange: (place: Place | null) => void;
+  /** First option of a start field. */
+  home?: Place | undefined;
   /** The field may stay empty. Its first option clears it. */
   optional?: boolean;
   invalid?: boolean;
@@ -24,6 +26,7 @@ export function PlaceField({
   places,
   value,
   onChange,
+  home,
   optional = false,
   invalid,
   describedBy,
@@ -37,7 +40,12 @@ export function PlaceField({
     [places],
   );
 
+  const homeKey = home && placeKey(home);
+  const isHome = (place: Place) =>
+    place.kind === "custom" && placeKey(place) === homeKey;
+
   const describe = (place: Place) => {
+    if (isHome(place)) return t("placeKind.home");
     if (place.kind === "station") return t("placeKind.station");
     if (place.kind === "custom") return t("placeKind.custom");
     const near = nearbyStation(place, places);
@@ -52,14 +60,15 @@ export function PlaceField({
     value: placeKey(place),
     label: place.name,
     description: describe(place),
-    icon:
-      place.kind === "station" ? (
-        <TrainFront aria-hidden />
-      ) : place.kind === "custom" ? (
-        <Crosshair aria-hidden />
-      ) : (
-        <MapPin aria-hidden />
-      ),
+    icon: isHome(place) ? (
+      <House aria-hidden />
+    ) : place.kind === "station" ? (
+      <TrainFront aria-hidden />
+    ) : place.kind === "custom" ? (
+      <Crosshair aria-hidden />
+    ) : (
+      <MapPin aria-hidden />
+    ),
   });
 
   const any: ComboboxOption = {
@@ -72,7 +81,11 @@ export function PlaceField({
   return (
     <Combobox
       id={id}
-      options={[...(optional && !search ? [any] : []), ...results.map(option)]}
+      options={[
+        ...(optional && !search ? [any] : []),
+        ...(home && !search ? [option(home)] : []),
+        ...results.filter((p) => search || placeKey(p) !== homeKey).map(option),
+      ]}
       onSearchChange={setSearch}
       value={value ? placeKey(value) : undefined}
       selected={value ? option(value) : undefined}
@@ -81,7 +94,7 @@ export function PlaceField({
           onChange(null);
           return;
         }
-        const place = byKey.get(key);
+        const place = key === homeKey ? home : byKey.get(key);
         if (place) onChange(place);
       }}
       placeholder={t(optional ? "anyStation" : "placePlaceholder")}

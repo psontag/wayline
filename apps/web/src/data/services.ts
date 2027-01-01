@@ -11,7 +11,9 @@ import {
   WaylineError,
 } from "@wayline/domain";
 import {
+  type AddressProvider,
   DbRestTrains,
+  FakeAddresses,
   FakeTrains,
   FakeWeather,
   type LodgingProvider,
@@ -21,6 +23,7 @@ import {
   type RouteNetworkSource,
   type RoutingProvider,
   type TrainProvider,
+  TransitousAddresses,
   TransitousTrains,
   type WeatherProvider,
 } from "@wayline/providers";
@@ -45,6 +48,7 @@ export type Services = {
   routing: RoutingProvider;
   weather: WeatherProvider;
   trains: TrainProvider;
+  addresses: AddressProvider;
   lodging: LodgingProvider;
   network: RouteNetworkSource;
   /** Nearest point on a way (with local routing) or network node, or the point itself if none is close. */
@@ -114,6 +118,11 @@ export function createServices(): Services {
     routing,
     weather: createWeather(),
     trains: createTrains(),
+    // VITE_TRAINS=transitous finds addresses too. Default: a made-up one.
+    addresses:
+      import.meta.env.VITE_TRAINS === "transitous"
+        ? new TransitousAddresses({ fetch: (url) => fetchOnline(url) })
+        : new FakeAddresses(),
     lodging: new OsmLodging(network),
     network,
     async snap(coord) {
