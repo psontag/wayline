@@ -1,87 +1,135 @@
 import { Link } from "@tanstack/react-router";
-import { addDays, localTimeToDate, type TripSummary } from "@wayline/domain";
+import {
+  addDays,
+  asksIfRidden,
+  localTimeToDate,
+  tripGroup,
+  type TripSummary,
+} from "@wayline/domain";
 import {
   Badge,
-  ConfirmDialog,
+  Button,
+  ChangeNotice,
+  DateButton,
   IconButton,
   Menu,
   MenuItem,
-  Stat,
-  TripCard,
+  TripRow,
+  type TripRowProps,
   useFormat,
 } from "@wayline/ui";
-import { Copy, Ellipsis, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import {
+  CalendarCheck,
+  CircleCheck,
+  Download,
+  Ellipsis,
+  Heart,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useMapSnapshot } from "../../components/map/mapSnapshot";
-import { useDeleteTrip, useDuplicateTrip } from "../../data/queries";
+import { today as localToday } from "../../today";
+import { tripColor } from "./tripView";
+import type { TripActionsState } from "./useTripActions";
 
-export function TripListItem({ trip }: { trip: TripSummary }) {
+/** A trip in the list with its actions. */
+export function TripListItem({
+  trip,
+  actions,
+  ...row
+}: {
+  trip: TripSummary;
+  actions: TripActionsState;
+} & Pick<
+  TripRowProps,
+  "selection" | "open" | "highlighted" | "onClick" | "onHover"
+>) {
   const { t } = useTranslation("tripList");
   const format = useFormat();
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const duplicateTrip = useDuplicateTrip();
-  const deleteTrip = useDeleteTrip();
-  const map = useMapSnapshot(trip.preview);
+  const ref = useRef<HTMLLIElement>(null);
+  const { open } = row;
+  // A click on the map can open a row that is out of view.
+  useEffect(() => {
+    if (open) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
 
-  const date = (iso: string) => format.date(localTimeToDate(`${iso}T00:00`));
-  const dates = !trip.startDate
-    ? t("noDate")
-    : trip.stageCount > 1
-      ? t("dateRange", {
-          start: date(trip.startDate),
-          end: date(addDays(trip.startDate, trip.stageCount - 1)),
-        })
-      : date(trip.startDate);
-  const stats = (
-    <>
-      <Stat
-        size="sm"
-        icon="distance"
-        value={format.distance(trip.stats.distance)}
-        label={t("stat.distance")}
-      />
-      <Stat
-        size="sm"
-        icon="ascent"
-        value={format.elevation(trip.stats.ascent)}
-        label={t("stat.ascent")}
-      />
-      {trip.stageCount > 1 && (
-        <Stat
-          size="sm"
-          icon="dates"
-          value={t("stat.stageCount", { count: trip.stageCount })}
-          label={t("stat.stages")}
-        />
-      )}
-    </>
-  );
+  const today = localToday();
+  const draft = trip.status === "draft";
+  const asks = !trip.shared && asksIfRidden(trip, today);
+  const inDrafts = tripGroup(trip, today) === "draft";
+  const date = (iso: string) => localTimeToDate(iso);
+  const subtitle = trip.shared
+    ? t("sharedBy", { owner: trip.owner })
+    : trip.via.length > 0 && t("via", { towns: format.list(trip.via) });
 
   return (
-    <>
-      <TripCard
-        title={
-          <Link to="/trips/$tripId" params={{ tripId: trip.id }}>
-            {trip.name}
-          </Link>
-        }
-        badge={<Badge>{t(`kind.${trip.kind}`)}</Badge>}
-        dates={dates}
-        stats={stats}
-        byline={
-          trip.shared && (
-            <>
-              <Users aria-hidden />
-              <span className="truncate">
-                {t("sharedBy", { owner: trip.owner })}
-              </span>
-            </>
-          )
-        }
-        preview={trip.preview}
-        map={map}
-        actions={
+    <TripRow
+      ref={ref}
+      {...row}
+      title={trip.name}
+      {...(!draft && { color: tripColor(trip.id) })}
+      badge={draft && !inDrafts && <Badge>{t("draft")}</Badge>}
+      subtitle={subtitle}
+      stats={
+        <>
+          {trip.startDate && (
+            <span>
+              {trip.stageCount > 1
+                ? format.dateRange(
+                    date(trip.startDate),
+                    date(addDays(trip.startDate, trip.stageCount - 1)),
+                  )
+                : format.date(date(trip.startDate))}
+            </span>
+          )}
+          {trip.stageCount > 1 && (
+            <span>{t("days", { count: trip.stageCount })}</span>
+          )}
+          <span>{format.distance(trip.stats.distance)}</span>
+          <span>
+            {t("ascent", { ascent: format.elevation(trip.stats.ascent) })}
+          </span>
+        </>
+      }
+      notice={
+        asks && (
+          <ChangeNotice
+            icon={<CalendarCheck className="size-4 shrink-0" aria-hidden />}
+            title={t("ridden.question")}
+            actionLabel={t("ridden.yes")}
+            onAction={() => void actions.complete([trip.id])}
+            secondary={{
+              label: t("ridden.no"),
+              onClick: () => void actions.want([trip.id]),
+            }}
+            disabled={actions.busy}
+          />
+        )
+      }
+    >
+      <Button asChild size="sm">
+        <Link to="/trips/$tripId" params={{ tripId: trip.id }}>
+          {t("open")}
+        </Link>
+      </Button>
+      {!trip.shared && (
+        <>
+          {draft && !asks && (
+            <Button
+              size="sm"
+              disabled={actions.busy}
+              onClick={() => void actions.keep(trip)}
+            >
+              {t("keep")}
+            </Button>
+          )}
+          <DateButton
+            {...(trip.startDate && { value: trip.startDate })}
+            onChange={(value) => void actions.setDate(trip.id, value)}
+            disabled={actions.busy}
+          >
+            {t(trip.startDate ? "changeDate" : "setDate")}
+          </DateButton>
           <Menu
             trigger={
               <IconButton
@@ -91,38 +139,40 @@ export function TripListItem({ trip }: { trip: TripSummary }) {
               />
             }
           >
-            <MenuItem
-              icon={<Copy aria-hidden />}
-              onSelect={() =>
-                duplicateTrip.mutate({
-                  id: trip.id,
-                  name: t("copyName", { name: trip.name }),
-                })
-              }
-            >
-              {t("duplicate")}
-            </MenuItem>
-            {!trip.shared && (
+            {(trip.startDate || trip.status === "completed") && (
               <MenuItem
-                icon={<Trash2 aria-hidden />}
-                tone="danger"
-                onSelect={() => setConfirmDelete(true)}
+                icon={<Heart aria-hidden />}
+                disabled={actions.busy}
+                onSelect={() => void actions.want([trip.id])}
               >
-                {t("delete")}
+                {t("group.wanted")}
               </MenuItem>
             )}
+            {trip.status !== "completed" && (
+              <MenuItem
+                icon={<CircleCheck aria-hidden />}
+                disabled={actions.busy}
+                onSelect={() => void actions.complete([trip.id])}
+              >
+                {t("group.completed")}
+              </MenuItem>
+            )}
+            <MenuItem
+              icon={<Download aria-hidden />}
+              onSelect={() => void actions.exportGpx([trip.id])}
+            >
+              {t("exportGpx")}
+            </MenuItem>
+            <MenuItem
+              icon={<Trash2 aria-hidden />}
+              tone="danger"
+              onSelect={() => actions.remove([trip.id])}
+            >
+              {t("delete")}
+            </MenuItem>
           </Menu>
-        }
-      />
-      <ConfirmDialog
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        title={t("deleteDialog.title")}
-        description={t("deleteDialog.text", { name: trip.name })}
-        confirmLabel={t("deleteDialog.confirm")}
-        tone="danger"
-        onConfirm={() => deleteTrip.mutate(trip.id)}
-      />
-    </>
+        </>
+      )}
+    </TripRow>
   );
 }

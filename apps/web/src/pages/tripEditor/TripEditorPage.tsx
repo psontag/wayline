@@ -169,7 +169,12 @@ function TripEditor({
     coord: LonLat;
   }>();
   const shareDialog = canShare && (
-    <ShareDialog trip={trip} open={sharing} onOpenChange={setSharing} />
+    <ShareDialog
+      trip={trip}
+      open={sharing}
+      onOpenChange={setSharing}
+      onShared={editor.keep}
+    />
   );
 
   const selected = Math.min(search.stage ?? 0, trip.stages.length - 1);

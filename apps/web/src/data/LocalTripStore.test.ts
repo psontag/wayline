@@ -52,6 +52,25 @@ describe("LocalTripStore", () => {
     await expect(stale).rejects.toSatisfy((e) => isErrorCode(e, "CONFLICT"));
   });
 
+  it("deletes drafts after 30 days", async () => {
+    const storage = memoryStorage();
+    let now = new Date("2027-06-01T10:00:00.000Z");
+    const trips = new LocalTripStore({
+      storage,
+      loadSample: async () => sample,
+      now: () => now,
+    });
+    const trip = await trips.get(sample.id);
+    const draft = { ...trip, id: "draft", status: "draft" as const };
+    delete draft.startDate;
+    await trips.save(draft);
+    now = new Date("2027-07-01T10:00:00.000Z");
+    expect(await trips.list()).toHaveLength(2);
+    now = new Date("2027-07-02T10:00:00.000Z");
+    expect((await trips.list()).map((t) => t.id)).toEqual([sample.id]);
+    expect(await storage.keys()).not.toContain("trip:draft");
+  });
+
   it("duplicates and deletes", async () => {
     const trips = store();
     const copy = await trips.duplicate(sample.id, "Copy");

@@ -2,7 +2,6 @@
   "title": "Trips",
   "newTrip": "New trip",
   "importGpx": "Import GPX",
-  "yourTrips": "Your trips",
   "loading": "Loading trips",
   "loadFailed": "Could not load your trips",
   "empty": {
@@ -10,29 +9,76 @@
     "text": "Pick a start and a few numbers. Wayline suggests routes, stops and hotels.",
     "action": "Plan your first trip"
   },
-  "kind": {
-    "one-way": "One-way",
-    "multi-day-loop": "Multi-day loop",
-    "route": "Route A to B",
-    "day-loop": "Day loop"
+  "group": {
+    "planned": "Planned",
+    "wanted": "Want to ride",
+    "completed": "Completed",
+    "drafts": "Drafts"
   },
-  "noDate": "No date yet",
-  "dateRange": "{{start}} – {{end}}",
-  "stat": {
-    "distance": "Distance",
-    "ascent": "Ascent",
-    "stages": "Days",
-    "stageCount_one": "{{count}} day",
-    "stageCount_other": "{{count}} days"
-  },
+  "completedIn": "Completed {{year}}",
+  "completedUndated": "Completed, no date",
+  "count_one": "{{count}} trip",
+  "count_other": "{{count}} trips",
+  "draftsSummary": "{{count}} · kept for 30 days",
+  "deleteDrafts": "Delete all",
+  "totals": "{{distance}} · {{ascent}} · {{days}}",
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "ascent": "{{ascent}} up",
+  "via": "Via {{towns}}",
+  "draft": "Draft",
+  "open": "Open trip",
+  "keep": "Keep",
+  "setDate": "Set date",
+  "changeDate": "Change date",
   "actions": "Trip actions",
-  "duplicate": "Duplicate",
+  "exportGpx": "Export GPX",
+  "gpx": "GPX",
   "delete": "Delete",
-  "copyName": "{{name}} (copy)",
-  "deleteDialog": {
-    "title": "Delete trip?",
-    "text": "“{{name}}” will be deleted. This can't be undone.",
-    "confirm": "Delete"
+  "ridden": {
+    "question": "Did you ride it?",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "filter": {
+    "search": "Search name or town",
+    "length": "Trip length",
+    "any": "Any length",
+    "one": "One day",
+    "several": "Several days",
+    "all": "All",
+    "count": "{{name}} {{count}}",
+    "nothing": "No trips fit these filters."
+  },
+  "select": {
+    "start": "Select",
+    "label": "Selected trips",
+    "one": "Select {{name}}",
+    "all": "Select all",
+    "none": "Select none",
+    "count": "{{count}} selected",
+    "done": "Done"
+  },
+  "note": {
+    "undo": "Undo",
+    "deleted_one": "Trip deleted.",
+    "deleted_other": "{{count}} trips deleted.",
+    "completed_one": "Moved to Completed.",
+    "completed_other": "{{count}} trips moved to Completed.",
+    "wanted_one": "Moved to Want to ride, without a date.",
+    "wanted_other": "{{count}} trips moved to Want to ride, without a date.",
+    "keptPlanned": "Kept under Planned.",
+    "keptWanted": "Kept under Want to ride.",
+    "dateSet": "Date changed.",
+    "deleteFailed_one": "Could not delete the trip",
+    "deleteFailed_other": "Could not delete {{count}} trips",
+    "changeFailed_one": "Could not change the trip",
+    "changeFailed_other": "Could not change {{count}} trips"
+  },
+  "map": {
+    "label": "Map of your trips",
+    "here_one": "{{count}} trip here",
+    "here_other": "{{count}} trips here"
   },
   "sharedWithYou": "Shared with you",
   "sharedBy": "Shared by {{owner}}"

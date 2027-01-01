@@ -69,11 +69,12 @@ export function useTrips() {
   return useQuery({ queryKey: queryKeys.trips, queryFn: () => trips.list() });
 }
 
-export function useTrip(id: string) {
+export function useTrip(id: string, enabled = true) {
   const { trips } = useServices();
   return useQuery({
     queryKey: queryKeys.trip(id),
     queryFn: () => trips.get(id),
+    enabled,
   });
 }
 

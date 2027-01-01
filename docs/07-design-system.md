@@ -240,6 +240,16 @@ Stop markers in the trip editor, when a day is selected:
 | Other days | Small `marker` circle with the number, faded, muted name |
 | Other routes' ends | The day number in a dashed circle in the route's color, with name, km and hotels: "this could be stop 2". Filled in that color while previewed. |
 
+Lines on the trip list. The color comes from the trip id, so a trip keeps it. The dot in the list has the same color.
+
+| Trip | Line |
+|---|---|
+| Planned | 4.5 px |
+| Want to ride | 3 px, dashed |
+| Completed | 2 px |
+| Draft | 2.5 px, short dashes in `text-muted` |
+| Open, hovered or selected | 5 px with a `route-outline` casing. Other lines fade while a trip is open. |
+
 Screens add only their own sources, layers and markers as children. Line and fill layers use `MapLayer`, so they sit below the base map labels. Screens don't set a base style, controls or their own fitting.
 
 - Base styles: OpenFreeMap Positron (light) and Dark.
@@ -314,7 +324,7 @@ Sections hold only these patterns:
 | Stat tiles | `StatTile` | Totals: icon and label, value, optional second line |
 | Choice list | `ChoiceList` | Pick one of several: radio, name, muted second line, optional tag, actions at the end. The current row has a `selected-border` outline. `MoreRow` shows the rest of a long list. |
 | Choice table | `StopChoices` | Pick one of several when the options are compared by numbers in columns |
-| Item rows | `DayCard`, `LinkRow`, `ProposalCard` | Rows that open the next level. End in a right chevron. A proposal card opens in place. |
+| Item rows | `DayCard`, `LinkRow`, `ProposalCard`, `TripRow` | Rows that open the next level. End in a right chevron. A proposal card and a trip row open in place. |
 | Form fields | `FormField` with an input | Only in form panels |
 | Detail rows | `Stat`, `SurfaceBar`, short text | Facts about the item |
 | Buttons | `Button`, `TextLink` | Actions on this section, at the end of the body |
@@ -339,6 +349,10 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `hotel` | `BedDouble` | Hotel |
 | `weather` | `CloudSun` | Weather on the Where step |
 | `areas` | `Map` | Areas on the Where step |
+| `wanted` | `Heart` | Want to ride |
+| `completed` | `CircleCheck` | Completed trips |
+| `drafts` | `FilePen` | Drafts |
+| `shared` | `Users` | Trips of friends |
 | `more` | `SlidersHorizontal` | Settings that rarely change |
 
 ### Components
@@ -363,6 +377,7 @@ Click a day card, a route on the map or a day chip to open a day.
 
 | Panel | Header | Sections |
 |---|---|---|
+| Trip list | Trips, Select, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
 | Proposals | Places, dates | Proposals |
 | Day trip | Day trip | Ride, More (folded), Proposals |
 | Plan, Where | Where to ride, tabs Areas · Signed routes · A place | Days, Train from home (folded), then the tab: Areas, Signed routes or Start |
@@ -407,6 +422,10 @@ The same thing always has the same name in the UI. Translations use one fixed te
 |---|---|
 | Trip | The whole plan |
 | Stage | One day of a trip |
+| Planned | A trip with a date that is not ridden yet |
+| Want to ride | A trip without a date, kept for later |
+| Completed | A trip that was ridden |
+| Draft, Keep | A trip opened from a proposal, and the action that saves it for good |
 | Proposal | A generated trip before it is saved |
 | Stop | Place where a stage ends |
 | Via point | Point the user adds to change a route |

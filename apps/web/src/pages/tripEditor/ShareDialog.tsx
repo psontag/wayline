@@ -10,10 +10,17 @@ export type ShareDialogProps = {
   trip: Trip;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A friend was added. */
+  onShared: () => void;
 };
 
 /** The owner adds and removes friends who can view the trip. */
-export function ShareDialog({ trip, open, onOpenChange }: ShareDialogProps) {
+export function ShareDialog({
+  trip,
+  open,
+  onOpenChange,
+  onShared,
+}: ShareDialogProps) {
   const { t } = useTranslation("tripEditor");
   const shares = useShares(trip.id, open);
   const setShares = useSetShares(trip.id);
@@ -36,7 +43,10 @@ export function ShareDialog({ trip, open, onOpenChange }: ShareDialogProps) {
     if (value === trip.owner) return setError(t("share.self"));
     setError(undefined);
     if (emails.includes(value)) return setEmail("");
-    save([...emails, value], () => setEmail(""));
+    save([...emails, value], () => {
+      setEmail("");
+      onShared();
+    });
   };
 
   return (

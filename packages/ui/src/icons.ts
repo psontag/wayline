@@ -2,10 +2,13 @@ import {
   BedDouble,
   Bike,
   CalendarDays,
+  CircleCheck,
   Clock,
   CloudRain,
   CloudSun,
   Euro,
+  FilePen,
+  Heart,
   List,
   Map as MapIcon,
   MapPin,
@@ -19,6 +22,7 @@ import {
   TrainFront,
   TrendingUp,
   UmbrellaOff,
+  Users,
   Wind,
 } from "lucide-react";
 
@@ -54,6 +58,10 @@ export const sectionIcons = {
   hotel: BedDouble,
   weather: CloudSun,
   areas: MapIcon,
+  wanted: Heart,
+  completed: CircleCheck,
+  drafts: FilePen,
+  shared: Users,
   more: SlidersHorizontal,
 };
 

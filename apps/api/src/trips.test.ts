@@ -18,6 +18,7 @@ import app, { type Bindings } from "./app";
 import { accessEmail } from "./auth";
 import type { Db } from "./db";
 import { openTestDb } from "./testDb";
+import { getTrip, listTrips, saveTrip } from "./trips";
 
 let db: Db;
 let dispose: () => Promise<void>;
@@ -190,6 +191,39 @@ describe("trips", () => {
     );
     const gone = await call("GET", "/api/trips/t1", { user: anna });
     expect(await errorCode(gone)).toBe("NOT_FOUND");
+  });
+
+  it("deletes expired drafts of the user", async () => {
+    const carl = "carl@example.com";
+    await saveTrip(
+      db,
+      carl,
+      { ...trip("old-draft"), status: "draft" },
+      new Date("2026-09-01T08:00:00Z"),
+    );
+    await saveTrip(
+      db,
+      carl,
+      { ...trip("new-draft"), status: "draft" },
+      new Date("2026-10-20T08:00:00Z"),
+    );
+    await saveTrip(db, carl, trip("kept"), new Date("2026-09-01T08:00:00Z"));
+    const now = new Date("2026-11-01T08:00:00Z");
+    const ids = (await listTrips(db, carl, now)).map((t) => t.id);
+    expect(ids).toEqual(["new-draft", "kept"]);
+    await expect(getTrip(db, carl, "old-draft")).rejects.toThrow();
+  });
+
+  it("adds the towns to old summaries", async () => {
+    const dora = "dora@example.com";
+    await saveTrip(db, dora, trip("old"));
+    await db
+      .prepare(
+        "UPDATE trips SET summary = json_remove(summary, '$.via') WHERE id = ?",
+      )
+      .bind("old")
+      .run();
+    expect((await listTrips(db, dora))[0]!.via).toEqual([]);
   });
 
   it("fails with CONFLICT on a stale updatedAt", async () => {

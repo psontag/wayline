@@ -2,10 +2,12 @@ import {
   type Connection,
   type Hotel,
   isErrorCode,
+  keepTrip,
   type LonLat,
   type Place,
   reverseTrip,
   type Trip,
+  withStartDate,
 } from "@wayline/domain";
 import type { HotelOption } from "@wayline/providers";
 import { type SaveState, useFormat } from "@wayline/ui";
@@ -15,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { queryKeys, useSaveTrip } from "../../data/queries";
 import { type ErrorAction, useErrorText, useFailedText } from "../../errors";
 import { useServices } from "../../data/ServicesProvider";
+import { today as localToday } from "../../today";
 import {
   type ChoiceStages,
   type HotelFn,
@@ -98,10 +101,11 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     });
 
   // Edits start from the latest saved trip, so updatedAt always matches.
+  // Every edit keeps a draft.
   const commit = (next: Trip, message?: string) => {
     setPast((p) => [...p.slice(-49), trip]);
     setFuture([]);
-    send(next);
+    send(keepTrip(next));
     if (message) {
       setNote({
         id: Date.now(),
@@ -232,7 +236,19 @@ export function useTripEditor(trip: Trip, readOnly = false) {
       if (canEdit) commit({ ...trip, name });
     },
     setStartDate(startDate: string, message?: string) {
-      if (canEdit) commit({ ...trip, startDate }, message);
+      if (canEdit)
+        commit(withStartDate(trip, startDate, localToday()), message);
+    },
+    /** Keeps a draft as it is. */
+    keep() {
+      if (canEdit && trip.status === "draft") commit(trip);
+    },
+    /** Answer once the dates are over. No gives the trip no date again. */
+    answerRidden(ridden: boolean) {
+      if (!canEdit) return;
+      if (ridden) commit({ ...trip, status: "completed" }, t("note.completed"));
+      else
+        commit(withStartDate(trip, undefined, localToday()), t("note.wanted"));
     },
     /** Rides the whole trip the other way round. */
     reverse() {

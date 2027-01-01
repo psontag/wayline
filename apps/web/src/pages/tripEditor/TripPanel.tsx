@@ -1,11 +1,13 @@
 import {
   addDays,
+  draftEnds,
   localTimeToDate,
   ridingHours,
   tripStats,
   type Trip,
 } from "@wayline/domain";
 import {
+  ChangeNotice,
   DayCard,
   DayWeather,
   InlineEdit,
@@ -76,6 +78,24 @@ export function TripPanel({
             editor={editor}
             onRename={() => setRenaming(true)}
           />
+        }
+        notice={
+          trip.status === "draft" &&
+          !editor.readOnly && (
+            <ChangeNotice
+              title={t("draft.title")}
+              detail={t("draft.detail", {
+                date: format.date(
+                  localTimeToDate(
+                    draftEnds({ ...trip, stageCount: trip.stages.length }),
+                  ),
+                ),
+              })}
+              actionLabel={t("draft.keep")}
+              onAction={editor.keep}
+              disabled={!editor.canEdit}
+            />
+          )
         }
       />
       <DatesSection trip={trip} editor={editor} />

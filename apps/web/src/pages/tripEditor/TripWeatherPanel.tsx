@@ -14,6 +14,7 @@ import {
 } from "@wayline/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { today as localToday } from "../../today";
 import {
   forecastFrom,
   type TripWeatherPoint,
@@ -87,9 +88,11 @@ export function TripWeatherPanel({
       ? t("profile.noStartDate")
       : loading
         ? t("profile.loadingWeather")
-        : t("profile.forecastFrom", {
-            date: format.date(localTimeToDate(forecastFrom(end))),
-          });
+        : end < localToday()
+          ? t("profile.past")
+          : t("profile.forecastFrom", {
+              date: format.date(localTimeToDate(forecastFrom(end))),
+            });
     // Keep the ChartPanel rows, so switching views moves nothing.
     body = (
       <>

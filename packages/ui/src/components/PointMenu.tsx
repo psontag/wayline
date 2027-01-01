@@ -3,6 +3,8 @@ import { cn } from "../lib/cn";
 import { focusRing } from "./Button";
 
 export type PointMenuItem = {
+  /** Needed when labels can repeat. */
+  id?: string;
   label: string;
   /** Muted line below, e.g. how far off the route the spot is. */
   detail?: string;
@@ -25,7 +27,7 @@ export function PointMenu({ label, heading, items }: PointMenuProps) {
     <div
       role="menu"
       aria-label={label}
-      className="flex max-w-popover flex-col rounded-md border border-border bg-surface-raised p-1 shadow-md"
+      className="flex max-w-popover flex-col rounded-md border border-border bg-surface-raised p-1 font-sans shadow-md"
     >
       {heading && (
         <div className="flex flex-col border-b border-border px-3 pt-1.5 pb-2">
@@ -41,7 +43,7 @@ export function PointMenu({ label, heading, items }: PointMenuProps) {
       )}
       {items.map((item) => (
         <button
-          key={item.label}
+          key={item.id ?? item.label}
           type="button"
           role="menuitem"
           className={cn(
