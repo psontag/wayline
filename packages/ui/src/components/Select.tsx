@@ -3,7 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/cn";
 import { usePortalContainer } from "../theme/ThemeScope";
-import { fieldBase } from "./Input";
+import { fieldBase, fieldLook } from "./Input";
 
 export type SelectOption = { value: string; label: string };
 
@@ -35,9 +35,8 @@ export function Select({
         id={id}
         aria-label={ariaLabel}
         className={cn(
-          fieldBase,
+          size === "sm" ? cn("h-8 px-2 text-xs", fieldLook) : fieldBase,
           "flex items-center justify-between gap-2 text-left data-placeholder:text-text-muted",
-          size === "sm" && "h-8 px-2 text-xs",
         )}
       >
         <SelectPrimitive.Value

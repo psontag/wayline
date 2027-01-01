@@ -80,10 +80,34 @@ jobs:
         working-directory: pipeline
         run: uv run --no-project -p 3.12 --with-requirements requirements.txt --with pytest==9.1.1 pytest tests -q
 
-  # Sets up Cloudflare, builds the route data and deploys. See docs/12-deploy.md.
+  # Checks that the route data of this pipeline version is built. If not, main
+  # starts the data workflow, which deploys when it is done.
+  data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      found: ${{ steps.data.outputs.found }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: data
+        uses: ./.github/actions/route-data
+        with:
+          lookup-only: true
+      - if: steps.data.outputs.found != 'true' && github.event_name == 'pull_request'
+        run: echo "::warning::No route data for this pipeline version. Merging starts a data build of about 30 minutes and deploys after it."
+      - if: steps.data.outputs.found != 'true' && github.ref == 'refs/heads/main'
+        run: |
+          gh workflow run data.yml --ref main
+          echo "::notice::No deploy yet. The data workflow builds the route data and deploys after it."
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Sets up Cloudflare and deploys with the route data. See docs/12-deploy.md.
   deploy:
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [check, data]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.data.outputs.found == 'true'
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -98,36 +122,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # Route data: rebuilt when the pipeline changes and once a month, so
-      # OSM updates come in. The downloads (8 GB) are not cached: too big for
-      # the cache and the runner disk together.
-      - id: month
-        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
-      - id: data
-        uses: actions/cache/restore@v6.1.0
+      - uses: ./.github/actions/route-data
         with:
-          path: |
-            apps/web/public/data/latest.json
-            apps/web/public/data/eu-*
-          key: data-${{ steps.month.outputs.month }}-${{ hashFiles('pipeline/*.py', 'pipeline/requirements.txt', 'pipeline/build.sh', 'scripts/setup-worktree.js') }}
-      - if: steps.data.outputs.cache-hit != 'true'
-        uses: astral-sh/setup-uv@v10.2.0
-      - if: steps.data.outputs.cache-hit != 'true'
-        # osmium-tool filters the OSM file. The tippecanoe package (2.49) drops most route lines, so it is built here.
-        run: |
-          sudo apt-get update -q && sudo apt-get install -yq libsqlite3-dev zlib1g-dev osmium-tool
-          git clone -q --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git "$RUNNER_TEMP/tippecanoe"
-          make -C "$RUNNER_TEMP/tippecanoe" -j"$(nproc)" tippecanoe
-          sudo install "$RUNNER_TEMP/tippecanoe/tippecanoe" /usr/local/bin/
-      - if: steps.data.outputs.cache-hit != 'true'
-        run: pnpm data:build
-      - if: steps.data.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: |
-            apps/web/public/data/latest.json
-            apps/web/public/data/eu-*
-          key: ${{ steps.data.outputs.cache-primary-key }}
+          required: true
 
       # Creates or updates D1 and Access, and writes their ids to
       # $GITHUB_ENV for the build.

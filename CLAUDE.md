@@ -55,3 +55,12 @@ Work is tracked in issues, milestones and the project board. Issues and PRs star
 
 - Docs live in `docs/` and use a two-digit prefix for ordering: `01-overview.md`, `02-...`.
 - One topic per file.
+
+## Feedback loop
+
+At the end of every task, ask: What was slow? What went wrong or had to be done twice? What would have prevented it? If nothing, write nothing.
+
+- Collect in GitHub issues with the label `friction`, one per topic. Search the open ones first and add a repeat as a comment. Issues are public: no addresses, real trips or credentials.
+- Fix small things right away in their own small PR.
+- On the second occurrence, add a guard. Prefer a test, lint rule or CI check. Add a line here only if it can't be checked automatically.
+- After bigger UI changes, play through the app. Passing tests are not enough.

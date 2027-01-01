@@ -26,7 +26,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # The route data the deploy job saves on main. Building it here would
+      # The route data the data workflow saves on main. Building it here would
       # mean an 8 GB download.
       - uses: actions/cache/restore@v6.1.0
         with:

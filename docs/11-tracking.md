@@ -35,6 +35,7 @@ Write it as a short paragraph or a few bullets, whatever reads best. Use as much
 |---|---|
 | `task`, `epic`, `bug` | Type |
 | `area:ui`, `area:web`, `area:api`, `area:planner`, `area:pipeline`, `area:infra` | Part of the code |
+| `friction` | Something slow or error-prone in how we work. See "Feedback loop" in `CLAUDE.md`. |
 | `blocked` | Waits on another issue or outside answer. The issue says on what. |
 | `needs-human` | Needs a decision or action from the owner |
 

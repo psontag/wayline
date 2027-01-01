@@ -153,7 +153,7 @@ BENCH_TIME_LIMITS=0 BENCH_BASE=before.json pnpm bench
 
 `BENCH_RUNS=1` shows the first search after page load, with cold routing tiles.
 
-In CI: add the `perf` label to a PR. `.github/workflows/bench.yml` runs the benchmark without time limits on the base and the PR and writes the table to the job summary. It uses the route data the deploy job cached on main and fails when there is none.
+In CI: add the `perf` label to a PR. `.github/workflows/bench.yml` runs the benchmark without time limits on the base and the PR and writes the table to the job summary. It uses the route data the data workflow cached on main and fails when there is none.
 
 ## Environments
 
@@ -185,4 +185,5 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 | Trigger | Steps |
 |---|---|
 | Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests (screenshots as the `e2e` artifact), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. |
-| Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). The deploy rebuilds the route data when the pipeline changed or a new month started. |
+| Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
+| Monthly | Build the route data, then deploy |
