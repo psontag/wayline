@@ -44,14 +44,14 @@ export function AppShell() {
             >
               <Button asChild variant="ghost" size="sm">
                 <Link
-                  to="/"
+                  to="/trips"
                   activeOptions={{ exact: true, includeSearch: false }}
                 >
                   {t("nav.trips")}
                 </Link>
               </Button>
               <Button asChild variant="ghost" size="sm">
-                <Link to="/new">
+                <Link to="/">
                   <Plus aria-hidden />
                   {t("nav.newTrip")}
                 </Link>

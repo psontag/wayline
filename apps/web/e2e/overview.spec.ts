@@ -14,7 +14,7 @@ const sampleKey = "trip:sample-bamberg-bad-rodach";
 
 /** Adds copies of the sample trip. The clock is at Sun 8 Nov 2026. */
 async function addTrips(page: Page) {
-  await open(page, "/");
+  await open(page, "/trips");
   await expect(page.getByText("Bamberg – Bad Rodach")).toBeVisible();
   await page.evaluate(async (sampleKey) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -127,7 +127,10 @@ test("filters stay in the URL", async ({ page }) => {
   await addTrips(page);
   await page.getByRole("button", { name: /^Completed \d+$/ }).click();
   await expect(page.getByRole("button", { name: /^Idea/ })).toHaveCount(0);
-  await page.reload();
+  await expect(page).toHaveURL("/trips?status=completed");
+  // The address before the list had its own page.
+  await open(page, "/?status=completed");
+  await expect(page).toHaveURL("/trips?status=completed");
   await expect(page.getByRole("button", { name: /^Ridden/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Idea/ })).toHaveCount(0);
   await page.getByRole("searchbox").fill("nowhere");
@@ -139,7 +142,7 @@ test("a draft stays once it is kept", async ({ page }) => {
   await open(page, "/trips/draft");
   await page.getByRole("button", { name: "Keep" }).click();
   await expect(page.getByRole("button", { name: "Keep" })).toHaveCount(0);
-  await open(page, "/");
+  await open(page, "/trips");
   await expect(
     section(page, /^Want to ride/).getByRole("button", { name: /^Opened/ }),
   ).toBeVisible();

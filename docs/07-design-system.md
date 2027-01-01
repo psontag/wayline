@@ -129,7 +129,7 @@ Other tokens:
 |---|---|
 | Spacing | 4 px steps, also for sizes: `0.5`–`3.5` in half steps, `4`–`12`, `14`, `16`, `20`, `24`, `px` |
 | Height | `chart` 168 px: the chart in the panel under the trip map, the same in every view |
-| Width | `sm` 384 px, `panel` 440 px, `dialog` 800 px, `page` 1120 px |
+| Width | `sm` 384 px, `panel` 440 px, `choice` 800 px (start page), `page` 1120 px |
 | Radius | `sm` 4 px, `md` 6 px, `lg` 8 px, `xl` 16 px (sheets), `full` |
 | Font size | `2xs` 11, `xs` 12, `sm` 13, `base` 14, `md` 15, `lg` 18, `xl` 22, `2xl` 28 px |
 | Font weight | `normal`, `medium`, `semibold`, `bold`, `extrabold` |
@@ -194,9 +194,9 @@ A screen has at most one primary button (`variant="primary"`, accent fill). Ever
 - A message panel that replaces the screen (empty, error) may have one primary button for its main action. Error states follow `13-errors.md`.
 - `FloatingButton` has no accent variant.
 
-## Dialogs
+## Start page
 
-`Dialog` is centered. `size="lg"` is 800 px wide, for a choice with pictures, and a sheet at the bottom on phones.
+A title, then the kinds of trip as cards, in the middle of the page.
 
 | Component | Use |
 |---|---|

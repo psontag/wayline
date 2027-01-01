@@ -31,13 +31,10 @@ export function TripListPage() {
   const actions = useTripActions();
   const today = localToday();
 
-  // The screen also shows behind the dialog on /new, so it reads the search
-  // params of any route.
-  const search = validateTripListSearch(useSearch({ strict: false }));
-  const navigate = useNavigate();
+  const search = useSearch({ from: "/trips" });
+  const navigate = useNavigate({ from: "/trips" });
   const setSearch = (next: TripListSearch) =>
     void navigate({
-      to: "/",
       search: validateTripListSearch({ ...search, ...next }),
       replace: true,
     });
@@ -150,7 +147,7 @@ export function TripListPage() {
                     variant="primary"
                     className="max-md:hidden"
                   >
-                    <Link to="/new">
+                    <Link to="/">
                       <Plus aria-hidden />
                       {t("newTrip")}
                     </Link>
@@ -190,7 +187,7 @@ export function TripListPage() {
                   text={t("empty.text")}
                   action={
                     <Button asChild>
-                      <Link to="/new">{t("empty.action")}</Link>
+                      <Link to="/">{t("empty.action")}</Link>
                     </Button>
                   }
                 />

@@ -57,6 +57,7 @@ Search, filtering, stage cutting and ranking run on the graph, without the route
 1. **Load the graph** for the request area: the tiles within half the trip length of the start (loops), or the full length (one-way without an end).
 2. **Pick start and end.**
    - A place within 2 km of a station starts or ends at the station. Else at the nearest network node within 5 km of the place.
+   - A home address as the start stays the start, or the end of a ride home.
    - One-way: pairs of stations with the right distance. Prefilter pairs by straight-line distance. If the user picked an end, use only that one.
    - Loops: one place. Start and end are the same.
    - One day from A to B: the direct path first. Then paths up to 20–40 % longer, capped by the distance asked for, that share at most 60 % of the direct one.

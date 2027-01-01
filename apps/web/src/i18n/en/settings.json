@@ -9,5 +9,16 @@
   "about": {
     "text": "Wayline is open source. Questions and contact:",
     "link": "GitHub"
+  },
+  "homeAddress": {
+    "label": "Home address",
+    "optional": "(optional)",
+    "placeholder": "Start at the home station",
+    "hint": "Rides from home start and end here. Saved in this browser. The search sends what you type to Transitous.",
+    "search": "Street, number, town",
+    "type": "Type your street and town",
+    "searching": "Searching…",
+    "failed": "Could not search addresses",
+    "none": "No address"
   }
 }

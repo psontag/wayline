@@ -12,6 +12,7 @@ All limits are for free plans. Check them again before relying on them. They cha
 | Hotels | OpenStreetMap | Free | Pipeline |
 | Ratings, prices, booking | Booking.com search link | Free | Browser (link only) |
 | Train connections | Transitous, bahn.de link | Free | Browser |
+| Home address search | Transitous, OpenStreetMap data | Free | Browser |
 | Train times from home | gtfs.de timetables (CC BY 4.0) | Free | Pipeline |
 | Areas | BKG GE250 tourism regions (dl-de/by-2.0) | Free | Pipeline |
 | Map tiles | OpenFreeMap | Free | Browser |
@@ -55,6 +56,12 @@ The browser routes on the routing tiles of the dataset (`packages/router`, tiles
 - Usage policy (transitous.org/api): open-source, non-commercial projects, about 720 searches a day. The train list links to its sources, and Settings has the contact link.
 - Booking stays on bahn.de. Each connection links to a bahn.de search at its time.
 - `DbRestTrains` asks `v6.db.transport.rest` instead, in front of the Deutsche Bahn timetable. Limit: 100 requests per minute per user.
+
+## Home address: Transitous
+
+- `api.transitous.org/api/v1/geocode` with `type=ADDRESS`. A free community API. No key.
+- Settings asks it once the user has typed 4 letters and pauses. Settings says so.
+- The picked address stays in the browser. Trips only store the name "Home" and the point.
 
 ## Hotels
 

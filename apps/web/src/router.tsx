@@ -3,6 +3,7 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  redirect,
 } from "@tanstack/react-router";
 import { AppShell } from "./components/AppShell";
 import { ErrorScreen, NotFoundScreen } from "./components/ErrorPanel";
@@ -21,22 +22,38 @@ const rootRoute = createRootRoute({
   component: AppShell,
 });
 
-const tripListRoute = createRoute({
+const startRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
+  beforeLoad: ({ location }) => {
+    // Older links to the trip list with filters.
+    const search = validateTripListSearch(location.search);
+    if (Object.keys(search).length > 0) {
+      throw redirect({ to: "/trips", search, replace: true });
+    }
+  },
+  component: lazyRouteComponent(
+    () => import("./pages/newTrip/StartPage"),
+    "StartPage",
+  ),
+});
+
+// Older links.
+const newTripRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/new",
+  beforeLoad: () => {
+    throw redirect({ to: "/", replace: true });
+  },
+});
+
+const tripListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/trips",
   validateSearch: validateTripListSearch,
   component: lazyRouteComponent(
     () => import("./pages/tripList/TripListPage"),
     "TripListPage",
-  ),
-});
-
-const newTripRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/new",
-  component: lazyRouteComponent(
-    () => import("./pages/newTrip/StartPage"),
-    "StartPage",
   ),
 });
 
@@ -108,8 +125,9 @@ const devComponentsRoute = createRoute({
 });
 
 const routeTree = rootRoute.addChildren([
-  tripListRoute,
+  startRoute,
   newTripRoute,
+  tripListRoute,
   dayTripRoute,
   multiTripRoute,
   exploreRoute,

@@ -148,7 +148,7 @@ export function TripMenu({
                 return;
               }
               remove.mutate(trip.id, {
-                onSuccess: () => void navigate({ to: "/" }),
+                onSuccess: () => void navigate({ to: "/trips" }),
               });
             }}
           >
