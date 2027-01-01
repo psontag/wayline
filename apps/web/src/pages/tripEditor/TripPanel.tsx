@@ -24,7 +24,7 @@ import { DatesSection } from "./DatesSection";
 import { isChanged } from "./routeEdits";
 import { dayWarnings, stageWind } from "./stageWeather";
 import { TripMenu } from "./TripHeader";
-import { TrainOptions, useHasTrains } from "./TrainOptions";
+import { TrainOptions, useTrains } from "./TrainOptions";
 import type { TripEditorState } from "./useTripEditor";
 
 /** Trip level of the side panel: dates, totals, days and trains. */
@@ -49,8 +49,10 @@ export function TripPanel({
     (sum, s) => sum + ridingHours(s.stats, trip.settings.avgSpeed),
     0,
   );
-  const there = useHasTrains(trip, "there");
-  const home = useHasTrains(trip, "back");
+  const there = useTrains(trip, "there");
+  const home = useTrains(trip, "back");
+  // The timetable is free and shared, so trips far ahead ask only on request.
+  const soon = there.soon || home.soon;
   const start = trip.stages[0]?.start.name ?? "";
   const end = trip.stages.at(-1)?.end.name ?? "";
 
@@ -142,33 +144,37 @@ export function TripPanel({
           />
         ))}
       </PanelSection>
-      {(there || home) && (
-        // Folded, so the rate-limited timetable is asked only on request.
+      {(there.shown || home.shown) && (
         <PanelSection
+          key={String(soon)}
           icon="trains"
           title={t("section.trains")}
           summary={
-            start === end
-              ? t("trains.summaryLoop", { station: start })
-              : t("trains.summary", { from: start, to: end })
+            !there.shown
+              ? t("trains.from", { station: end })
+              : !home.shown
+                ? t("trains.to", { station: start })
+                : start === end
+                  ? t("trains.summaryLoop", { station: start })
+                  : t("trains.summary", { from: start, to: end })
           }
           collapsible
-          defaultOpen={false}
+          defaultOpen={soon}
         >
-          {there && (
+          {there.shown && (
             <TrainOptions
               trip={trip}
               direction="there"
               editor={editor}
-              defaultOpen
+              defaultOpen={there.soon || !soon}
             />
           )}
-          {home && (
+          {home.shown && (
             <TrainOptions
               trip={trip}
               direction="back"
               editor={editor}
-              defaultOpen
+              defaultOpen={home.soon || !soon}
             />
           )}
         </PanelSection>
