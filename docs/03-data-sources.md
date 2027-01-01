@@ -52,7 +52,7 @@ The browser routes on the routing tiles of the dataset (`packages/router`, tiles
 - It can be down or go away. Then the editor shows the bahn.de link only.
 - Two calls per search: `/geocode` finds the station id (kept in memory), `/plan` finds 3 connections before the first day's start or after the last day's arrival.
 - The editor looks up trains by itself up to 7 days ahead. For other dates it waits until the user opens the list. Results stay for 30 minutes. Saved connections are stored on the trip.
-- Usage policy (transitous.org/api): open-source, non-commercial projects, about 720 searches a day. The train list links to its sources.
+- Usage policy (transitous.org/api): open-source, non-commercial projects, about 720 searches a day. The train list links to its sources, and Settings has the contact link.
 - Booking stays on bahn.de. Each connection links to a bahn.de search at its time.
 - `DbRestTrains` asks `v6.db.transport.rest` instead, in front of the Deutsche Bahn timetable. Limit: 100 requests per minute per user.
 

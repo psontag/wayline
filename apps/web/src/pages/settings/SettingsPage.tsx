@@ -2,6 +2,7 @@ import {
   FormField,
   Input,
   SegmentedControl,
+  TextLink,
   type ThemeSetting,
   useTheme,
 } from "@wayline/ui";
@@ -46,6 +47,16 @@ export function SettingsPage() {
           }))}
         />
       </FormField>
+      <p className="text-xs text-text-muted">
+        {t("about.text")}{" "}
+        <TextLink
+          href="https://github.com/psontag/wayline"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("about.link")}
+        </TextLink>
+      </p>
     </div>
   );
 }

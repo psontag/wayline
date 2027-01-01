@@ -5,5 +5,9 @@
     "label": "Home station",
     "placeholder": "Karlsruhe Hbf",
     "hint": "Train links start here and come back here. Saved in this browser."
+  },
+  "about": {
+    "text": "Wayline is open source. Questions and contact:",
+    "link": "GitHub"
   }
 }
