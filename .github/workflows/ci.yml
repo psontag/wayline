@@ -37,10 +37,15 @@ jobs:
       - if: github.event_name == 'pull_request'
         run: pnpm build
 
-  # Browser tests on the mock data. Screenshots are a workflow artifact.
+  # Browser tests on the mock data, split over two machines. Screenshots are
+  # workflow artifacts.
   e2e:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.0
@@ -49,12 +54,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      # No --with-deps: the runner has the libraries. The rest are fonts from a
+      # mirror that sometimes takes minutes.
+      - run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm e2e --shard=${{ matrix.shard }}/2
       - if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: e2e
+          name: e2e-${{ matrix.shard }}
           path: apps/web/e2e/out/
           retention-days: 14
 
