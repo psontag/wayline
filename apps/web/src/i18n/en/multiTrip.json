@@ -1,0 +1,46 @@
+{
+  "title": "Multi-day trip",
+  "loading": "Loading places",
+  "loadFailed": "Could not load the places",
+  "start": "Start",
+  "startLabel": "Town or station",
+  "startHint": "Or click the map. Not sure where?",
+  "explore": "Explore",
+  "ride": "Ride",
+  "finish": {
+    "label": "Finish",
+    "any": "Any",
+    "start": "At start",
+    "train": "Train home",
+    "place": "A place"
+  },
+  "end": "End",
+  "km": "Km per day",
+  "more": "More",
+  "maxAscent": "≤ {{ascent}}",
+  "startAt": "Start at",
+  "backBy": "Back by",
+  "ascent": "Max ascent per day",
+  "hotelBudget": "Hotel budget",
+  "budget": {
+    "low": "Up to €80",
+    "mid": "€80–140",
+    "high": "€140+",
+    "any": "Any price"
+  },
+  "total_one": "{{count}} day · about {{distance}}",
+  "total_other": "{{count}} days · about {{distance}}",
+  "showTrips": "Show trips",
+  "missing": {
+    "start": "Choose a start to see trips.",
+    "end": "Choose an end to see trips.",
+    "sameEnd": "Choose an end other than the start."
+  },
+  "way": {
+    "loop": "Loop",
+    "loopHint": "Ends where it starts",
+    "train": "Train home",
+    "trainTime": "Train home {{time}}",
+    "trainHint": "Ends at a station. Take the train home."
+  }
+}

@@ -7,7 +7,7 @@ import { usePlaces } from "./usePlaces";
 export function NewTripPage() {
   const { t } = useTranslation("newTrip");
   const { kind, request, step, area } = useSearch({ from: "/plan" });
-  const { places, home, error, refetch } = usePlaces();
+  const { places, error, refetch } = usePlaces();
 
   if (error) {
     return (
@@ -32,8 +32,6 @@ export function NewTripPage() {
       request={request}
       step={step ?? (request && !request.route ? "trip" : "where")}
       areaId={area}
-      // The Trip step opened right away: most trips start at home.
-      start={step === "trip" ? home : undefined}
     />
   );
 }

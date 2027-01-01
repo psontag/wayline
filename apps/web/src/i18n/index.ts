@@ -6,6 +6,7 @@ import dayTrip from "./en/dayTrip.json";
 import devComponents from "./en/devComponents.json";
 import importTrip from "./en/importTrip.json";
 import map from "./en/map.json";
+import multiTrip from "./en/multiTrip.json";
 import newTrip from "./en/newTrip.json";
 import proposals from "./en/proposals.json";
 import settings from "./en/settings.json";
@@ -23,6 +24,7 @@ export const resources = {
     devComponents,
     importTrip,
     map,
+    multiTrip,
     newTrip,
     proposals,
     settings,
