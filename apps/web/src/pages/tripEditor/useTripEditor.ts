@@ -38,9 +38,9 @@ import {
   type ViaTarget,
   removeVia,
   revertStage,
-  type RouteTools,
   viaNow,
 } from "./routeEdits";
+import type { RouteTools } from "./routeThrough";
 import { dayContext, withRideStart } from "./stageWeather";
 
 /** Message after an edit or a failed save, with an optional action. */

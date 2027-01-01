@@ -134,7 +134,8 @@
     "done": "Done",
     "delta": "{{distance}} · {{ascent}}",
     "more": "+{{value}}",
-    "less": "−{{value}}"
+    "less": "−{{value}}",
+    "twice": "Rides {{distance}} twice"
   },
   "note": {
     "nextStage": "Day {{day}} now starts in {{place}} and is {{distance}}.",
