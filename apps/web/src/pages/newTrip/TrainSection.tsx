@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { DEFAULT_HOME_STATION, sameStation } from "../../data/homeStation";
 import { bandHours, type ReachFilter, reachChanges, reachHours } from "./reach";
 
-/** Where step: train time from home, and its filters. */
+/** Explore: train time from home, and its filters. */
 export function TrainSection({
   home,
   available,

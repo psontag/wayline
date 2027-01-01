@@ -1,0 +1,49 @@
+{
+  "title": "Explore",
+  "loading": "Loading the areas",
+  "loadFailed": "Could not load the places",
+  "areaHint": "Pick an area on the map or in the list.",
+  "routeHint": "Pick a route to see the stretch to ride.",
+  "tab": {
+    "label": "What to explore",
+    "areas": "Areas",
+    "routes": "Signed routes"
+  },
+  "noData": {
+    "title": "Areas",
+    "text": "Explore needs train times from your home station.",
+    "multi": "Plan a multi-day trip instead"
+  },
+  "rain": {
+    "dry": "Dry on your days",
+    "showers": "Showers on your days",
+    "wet": "Wet on your days",
+    "unknown": "No forecast for your days"
+  },
+  "station": "{{place}} · {{time}}",
+  "stretch": "{{from}} → {{to}}",
+  "ride": "Ride",
+  "finish": {
+    "label": "Finish",
+    "any": "Any",
+    "start": "At start",
+    "train": "Train home"
+  },
+  "distance": "Distance",
+  "km": "Km per day",
+  "more": "More",
+  "start": "Start",
+  "anyStation": "Any station",
+  "maxAscent": "≤ {{ascent}}",
+  "startAt": "Start at",
+  "backBy": "Back by",
+  "ascent": "Max ascent",
+  "ascentPerDay": "Max ascent per day",
+  "hotelBudget": "Hotel budget",
+  "budget": {
+    "low": "Up to €80",
+    "mid": "€80–140",
+    "high": "€140+",
+    "any": "Any price"
+  }
+}

@@ -63,7 +63,7 @@ export function StartPage() {
           />
           <TripKindCard
             kind="explore"
-            title={<Link to="/plan">{t("startWith.explore.title")}</Link>}
+            title={<Link to="/explore">{t("startWith.explore.title")}</Link>}
             text={t("startWith.explore.text")}
           />
         </div>

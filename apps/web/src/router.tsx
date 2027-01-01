@@ -8,9 +8,8 @@ import { AppShell } from "./components/AppShell";
 import { ErrorScreen, NotFoundScreen } from "./components/ErrorPanel";
 import { DevComponentsPage } from "./pages/DevComponentsPage";
 import { validateDayTripSearch } from "./pages/dayTrip/search";
+import { validateExploreSearch } from "./pages/explore/search";
 import { validateMultiTripSearch } from "./pages/multiTrip/search";
-import { validateNewTripSearch } from "./pages/newTrip/search";
-import { validateProposalsSearch } from "./pages/proposals/search";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { validateTripEditorSearch } from "./pages/tripEditor/search";
 import { validateTripListSearch } from "./pages/tripList/search";
@@ -61,13 +60,13 @@ const multiTripRoute = createRoute({
   ),
 });
 
-const planTripRoute = createRoute({
+const exploreRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/plan",
-  validateSearch: validateNewTripSearch,
+  path: "/explore",
+  validateSearch: validateExploreSearch,
   component: lazyRouteComponent(
-    () => import("./pages/newTrip/NewTripPage"),
-    "NewTripPage",
+    () => import("./pages/explore/ExplorePage"),
+    "ExplorePage",
   ),
 });
 
@@ -77,16 +76,6 @@ const importTripRoute = createRoute({
   component: lazyRouteComponent(
     () => import("./pages/importTrip/ImportTripPage"),
     "ImportTripPage",
-  ),
-});
-
-const proposalsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/proposals",
-  validateSearch: validateProposalsSearch,
-  component: lazyRouteComponent(
-    () => import("./pages/proposals/ProposalsPage"),
-    "ProposalsPage",
   ),
 });
 
@@ -123,9 +112,8 @@ const routeTree = rootRoute.addChildren([
   newTripRoute,
   dayTripRoute,
   multiTripRoute,
-  planTripRoute,
+  exploreRoute,
   importTripRoute,
-  proposalsRoute,
   tripEditorRoute,
   settingsRoute,
   mapRoute,

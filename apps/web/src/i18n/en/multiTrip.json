@@ -35,12 +35,5 @@
     "start": "Choose a start to see trips.",
     "end": "Choose an end to see trips.",
     "sameEnd": "Choose an end other than the start."
-  },
-  "way": {
-    "loop": "Loop",
-    "loopHint": "Ends where it starts",
-    "train": "Train home",
-    "trainTime": "Train home {{time}}",
-    "trainHint": "Ends at a station. Take the train home."
   }
 }

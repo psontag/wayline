@@ -1,4 +1,4 @@
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AVG_SPEED_KMH,
   type GenerateRequest,
@@ -8,93 +8,20 @@ import {
   timeToHours,
   windAt,
 } from "@wayline/domain";
-import { Button, cn, MessagePanel, useFormat } from "@wayline/ui";
-import { useTrainTime } from "./useTrainTime";
-import { Route } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDebouncedHover } from "../../components/useDebouncedHover";
 import { useIsPhone } from "../../components/useIsPhone";
 import { useDayWind } from "../../data/queries";
 import { useFailedText } from "../../errors";
-import { useAreaName, useAreaShape } from "../newTrip/useAreas";
+import { useAreaShape } from "../newTrip/useAreas";
 import { type CardTag, ProposalList } from "./ProposalList";
-import { ProposalsHeader } from "./ProposalsHeader";
 import { ProposalsMap } from "./ProposalsMap";
-import { requestOf, useGeneration } from "./useGeneration";
+import { useGeneration } from "./useGeneration";
 import { useOpenProposal } from "./useOpenProposal";
 
 /** Waits this long before the map follows the pointer in the list. */
 const HOVER_MS = 120;
-
-export function ProposalsPage() {
-  const { t } = useTranslation("proposals");
-  const { request } = useSearch({ from: "/proposals" });
-
-  if (!request) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ProposalsHeader />
-        <div className="mx-auto w-full max-w-sm">
-          <MessagePanel
-            icon={<Route aria-hidden />}
-            title={t("title")}
-            text={t("noRequest")}
-            actions={
-              <Button asChild variant="primary">
-                <Link to="/new">{t("newTrip")}</Link>
-              </Button>
-            }
-          />
-        </div>
-      </div>
-    );
-  }
-  return <Proposals request={request} />;
-}
-
-function Proposals({ request }: { request: GenerateRequest }) {
-  const { t } = useTranslation("proposals");
-  const { selected, also, area } = useSearch({ from: "/proposals" });
-  const navigate = useNavigate({ from: "/proposals" });
-  const format = useFormat();
-  const trainTime = useTrainTime(request.startDate);
-  const startOf =
-    also &&
-    ((p: Proposal) => {
-      const place = requestOf(p, request, also).startStation;
-      if (!place) return undefined;
-      const minutes = trainTime(place);
-      return minutes === undefined
-        ? t("card.from", { place: place.name })
-        : t("card.fromTrain", {
-            place: place.name,
-            time: format.duration(minutes / 60),
-          });
-    });
-  const onSelected = useCallback(
-    (id: string) =>
-      void navigate({
-        search: (s) => ({ ...s, selected: id }),
-        replace: true,
-      }),
-    [navigate],
-  );
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <ProposalsHeader request={request} also={also} area={area} />
-      <ProposalsView
-        request={request}
-        also={also}
-        area={area}
-        selected={selected}
-        onSelected={onSelected}
-        onRelax={(next) => void navigate({ search: { request: next } })}
-        {...(startOf && { startOf })}
-      />
-    </div>
-  );
-}
 
 /** Runs the search and shows its proposals: map and side panel. */
 export function ProposalsView({
@@ -110,6 +37,7 @@ export function ProposalsView({
 }: {
   request: GenerateRequest;
   also?: GenerateRequest[] | undefined;
+  /** Id of an area: only the few proposals that stay in it most are kept. */
   area?: string | undefined;
   selected: string | undefined;
   onSelected: (id: string) => void;
@@ -118,11 +46,8 @@ export function ProposalsView({
   startOf?: (proposal: Proposal) => string | undefined;
   /** First tag of a card: how the train comes in on a day trip. */
   wayOf?: (proposal: Proposal) => CardTag;
-  /**
-   * The search inputs, on top of the panel instead of its header. The
-   * proposals of all requests stay then.
-   */
-  settings?: ReactNode;
+  /** Header and search inputs, on top of the panel. */
+  settings: ReactNode;
 }) {
   const { t } = useTranslation("proposals");
   const navigate = useNavigate();
@@ -132,14 +57,7 @@ export function ProposalsView({
   // Null makes the generation wait for the forecast.
   const wind = windOn ? (dayWind.isPending ? null : dayWind.data) : undefined;
   const areaOutline = useAreaShape(area);
-  const areaName = useAreaName(area);
-  const generation = useGeneration(
-    request,
-    wind,
-    also,
-    areaOutline,
-    !!settings,
-  );
+  const generation = useGeneration(request, wind, also, areaOutline, !area);
   // Wind in the middle of the ride, shown at the start.
   const middle =
     wind?.length &&
@@ -214,13 +132,7 @@ export function ProposalsView({
   return (
     // Phones: the map stays on top while the list scrolls below it.
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div
-        className={cn(
-          "relative shrink-0 lg:h-auto lg:min-h-0 lg:min-w-0 lg:flex-1",
-          // The settings need room too.
-          settings ? "h-1/4" : "h-2/5",
-        )}
-      >
+      <div className="relative h-1/4 shrink-0 lg:h-auto lg:min-h-0 lg:min-w-0 lg:flex-1">
         <ProposalsMap
           proposals={proposals}
           places={places}
@@ -252,8 +164,7 @@ export function ProposalsView({
           {...(startOf && { startOf })}
           {...(wayOf && { wayOf })}
           {...(also && { also })}
-          areaName={areaName}
-          {...(settings && { settings })}
+          settings={settings}
         />
       </aside>
     </div>

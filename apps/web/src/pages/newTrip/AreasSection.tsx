@@ -15,7 +15,13 @@ import { type Reach, reachBand } from "./reach";
 /** Rows before "Show all". */
 const FIRST_ROWS = 7;
 
-/** Where step: areas within the max train time. A click opens one. */
+/** Dry areas to show first. */
+const BEST = 3;
+
+/**
+ * Areas within the max train time: the best for the trip days, then the
+ * others. A click opens one.
+ */
 export function AreasSection({
   areas,
   maxHours,
@@ -39,41 +45,55 @@ export function AreasSection({
     );
   }
   const withRain = areas.filter((a) => a.rain);
+  const dry = withRain.filter((a) => a.rain === "dry");
+  const best = dry.slice(0, BEST);
+  const others = areas.filter((a) => !best.includes(a));
+  const rows = (label: string, shown: AreaReach[]) => (
+    <Rows
+      label={label}
+      rows={shown.map((a) => ({
+        id: a.area.id,
+        title: a.area.name,
+        ...(a.reach && { reach: a.reach }),
+        ...(a.days && {
+          start: <RainDot rain={a.rain} />,
+          muted: a.rain === "wet",
+        }),
+      }))}
+      onPick={onPick}
+      onHover={onHover}
+    />
+  );
   return (
-    <PanelSection
-      icon="areas"
-      title={t("areas.title")}
-      summary={
-        withRain.length
-          ? t("areas.dry", {
-              count: withRain.filter((a) => a.rain === "dry").length,
-              total: withRain.length,
-            })
-          : t("areas.inReach", { count: areas.length })
-      }
-    >
-      {areas.length ? (
-        <Rows
-          label={t("areas.title")}
-          rows={areas.map((a) => ({
-            id: a.area.id,
-            title: a.area.name,
-            ...(a.reach && { reach: a.reach }),
-            // One line per area. The 16 days are on the area itself.
-            ...(a.days && {
-              start: <RainDot rain={a.rain} />,
-              muted: a.rain === "wet",
-            }),
-          }))}
-          onPick={onPick}
-          onHover={onHover}
-        />
-      ) : (
-        <p className="text-sm text-text-muted">
-          {t("areas.none", { count: maxHours })}
-        </p>
+    <>
+      {best.length > 0 && (
+        <PanelSection
+          icon="weather"
+          title={t("areas.best")}
+          summary={t("areas.dry", {
+            count: dry.length,
+            total: withRain.length,
+          })}
+        >
+          {rows(t("areas.best"), best)}
+        </PanelSection>
       )}
-    </PanelSection>
+      {(others.length > 0 || !best.length) && (
+        <PanelSection
+          icon="areas"
+          title={t(best.length ? "areas.others" : "areas.title")}
+          summary={t("areas.inReach", { count: others.length })}
+        >
+          {areas.length ? (
+            rows(t("areas.title"), others)
+          ) : (
+            <p className="text-sm text-text-muted">
+              {t("areas.none", { count: maxHours })}
+            </p>
+          )}
+        </PanelSection>
+      )}
+    </>
   );
 }
 

@@ -308,7 +308,9 @@ uv run subset.py ../apps/web/public/data/<version> ../apps/web/public/data/mock/
 cd pipeline
 uv run extract.py oberfranken-latest.osm.pbf extract.json
 uv run spike/export_mock.py extract.json <dem-dir> ../apps/web/public/data/mock/oberfranken
+node ../scripts/mock-areas.ts
 ```
 
+- `mock-areas.ts` adds made-up areas and train times from Bamberg, for Explore.
 - `oberfranken-latest.osm.pbf` is from Geofabrik.
 - `<dem-dir>` holds the Copernicus GLO-30 tiles N49–N50, E010–E012.

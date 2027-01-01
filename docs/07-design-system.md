@@ -30,10 +30,10 @@ Color tokens are semantic. They name the purpose, not the color.
 | `grade-1`, `grade-2`, `grade-3` | Climbs in the elevation profile: under 4 %, 4–7 %, over 7 %. Plum, so a climb never looks like the route or a selection. |
 | `proposed` | The proposed route of a changed day, on the map and in the elevation profile. Always used faded. |
 | `rain` | Rain bars in the weather timeline |
-| `weather-dry`, `weather-showers`, `weather-wet` | Rain on a day over the riding hours: below 0.5 mm, below 3 mm, from 3 mm. Days strips and areas by weather on the Where step. |
+| `weather-dry`, `weather-showers`, `weather-wet` | Rain on a day over the riding hours: below 0.5 mm, below 3 mm, from 3 mm. Days strips and areas by weather on Explore. |
 | `wind-head`, `wind-cross`, `wind-tail` | Share of head, cross and tail wind in the wind bar |
 | `wind-speed-1` to `wind-speed-4` | Wind speed, cyan to deep indigo: wind markers on the map and wind arrows in the weather charts. Below 10, 10–20, 20–30, 30+ km/h |
-| `reach-1` … `reach-5` | Train time from home on the Where map: up to 1, 2, 3, 4 and 6 h. Violet, strong to light (light to dark in dark mode), so blue means rain. Areas over 6 h use the land color. Areas and stations over the max time are faded. |
+| `reach-1` … `reach-5` | Train time from home on Explore: up to 1, 2, 3, 4 and 6 h. Violet, strong to light (light to dark in dark mode), so blue means rain. Areas over 6 h use the land color. Areas and stations over the max time are faded. |
 | `night` | Dark hours in the weather timeline |
 
 Map tokens:
@@ -187,8 +187,7 @@ A screen has at most one primary button (`variant="primary"`, accent fill). Ever
 | New trip | None. The cards are the choices. |
 | Day trip | Open trip |
 | Multi-day trip | Show trips, then Open trip |
-| Plan | Show trips. On Where, Ride n days once a signed route is picked. |
-| Proposals | Open trip |
+| Explore | Ride n days once a signed route is picked, then Open trip |
 | Import | Create trip |
 | Trip editor | None. Export GPX and Booking.com are secondary. |
 
@@ -297,7 +296,7 @@ Every side panel follows these rules: the trip editor, proposals, new trip, impo
 - A panel shows one level at a time. A list of items is one level, one item is the next.
 - The panel header names the level. On the top level: title and its menu. On a detail level: back button and switches to the items next to it (day chips, prev and next).
 - Below the header the panel is a stack of sections. Nothing else.
-- Forms are panels too (plan, import). Their sections hold form fields and don't fold. The submit button sits in a footer under the sections.
+- Forms are panels too (import). Their sections hold form fields and don't fold. The submit button sits in a footer under the sections.
 - Day trip, and multi-day trip with its trips: the settings sit above the Proposals section in the same panel. They apply at once, without a submit button. The rare ones are in More, folded.
 - Proposals: the header names the search (places and dates). One Proposals section holds the cards. Search progress is its notice.
 - Actions for the whole screen (save state, undo, share, export) sit in the top bar, not in the panel.
@@ -348,8 +347,8 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `routes` | `Signpost` | Signed routes |
 | `stop` | `MapPin` | Stop, start, end |
 | `hotel` | `BedDouble` | Hotel |
-| `weather` | `CloudSun` | Weather on the Where step |
-| `areas` | `Map` | Areas on the Where step |
+| `weather` | `CloudSun` | Weather, the best areas on Explore |
+| `areas` | `Map` | Areas on Explore |
 | `wanted` | `Heart` | Want to ride |
 | `completed` | `CircleCheck` | Completed trips |
 | `drafts` | `FilePen` | Drafts |
@@ -379,12 +378,10 @@ Click a day card, a route on the map or a day chip to open a day.
 | Panel | Header | Sections |
 |---|---|---|
 | Trip list | Trips, Select, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
-| Proposals | Places, dates | Proposals |
 | Day trip | Day trip | Ride, More (folded), Proposals |
 | Multi-day trip | Multi-day trip | Start, Days, Ride, More (folded). With the trips: Days (folded), Ride, More (folded), Proposals |
-| Plan, Where | Where to ride, tabs Areas · Signed routes · A place | Days, Train from home (folded), then the tab: Areas, Signed routes or Start |
-| Plan, Area | All areas, area name, train time, a line with weather and trains, the 16-day strip | Start, Signed routes. The footer holds shape, km a day, More settings and Show trips. |
-| Plan, Trip | Where, Trip settings | Trip, Start and end, When, Ride, Hotel (several days) |
+| Explore | Explore, what to pick | Days, Train from home (folded), then tabs: Best for these days and Other areas, or Signed routes |
+| Explore, trips | Explore, area or route name, a line with weather and train or the stretch | Days (folded), Ride, More (folded), Proposals |
 | Import | Import GPX | Days, then once files are added: Trip, Dates, Hotel (several days) |
 
 ## Enforcement
@@ -433,13 +430,10 @@ The same thing always has the same name in the UI. Translations use one fixed te
 | Via point | Point the user adds to change a route |
 | Day loop | A one-day ride that ends where it starts |
 | Multi-day loop | A multi-day trip that ends where it starts |
-| Length | One day or several days |
-| Shape | A to B, loop, or anywhere (one day only) |
-| Anywhere | A one-day ride in any direction, back by train |
 | With the wind | Planning a day trip with the wind forecast |
 | Train out | Taking the train to the start of a ride that ends at home |
-| Finish | Where a multi-day trip ends: any, at start, train home or a place |
-| Train home | A multi-day trip that ends at a station |
+| Finish | Where a trip ends: any, at start, train home or a place |
+| Train home | A trip that ends at a station |
 | Back by | Latest arrival on the last day |
 | Half day, short day | A day shortened by a late start or an early back-by time |
 | Proposed route | The route of a stage as proposed, shown after a change |

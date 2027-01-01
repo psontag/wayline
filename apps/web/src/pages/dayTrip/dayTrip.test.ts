@@ -66,4 +66,11 @@ describe("dayRequests", () => {
     expect(kinds("none")).toEqual([["day-loop", undefined]]);
     expect(kinds("oneWay")).toEqual([["one-way", undefined]]);
   });
+
+  it("only rides to the end, if there is one", () => {
+    const end: Place = { name: "Pforzheim", kind: "town", coord: [8.7, 48.89] };
+    const requests = dayRequests({ ...trip, end });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ kind: "one-way", endStation: end });
+  });
 });

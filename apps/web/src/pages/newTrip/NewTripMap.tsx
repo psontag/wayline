@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  type Area,
   type BBox,
   distanceKm,
   type LonLat,
@@ -20,7 +19,6 @@ import { useIsPhone } from "../../components/useIsPhone";
 import { useServices } from "../../data/ServicesProvider";
 import { AREA_LAYER, AreaLayer } from "./AreaLayer";
 import type { AreaReach } from "./areas";
-import { REACH_LAYER, ReachLayer, type ReachStation } from "./ReachLayer";
 import { RouteShelfLayer } from "./RouteShelfLayer";
 import { partLine, type ShelfRoute } from "./routeShelf";
 
@@ -30,9 +28,7 @@ const compactPadding: MapPadding = { top: 24, right: 80, bottom: 24, left: 32 };
 const PICK_PX = 30;
 /** Zoom for a single place: about 100 km around it. */
 const ONE_PLACE_ZOOM = 8;
-
-/** Over a station: the click picks it, not the nearest place. */
-const STATION_CURSOR = "pointer";
+const AREA_CURSOR = "pointer";
 
 function bboxCorners([w, s, e, n]: BBox): LonLat[] {
   return [
@@ -57,7 +53,6 @@ export function NewTripMap({
   end,
   next,
   onPick,
-  reach,
   shelf,
   areas,
 }: {
@@ -69,20 +64,12 @@ export function NewTripMap({
   onPick?: (at: LonLat, nearKm: number) => Place | undefined;
   /** A signed route from the route shelf, with its stretch when selected. */
   shelf?: { route: ShelfRoute; selected: boolean; wet?: boolean };
-  /** Stations by train time. A click on one picks it. */
-  reach?: {
-    stations: ReachStation[];
-    attribution: string;
-    /** Fit the stations in reach again when this changes. */
-    fitKey: string;
-    onPick: (station: Place) => void;
-  };
   /** Areas by weather, faded over the max train time. A click picks one. */
   areas?: {
     areas: AreaReach[];
     attribution: string;
-    /** The map zooms to it. */
-    picked?: Area;
+    /** Fit the areas in reach again when this changes. */
+    fitKey: string;
     /** Highlighted, e.g. from the list. */
     hovered?: string;
     onPick: (id: string) => void;
@@ -103,19 +90,10 @@ export function NewTripMap({
   // A start picked on the map stays where the user looked, so they can pick
   // the end next to it. Everything else moves the map to the places.
   const [picked, setPicked] = useState<string>();
-  const [hovered, setHovered] = useState<number>();
   const [hoveredArea, setHoveredArea] = useState<string>();
   const key = places.map((p) => p.coord.join()).join(" ");
   const fromMap = places.length === 1 && key === picked;
-  const pickedArea = areas?.picked;
 
-  const reachStation = (event: MapLayerMouseEvent) => {
-    const feature = event.features?.[0];
-    const i: unknown = feature?.properties?.i;
-    return feature?.layer.id === REACH_LAYER && typeof i === "number"
-      ? reach?.stations[i]
-      : undefined;
-  };
   const areaId = (event: MapLayerMouseEvent) => {
     const feature = event.features?.find((f) => f.layer.id === AREA_LAYER);
     const id: unknown = feature?.properties?.id;
@@ -125,14 +103,6 @@ export function NewTripMap({
   const picking = onPick && {
     cursor: "crosshair",
     onClick: (event: MapLayerMouseEvent) => {
-      const station = reachStation(event);
-      if (station) return reach?.onPick(station.place);
-      // A click on another area opens it. In the picked one it picks a place.
-      const area = areaId(event);
-      if (areas && (!pickedArea || (area && area !== pickedArea.id))) {
-        if (area) areas.onPick(area);
-        return;
-      }
       const { x, y } = event.point;
       const near = event.target.unproject([x + PICK_PX, y]);
       const at: LonLat = [event.lngLat.lng, event.lngLat.lat];
@@ -141,27 +111,13 @@ export function NewTripMap({
     },
   };
 
-  const inReach = reach?.stations
-    .filter((s) => !s.over)
-    .map((s) => s.place.coord);
-  // With areas: the areas in reach, or the picked area.
   const areasInReach = areas?.areas
     .filter((a) => !a.over)
     .flatMap((a) => bboxCorners(a.area.bbox));
-  const regionFit = pickedArea
-    ? bboxCorners(pickedArea.bbox)
-    : areasInReach?.length
-      ? areasInReach
-      : !areas && inReach?.length
-        ? inReach
-        : (region.data ?? []);
-  const regionKey = areas
-    ? `area:${pickedArea?.id ?? ""}:${reach?.fitKey ?? ""}`
-    : reach?.fitKey;
-  const overArea = hoveredArea !== undefined && hoveredArea !== pickedArea?.id;
+  const regionFit = areasInReach?.length ? areasInReach : (region.data ?? []);
 
   const byWeather = !!areas?.areas.some((a) => a.rain);
-  const legend = areas && !pickedArea && byWeather && (
+  const legend = byWeather && (
     <MapLegend>
       <RainLegend
         labels={{
@@ -182,31 +138,25 @@ export function NewTripMap({
       fit={
         stretchFit ?? (places.length ? places.map((p) => p.coord) : regionFit)
       }
-      fitKey={fromMap ? "" : key || regionKey}
+      fitKey={fromMap ? "" : key || areas?.fitKey}
       // One place: keep its surroundings in view, so the end can be picked.
       {...(!stretchFit &&
         places.length === 1 && { fitMaxZoom: ONE_PLACE_ZOOM })}
       mapRef={mapRef}
-      network={areas && !pickedArea ? "off" : "full"}
+      network={areas ? "off" : "full"}
       hiddenLabels={places.map((p) => p.name)}
       {...(isPhone && { padding: compactPadding, controls: false })}
       {...picking}
-      {...((reach || areas) && {
-        interactiveLayerIds: [
-          ...(reach ? [REACH_LAYER] : []),
-          ...(areas ? [AREA_LAYER] : []),
-        ],
-        ...((hovered !== undefined || overArea) && { cursor: STATION_CURSOR }),
-        onMouseMove: (event: MapLayerMouseEvent) => {
-          const i: unknown =
-            reachStation(event) && event.features?.[0]?.properties?.i;
-          setHovered(typeof i === "number" ? i : undefined);
-          setHoveredArea(areaId(event));
+      {...(areas && {
+        interactiveLayerIds: [AREA_LAYER],
+        ...(hoveredArea && { cursor: AREA_CURSOR }),
+        onClick: (event: MapLayerMouseEvent) => {
+          const area = areaId(event);
+          if (area) areas.onPick(area);
         },
-        onMouseLeave: () => {
-          setHovered(undefined);
-          setHoveredArea(undefined);
-        },
+        onMouseMove: (event: MapLayerMouseEvent) =>
+          setHoveredArea(areaId(event)),
+        onMouseLeave: () => setHoveredArea(undefined),
       })}
       {...(legend && {
         overlay: (
@@ -215,16 +165,9 @@ export function NewTripMap({
         ),
       })}
       hint={
-        onPick &&
         next && (
           <MapHint icon={<MousePointerClick aria-hidden />}>
-            {t(
-              areas && !pickedArea
-                ? "map.pickArea"
-                : next === "start"
-                  ? "map.pickStart"
-                  : "map.pickEnd",
-            )}
+            {t(next === "start" ? "map.pickStart" : "map.pickEnd")}
           </MapHint>
         )
       }
@@ -234,7 +177,6 @@ export function NewTripMap({
           areas={areas.areas}
           attribution={areas.attribution}
           color={byWeather ? "weather" : "reach"}
-          {...(pickedArea && { picked: pickedArea.id })}
           {...((areas.hovered ?? hoveredArea) && {
             hovered: areas.hovered ?? hoveredArea,
           })}
@@ -245,13 +187,6 @@ export function NewTripMap({
           route={shelf.route}
           selected={shelf.selected}
           wet={shelf.wet}
-        />
-      )}
-      {reach && (
-        <ReachLayer
-          stations={reach.stations}
-          attribution={reach.attribution}
-          hovered={hovered}
         />
       )}
       {places.map((place) => (

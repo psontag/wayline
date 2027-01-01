@@ -3,8 +3,9 @@ import type { Place } from "@wayline/domain";
 import { useMemo } from "react";
 import { useHomeStation } from "../../data/homeStation";
 import { useServices } from "../../data/ServicesProvider";
-import { bestReach, type ReachFilter, reachOn } from "./reach";
-import type { ReachStation } from "./ReachLayer";
+import { bestReach, type Reach, type ReachFilter, reachOn } from "./reach";
+
+export type ReachStation = { place: Place; reach: Reach };
 
 /**
  * Stations with a train from home on the first day, within the changes and
@@ -29,8 +30,7 @@ export function useReach(
     for (const place of places) {
       const row = place.kind === "station" && place.osmId && rows[place.osmId];
       const reach = row && bestReach(row, filter);
-      if (!reach) continue;
-      out.push({ place, reach, over: reach.minutes > filter.maxHours * 60 });
+      if (reach) out.push({ place, reach });
     }
     return out;
   }, [file.data, places, startDate, filter]);
