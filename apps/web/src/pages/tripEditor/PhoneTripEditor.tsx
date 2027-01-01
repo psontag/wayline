@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { downloadTripGpx } from "../../data/gpx";
+import { exportGpx } from "../../data/gpx";
 import {
   type MapAlternative,
   type MapPadding,
@@ -240,7 +240,7 @@ function PhoneHeader({
         )}
         <MenuItem
           icon={<Download aria-hidden />}
-          onSelect={() => downloadTripGpx(trip)}
+          onSelect={() => void exportGpx([trip])}
         >
           {t("header.exportGpx")}
         </MenuItem>
