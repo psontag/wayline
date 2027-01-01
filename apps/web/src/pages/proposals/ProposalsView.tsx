@@ -19,14 +19,15 @@ import { type CardTag, ProposalList } from "./ProposalList";
 import { ProposalsMap } from "./ProposalsMap";
 import { useGeneration } from "./useGeneration";
 import { useOpenProposal } from "./useOpenProposal";
+import { useRounds } from "./useRounds";
 
 /** Waits this long before the map follows the pointer in the list. */
 const HOVER_MS = 120;
 
 /** Runs the search and shows its proposals: map and side panel. */
 export function ProposalsView({
-  request,
-  also,
+  request: search,
+  also: alsoSearch,
   area,
   selected,
   onSelected,
@@ -51,6 +52,11 @@ export function ProposalsView({
 }) {
   const { t } = useTranslation("proposals");
   const navigate = useNavigate();
+  const rounds = useRounds(JSON.stringify([search, alsoSearch]));
+  const away = (r: GenerateRequest): GenerateRequest =>
+    rounds.avoid.length ? { ...r, avoid: rounds.avoid } : r;
+  const request = away(search);
+  const also = alsoSearch?.map(away);
   const home = request.startStation?.coord;
   const windOn = plansWithWind(request) && !!home;
   const dayWind = useDayWind(windOn ? home : undefined, request.startDate);
@@ -165,6 +171,8 @@ export function ProposalsView({
               : undefined
           }
           onRelax={onRelax}
+          onShowOthers={() => rounds.showOthers(proposals)}
+          {...(rounds.index > 0 && { onBack: rounds.back })}
           {...(startOf && { startOf })}
           {...(wayOf && { wayOf })}
           {...(also && { also })}

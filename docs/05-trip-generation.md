@@ -231,6 +231,16 @@ Routes for one day of a trip, to the same stop or to another town. The editor's 
 - Flattest and hilliest keep the least or most climbing of up to 40 fitting paths.
 - Each proposal has two stages: the day, and the best path on to `nextStop`. No fill, no signed routes.
 
+## Routes to avoid
+
+A request can have `avoid`: routes shown before, as encoded lines with a point about every 500 m. The search then looks for others.
+
+- A route is dropped when more than 60 % of its km are in the corridor of one of them, in either direction. The parts near both ends don't count. See `avoided.ts`.
+- Candidates whose nodes all lie along one of them are not tried.
+- Their edges cost × 2, as those of earlier proposals.
+- Day loops: when no other loop is left, out and back rides follow.
+- When nothing is left, the failed limit is `avoid`.
+
 ## Open day ride
 
 Ride in any direction and take the train home.

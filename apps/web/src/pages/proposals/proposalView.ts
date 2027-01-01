@@ -435,6 +435,7 @@ export function relaxOptions(
       options.push(lessKm);
       break;
     case "area":
+    case "avoid":
       break;
   }
   return options.filter(
