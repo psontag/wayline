@@ -7,15 +7,9 @@ import {
   type Stage,
   type Trip,
 } from "@wayline/domain";
-import { legPoints, type RouteFn, setStage, withLegs } from "./edits";
+import { legPoints, setStage, withLegs } from "./edits";
+import { type Rerouted, routeThrough, type RouteTools } from "./routeThrough";
 
-/** Moves a point onto the route network, if it is close to it. */
-export type SnapFn = (coord: LonLat) => Promise<LonLat>;
-
-export type RouteTools = { route: RouteFn; snap: SnapFn };
-
-/** Parts of a route back and forth on the same road count from this long. */
-const SPUR_KM = 0.05;
 /** A route this close in length to the old one is the same route. */
 const SAME_ROUTE_M = 50;
 /** Two points this close are on the same road. */
@@ -73,98 +67,6 @@ export function viaNow(
     : coord;
 }
 
-/**
- * Where a route through a via point turns back on itself: the via point
- * sits at the end of a spur that the legs ride out and back. Returns the
- * point where the spur starts, or undefined without a spur.
- */
-export function spurStart(before: Leg, after: Leg): LonLat | undefined {
-  const a = decodeLine(before.geometry).reverse();
-  const b = decodeLine(after.geometry);
-  let last: LonLat | undefined;
-  let km = 0;
-  for (const [i, p] of b.entries()) {
-    if (!a.some((q) => distanceKm(p, q) < SAME_ROAD_KM)) break;
-    const prev = b[i - 1];
-    if (prev) km += distanceKm(prev, p);
-    last = p;
-  }
-  return last && km >= SPUR_KM ? last : undefined;
-}
-
-/**
- * Joins an edit may drop on each side. Joins between the pieces of a
- * generated stage are not real stops. They keep the route on the
- * generated path.
- */
-const DROP_JOINS = 2;
-
-/** The start, the end and via points stay. Other joins may go. */
-function isAnchor(stage: Stage, points: LonLat[], i: number): boolean {
-  const p = points[i];
-  if (i <= 0 || i >= points.length - 1 || !p) return true;
-  return stage.via.some((v) => same(v.coord, p));
-}
-
-/** Legs `from` up to `to` of a stage, routed again through a via point. */
-type Rerouted = { from: number; to: number; via: LonLat; legs: Leg[] };
-
-/**
- * Routes the points `first` to `last` of a stage again through `at`.
- * If the new route rides out to a join and back along the old route, the
- * join goes and the route ends at the next one. Up to DROP_JOINS joins
- * go on each side, never a via point, the start or the stop. If the
- * route rides out and back to the via point, the via point moves to
- * where the spur starts.
- */
-async function rerouteAround(
-  stage: Stage,
-  first: number,
-  last: number,
-  at: LonLat,
-  { route, snap }: RouteTools,
-): Promise<Rerouted | undefined> {
-  const points = legPoints(stage);
-  let from = first;
-  let to = last;
-  let via = await snap(at);
-  const routeSpan = async () => {
-    const a = points[from];
-    const b = points[to];
-    return a && b ? route([a, via, b]) : [];
-  };
-  let legs = await routeSpan();
-  if (!legs.length) return undefined;
-  for (;;) {
-    const [head, tail] = legs;
-    const prev = stage.legs[from - 1];
-    const next = stage.legs[to];
-    const back =
-      first - from < DROP_JOINS &&
-      !isAnchor(stage, points, from) &&
-      !!prev &&
-      !!head &&
-      !!spurStart(prev, head);
-    const ahead =
-      to - last < DROP_JOINS &&
-      !isAnchor(stage, points, to) &&
-      !!next &&
-      !!tail &&
-      !!spurStart(tail, next);
-    if (!back && !ahead) break;
-    if (back) from--;
-    if (ahead) to++;
-    legs = await routeSpan();
-  }
-  const [head, tail] = legs;
-  const spur = head && tail && spurStart(head, tail);
-  if (spur) {
-    via = spur;
-    legs = await routeSpan();
-  }
-  return { from, to, via, legs };
-}
-
 /** The legs of a stage with legs `from` up to `to` replaced. */
 const spliced = (stage: Stage, { from, to, legs }: Rerouted) => [
   ...stage.legs.slice(0, from),
@@ -196,6 +98,8 @@ export type ViaPreview = {
   /** Meters more (or less, if negative) than the route it replaces. */
   distance: number;
   ascent: number;
+  /** Meters more that are ridden twice. */
+  twice: number;
 };
 
 /**
@@ -211,7 +115,7 @@ function rerouteTarget(
   const first = "leg" in target ? target.leg : joinAt(stage, target.via) - 1;
   const last = first + ("leg" in target ? 1 : 2);
   if (first < 0 || last > stage.legs.length) return undefined;
-  return rerouteAround(stage, first, last, at, tools);
+  return routeThrough(stage, first, last, at, tools);
 }
 
 const sum = (legs: Leg[], key: "distance" | "ascent") =>
@@ -233,13 +137,13 @@ export async function previewVia(
     legs: spliced(stage, routed),
     distance: sum(legs, "distance") - sum(old, "distance"),
     ascent: sum(legs, "ascent") - sum(old, "ascent"),
+    twice: routed.twice,
   };
 }
 
 /**
- * Adds a via point on a leg of a stage. That leg is routed again, and
- * the legs next to it if the route would ride out and back to their
- * joins. A via point on the old route changes nothing.
+ * Adds a via point on a leg of a stage. That leg and some around it are
+ * routed again. A via point on the old route changes nothing.
  */
 export async function insertVia(
   trip: Trip,
@@ -253,15 +157,21 @@ export async function insertVia(
     stage && (await rerouteTarget(stage, { leg, from: at }, at, tools));
   if (!stage || !routed) return trip;
   // The via point ended up on the old route.
-  const old = sum(stage.legs.slice(routed.from, routed.to), "distance");
-  if (Math.abs(sum(routed.legs, "distance") - old) < SAME_ROUTE_M) return trip;
+  const old = stage.legs.slice(routed.from, routed.to);
+  const longer = sum(routed.legs, "distance") - sum(old, "distance");
+  const onRoute = nearestLeg(
+    old.map((l) => decodeLine(l.geometry)),
+    routed.via,
+  );
+  if (onRoute && onRoute.km < SAME_ROAD_KM && Math.abs(longer) < SAME_ROUTE_M)
+    return trip;
   const legs = spliced(stage, routed);
   return setStage(trip, index, withVia(stage, legs, undefined, routed.via));
 }
 
 /**
- * Moves a via point. The two legs next to it are routed again, and the
- * legs after them if the route would ride out and back to their joins.
+ * Moves a via point. The two legs next to it and some around them are
+ * routed again.
  */
 export async function moveVia(
   trip: Trip,

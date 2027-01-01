@@ -66,6 +66,8 @@ const lineLayout = { "line-cap": "round", "line-join": "round" } as const;
 
 /** The point menu offers towns this close to the spot. */
 const TOWN_KM = 5;
+/** Meters ridden twice from which a preview says so. */
+const TWICE_M = 500;
 
 // Keeps the menu clear of the finger or cursor.
 const SPOT_OFFSET: Record<SpotAnchor, [number, number]> = {
@@ -422,6 +424,10 @@ export function TripMap({
   }, [preview, drag, dropped, trip.stages, selected]);
   const format = useFormat();
   const delta = preview && formatDelta(t, format, preview);
+  const warning =
+    preview && preview.twice >= TWICE_M
+      ? t("place.twice", { distance: format.distance(preview.twice) })
+      : undefined;
   const proposedData = useMemo<FeatureCollection<LineString>>(
     () => ({
       type: "FeatureCollection",
@@ -607,6 +613,7 @@ export function TripMap({
               <PlaceBar
                 title={t("leg" in placing.target ? "place.add" : "place.move")}
                 detail={delta}
+                warning={warning}
                 cancelLabel={t("place.cancel")}
                 doneLabel={t("place.done")}
                 onCancel={placer.stop}
@@ -939,7 +946,7 @@ export function TripMap({
           offset={[16, 16]}
           style={{ zIndex: 8, pointerEvents: "none" }}
         >
-          <PreviewLabel>{delta}</PreviewLabel>
+          <PreviewLabel warning={warning}>{delta}</PreviewLabel>
         </Marker>
       )}
       {ghostAt && (
