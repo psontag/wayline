@@ -13,6 +13,8 @@ export type PanelSectionProps = {
   collapsible?: boolean;
   /** Only for collapsible sections. */
   defaultOpen?: boolean;
+  /** Called when the user folds or unfolds the section. */
+  onOpenChange?: (open: boolean) => void;
   /** One line with an action, shown also when folded. */
   notice?: ReactNode;
   children?: ReactNode;
@@ -25,6 +27,7 @@ export function PanelSection({
   summary,
   collapsible = false,
   defaultOpen = true,
+  onOpenChange,
   notice,
   children,
 }: PanelSectionProps) {
@@ -59,7 +62,10 @@ export function PanelSection({
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            onOpenChange?.(!open);
+          }}
           className={cn(row, "text-left hover:bg-hover", focusRing)}
         >
           {header}

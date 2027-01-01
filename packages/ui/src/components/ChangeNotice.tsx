@@ -9,6 +9,8 @@ export type ChangeNoticeProps = {
   detail?: string;
   actionLabel: string;
   onAction: () => void;
+  /** A second answer after the action, e.g. No. */
+  secondary?: { label: string; onClick: () => void };
   disabled?: boolean;
   /** Defaults to a pencil, for edits. */
   icon?: ReactNode;
@@ -16,12 +18,13 @@ export type ChangeNoticeProps = {
   onHighlight?: (on: boolean) => void;
 };
 
-/** Says that something differs from the proposal, with a way back. */
+/** One line that asks or tells something, with an action. */
 export function ChangeNotice({
   title,
   detail,
   actionLabel,
   onAction,
+  secondary,
   disabled,
   icon = <Pencil className="size-4 shrink-0" aria-hidden />,
   onHighlight,
@@ -42,6 +45,11 @@ export function ChangeNotice({
       <Button size="sm" onClick={onAction} disabled={disabled}>
         {actionLabel}
       </Button>
+      {secondary && (
+        <Button size="sm" onClick={secondary.onClick} disabled={disabled}>
+          {secondary.label}
+        </Button>
+      )}
     </div>
   );
 }

@@ -1,31 +1,15 @@
-import type { LonLat } from "@wayline/domain";
 import { useEffect, useRef, useState } from "react";
 import type {
   MapLayerMouseEvent,
   MapLayerTouchEvent,
 } from "react-map-gl/maplibre";
 import type { MapEvents } from "../../components/map/AppMap";
+import { type Spot, spotOf } from "../../components/map/spot";
 
 /** Hold this long without moving to open the menu. */
 const HOLD_MS = 500;
 /** A finger that moves further is panning, not holding. */
 const HOLD_PX = 8;
-
-export type SpotAnchor =
-  "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
-export type Spot = {
-  at: LonLat;
-  /** Opens the menu towards the middle of the map, so it stays in view. */
-  anchor: SpotAnchor;
-};
-
-function spotOf(e: MapLayerMouseEvent | MapLayerTouchEvent): Spot {
-  const { clientWidth, clientHeight } = e.target.getContainer();
-  const v = e.point.y > clientHeight / 2 ? "bottom" : "top";
-  const h = e.point.x > clientWidth / 2 ? "right" : "left";
-  return { at: [e.lngLat.lng, e.lngLat.lat], anchor: `${v}-${h}` };
-}
 
 /**
  * A menu for a spot on the map: right-click with a mouse, long-press with

@@ -110,11 +110,8 @@ export {
   type RadioCardOption,
   type RadioCardsProps,
 } from "./components/RadioCards";
-export {
-  thumbnailFit,
-  TripCard,
-  type TripCardProps,
-} from "./components/TripCard";
+export { Checkbox, type CheckboxProps } from "./components/Checkbox";
+export { TripRow, type TripRowProps } from "./components/TripRow";
 export { FormField, type FormFieldProps } from "./components/FormField";
 export { PlaceMarker } from "./components/PlaceMarker";
 export { MapHint } from "./components/MapHint";

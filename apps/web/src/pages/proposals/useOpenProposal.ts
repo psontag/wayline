@@ -6,7 +6,7 @@ import { useServices } from "../../data/ServicesProvider";
 // Trips saved from proposals, so opening one again shows the same trip.
 const savedTrips = new Map<string, string>();
 
-/** Saves the proposal as a trip and returns the trip id. */
+/** Saves the proposal as a draft trip and returns the trip id. */
 export function useOpenProposal() {
   const { trips } = useServices();
   const save = useSaveTrip();
@@ -23,6 +23,7 @@ export function useOpenProposal() {
       const now = new Date().toISOString();
       const saved = await save.mutateAsync({
         ...proposal.trip,
+        status: "draft",
         // Kept, so a changed stage can go back to the proposal.
         proposed: proposal.trip.stages,
         id: crypto.randomUUID(),

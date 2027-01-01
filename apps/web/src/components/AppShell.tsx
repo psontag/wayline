@@ -43,7 +43,10 @@ export function AppShell() {
               className="flex items-center gap-1"
             >
               <Button asChild variant="ghost" size="sm">
-                <Link to="/" activeOptions={{ exact: true }}>
+                <Link
+                  to="/"
+                  activeOptions={{ exact: true, includeSearch: false }}
+                >
                   {t("nav.trips")}
                 </Link>
               </Button>

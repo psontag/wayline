@@ -11,7 +11,7 @@ import { validateNewTripSearch } from "./pages/newTrip/search";
 import { validateProposalsSearch } from "./pages/proposals/search";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { validateTripEditorSearch } from "./pages/tripEditor/search";
-import { TripListPage } from "./pages/tripList/TripListPage";
+import { validateTripListSearch } from "./pages/tripList/search";
 
 // Each screen owns its folder in pages/, including its search params.
 // Screens with a map load lazily: MapLibre is large.
@@ -23,7 +23,11 @@ const rootRoute = createRootRoute({
 const tripListRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  component: TripListPage,
+  validateSearch: validateTripListSearch,
+  component: lazyRouteComponent(
+    () => import("./pages/tripList/TripListPage"),
+    "TripListPage",
+  ),
 });
 
 const newTripRoute = createRoute({

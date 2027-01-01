@@ -1,4 +1,9 @@
-import { addDays, localTimeToDate, type Trip } from "@wayline/domain";
+import {
+  addDays,
+  asksIfRidden,
+  localTimeToDate,
+  type Trip,
+} from "@wayline/domain";
 import {
   ChangeNotice,
   ChoiceList,
@@ -7,9 +12,10 @@ import {
   Stat,
   useFormat,
 } from "@wayline/ui";
-import { Wind } from "lucide-react";
+import { CalendarCheck, Wind } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { localToday } from "../../localToday";
 import type { TripEditorState } from "./useTripEditor";
 import { SHIFTS, useWindOptions } from "./WindAdvice";
 
@@ -83,6 +89,10 @@ export function DatesSection({
     </>
   );
 
+  const asks =
+    !editor.readOnly &&
+    asksIfRidden({ ...trip, stageCount: days }, localToday());
+
   return (
     <PanelSection
       icon="dates"
@@ -97,7 +107,23 @@ export function DatesSection({
       }
       collapsible
       defaultOpen={!trip.startDate}
-      notice={tips}
+      notice={
+        asks ? (
+          <ChangeNotice
+            icon={<CalendarCheck className="size-4 shrink-0" aria-hidden />}
+            title={t("dates.ridden")}
+            actionLabel={t("dates.riddenYes")}
+            onAction={() => editor.answerRidden(true)}
+            secondary={{
+              label: t("dates.riddenNo"),
+              onClick: () => editor.answerRidden(false),
+            }}
+            disabled={!editor.canEdit}
+          />
+        ) : (
+          tips
+        )
+      }
     >
       {trip.startDate && wind.options.length > 0 && (
         <ChoiceList

@@ -11,6 +11,7 @@ import { ChangeNotice, useFormat, WindDateStrip } from "@wayline/ui";
 import { Wind } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTripsWeather, useTripWeather } from "../../data/queries";
+import { localToday } from "../../localToday";
 import type { TripEditorState } from "./useTripEditor";
 
 /** Start dates to compare, in days from the planned one. */
@@ -159,11 +160,4 @@ function overall(days: WindDay[]) {
   const sum = (key: "head" | "cross" | "tail") =>
     days.reduce((s, d) => s + d.wind[key] * d.distance, 0) / total;
   return { head: sum("head"), cross: sum("cross"), tail: sum("tail") };
-}
-
-/** "YYYY-MM-DD" in local time. */
-function localToday(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

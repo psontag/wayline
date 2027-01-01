@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type StageForecast, useWeather } from "../../data/queries";
+import { localToday } from "../../localToday";
 import {
   bestStartOf,
   describeRide,
@@ -71,9 +72,11 @@ export function StageWeather({
       ? t("profile.loadingWeather")
       : weather.isError
         ? t("profile.weatherFailed")
-        : t("profile.forecastFrom", {
-            date: format.date(localTimeToDate(forecastFrom(date))),
-          });
+        : date < localToday()
+          ? t("profile.past")
+          : t("profile.forecastFrom", {
+              date: format.date(localTimeToDate(forecastFrom(date))),
+            });
   // Keep the ChartPanel rows, so switching views moves nothing.
   return (
     <>
