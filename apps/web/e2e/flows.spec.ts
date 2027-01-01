@@ -52,9 +52,8 @@ test("plan a day trip for tomorrow", async ({ page }, info) => {
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
   await open(page, "/");
-  await page.getByRole("link", { name: "New trip" }).first().click();
   await expect(
-    page.getByRole("dialog", { name: "What do you want to ride?" }),
+    page.getByRole("heading", { name: "What do you want to ride?" }),
   ).toBeVisible();
   const tomorrow = page.getByRole("button", { name: /^Tomorrow.*km\/h/ });
   await expect(tomorrow).toBeVisible();
@@ -140,7 +139,7 @@ test("explore the areas and the signed routes", async ({ page }, info) => {
   await page.addInitScript(() =>
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
-  await open(page, "/new");
+  await open(page, "/");
   await page.getByRole("link", { name: "Explore" }).click();
   await expect(
     page.getByRole("heading", { name: "Explore", exact: true }),
@@ -239,7 +238,7 @@ test("an upcoming trip shows its trains", async ({ page, isMobile }, info) => {
 });
 
 test("trip list opens a trip", async ({ page }, info) => {
-  await open(page, "/");
+  await open(page, "/trips");
   await screenshots(page, info, "trips");
   await page
     .getByRole("button", { name: /^Bamberg – Bad Rodach \(b Coburg\)/ })

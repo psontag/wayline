@@ -120,7 +120,7 @@ Geodata:
 | Test | Checks |
 |---|---|
 | Plan a trip from A to B | Multi-day trip with start and end, Show trips, Open trip |
-| Plan a day trip | Start dialog, Tomorrow, proposals with and without train, Open trip. Also on phone. |
+| Plan a day trip | Start page, Tomorrow, proposals with and without train, Open trip. Also on phone. |
 | Plan a multi-day trip | Home as the start, Show trips, loops and trips with a train home, At start, Open trip. Also on phone. |
 | Start at the home address | Pick an address in Settings, loops from "Home". Also on phone. |
 | Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |

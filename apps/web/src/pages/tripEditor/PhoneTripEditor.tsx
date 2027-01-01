@@ -183,7 +183,7 @@ function PhoneHeader({
   return (
     <div className="absolute inset-x-3 top-3 z-panel flex items-center gap-2">
       <FloatingButton asChild label={t("backToList")}>
-        <Link to="/">
+        <Link to="/trips">
           <ChevronLeft aria-hidden />
         </Link>
       </FloatingButton>

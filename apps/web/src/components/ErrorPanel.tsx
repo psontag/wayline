@@ -67,7 +67,7 @@ function BackToTrips() {
   const { t } = useTranslation("common");
   return (
     <Button asChild variant="primary">
-      <Link to="/">{t("errors.action.back")}</Link>
+      <Link to="/trips">{t("errors.action.back")}</Link>
     </Button>
   );
 }
