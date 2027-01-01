@@ -157,13 +157,26 @@ export function withLegs(stage: Stage, legs: Leg[]): Stage {
 
 const sameSpot = (a: LonLat, b: LonLat) => distanceKm(a, b) < 0.001;
 
-/** Proposed legs from one point on. */
-function proposedFrom(trip: Trip, index: number, from: LonLat): Leg[] {
-  for (const stage of trip.proposed?.slice(index, index + 2) ?? []) {
-    const i = stage.legs.findIndex((leg) => sameSpot(leg.from, from));
-    if (i >= 0) return stage.legs.slice(i);
-  }
-  return [];
+/**
+ * Proposed legs from one point to another, or to the end. The line of a stage
+ * can start and end a few meters off its places, so those count as well.
+ */
+function proposedBetween(stages: Stage[], from: LonLat, to?: LonLat): Leg[] {
+  const all = stages.flatMap((stage) => {
+    const points = legPoints(stage);
+    return stage.legs.map((leg, i) => ({
+      leg,
+      from: [leg.from, points[i] ?? leg.from],
+      to: [leg.to, points[i + 1] ?? leg.to],
+    }));
+  });
+  const start = all.findIndex((l) => l.from.some((p) => sameSpot(p, from)));
+  if (start < 0) return [];
+  const rest = all.slice(start);
+  const end = to
+    ? rest.findIndex((l) => l.to.some((p) => sameSpot(p, to)))
+    : rest.length - 1;
+  return rest.slice(0, end + 1).map((l) => l.leg);
 }
 
 /**
@@ -184,23 +197,71 @@ async function legsWithoutMovedStop(
   if (!stage || !last || !proposed) return legs;
   if (sameSpot(stage.end.coord, proposed.end.coord)) return legs;
   const before = stage.legs.slice(0, -1);
-  const planned = proposedFrom(trip, index, last.from);
   const first = after[0];
-  if (!first) return planned.length ? [...before, ...planned] : legs;
-  const leg = planned[0];
-  const joined =
-    leg && sameSpot(leg.to, first.to)
-      ? [leg]
-      : await route([last.from, first.to]);
+  if (!first) {
+    const planned = proposedBetween([proposed], last.from);
+    return planned.length ? [...before, ...planned] : legs;
+  }
+  const both = trip.proposed?.slice(index, index + 2) ?? [];
+  const planned = proposedBetween(both, last.from, first.to);
+  const joined = planned.length ? planned : await route([last.from, first.to]);
   return [...before, ...joined, ...after.slice(1)];
+}
+
+/**
+ * A day may get this much longer than planned before it is routed anew. The
+ * planner's own alternatives stay below it.
+ */
+const LONG_DAY = 1.35;
+/** Roads are at least about this much longer than the straight line. */
+const ROAD_FACTOR = 1.15;
+
+const metersOf = (legs: Leg[]) =>
+  legs.reduce((sum, leg) => sum + leg.distance, 0);
+
+/**
+ * The longest day, in meters, that still keeps its route when a stop moves.
+ * It does not depend on where the stop is now, so a place always gives the
+ * same route.
+ */
+function longDay(trip: Trip, index: number, legs: Leg[]): number {
+  const days = (trip.proposed ?? trip.stages).slice(index, index + 2);
+  return (
+    LONG_DAY *
+    Math.max(metersOf(legs) / 2, ...days.map((day) => metersOf(day.legs)))
+  );
+}
+
+/**
+ * Routes a day straight through its via points if it is longer than `max`.
+ * Such a day still rides to where the old stop was and back.
+ */
+async function withoutDetour(
+  stage: Stage,
+  max: number,
+  route: RouteFn,
+): Promise<Stage> {
+  const length = metersOf(stage.legs);
+  if (length <= max) return stage;
+  const points = [
+    stage.start.coord,
+    ...stage.via.map((v) => v.coord),
+    stage.end.coord,
+  ];
+  const km = points
+    .slice(1)
+    .reduce((sum, p, i) => sum + distanceKm(points[i] ?? p, p), 0);
+  if (length <= km * 1000 * ROAD_FACTOR) return stage;
+  const legs = await route(points);
+  return metersOf(legs) < length ? withLegs(stage, legs) : stage;
 }
 
 /**
  * Moves the end of a stage to another place. The old stop becomes an
  * alternative. The route of this and the next stage is kept: only the leg
- * that passes the new place is routed again, split at it. A stop the day was
- * moved to before leaves the route, so a place gives the same route whatever
- * the stop was.
+ * that passes the new place is routed again, split at it. A day that gets
+ * much longer this way is routed anew. A stop the day was moved to before
+ * leaves the route, so a place gives the same route whatever the stop was.
  */
 export async function moveStop(
   trip: Trip,
@@ -221,10 +282,16 @@ export async function moveStop(
   };
   const legs = await legsWithoutMovedStop(trip, index, route);
   const points = [stage.start.coord, ...legs.map((leg) => leg.to)];
+  const proposed = trip.proposed?.[index];
+  const planned = proposed && sameSpot(proposed.end.coord, place.coord);
+  // The proposed line can end a few meters off the proposed stop.
+  const plannedEnd = planned ? proposed.legs.at(-1)?.to : undefined;
   // Already between two legs, e.g. the proposed stop: nothing to route.
   const join = points.findIndex(
     (p, i) =>
-      i > 0 && i < points.length - (next ? 1 : 0) && sameSpot(p, place.coord),
+      i > 0 &&
+      i < points.length - (next ? 1 : 0) &&
+      (sameSpot(p, place.coord) || (!!plannedEnd && sameSpot(p, plannedEnd))),
   );
   const k = join > 0 ? join - 1 : nearestLeg(legs, place.coord);
   const from = points[k] ?? stage.start.coord;
@@ -239,7 +306,9 @@ export async function moveStop(
   const own = [...legs.slice(0, k), ...(before ? [before] : [])];
   const rest = [...(after ? [after] : []), ...legs.slice(k + 1)];
   const stages = [...trip.stages];
-  const moved = withLegs(
+  // Back at the proposed stop, the days are as long as they were planned.
+  const max = next && !planned ? longDay(trip, index, legs) : Infinity;
+  const kept = withLegs(
     {
       ...stage,
       end,
@@ -250,12 +319,9 @@ export async function moveStop(
     },
     own,
   );
-  // The old hotel is in the old town.
-  delete moved.hotel;
-  if (hotel) moved.hotel = hotel;
-  stages[index] = moved;
-  if (next) {
-    stages[index + 1] = withLegs(
+  const following =
+    next &&
+    withLegs(
       {
         ...next,
         start: asPlace(place),
@@ -263,7 +329,15 @@ export async function moveStop(
       },
       rest,
     );
-  }
+  const [moved, nextMoved] = await Promise.all([
+    withoutDetour(kept, max, route),
+    following && withoutDetour(following, max, route),
+  ]);
+  // The old hotel is in the old town.
+  delete moved.hotel;
+  if (hotel) moved.hotel = hotel;
+  stages[index] = moved;
+  if (nextMoved) stages[index + 1] = nextMoved;
   // Saved trains home leave from the old destination.
   const trains = next
     ? trip.trains

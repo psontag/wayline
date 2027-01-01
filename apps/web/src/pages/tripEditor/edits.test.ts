@@ -15,6 +15,7 @@ import {
   stageIfEndingAt,
   toggleSavedHotel,
   toggleTrain,
+  withLegs,
 } from "./edits";
 
 const trip = parseTrip(sample);
@@ -200,6 +201,103 @@ describe("moveStop on a planned route", () => {
       const moved = await move(proposed, 1, south);
       expect(legsOf(await move(moved, 1, end))).toEqual(legsOf(proposed));
     });
+  });
+});
+
+describe("moveStop close to the start", () => {
+  // Day 1 rides far out to the stop, day 2 comes back close to the start.
+  const out: LonLat[] = [
+    [10, 49],
+    [10.4, 49],
+    [10.7, 49],
+    [11, 49.1],
+  ];
+  const home: LonLat[] = [
+    [11, 49.1],
+    [10.7, 49.2],
+    [10.4, 49.2],
+    [10.2, 49.1],
+  ];
+  const town = (name: string, coord: LonLat) => ({
+    name,
+    kind: "town" as const,
+    coord,
+  });
+  const day = (id: string, points: LonLat[]): Stage => {
+    const legs = points
+      .slice(1)
+      .map((to, i) => straightLeg(points[i]!, to, meta));
+    return withLegs(
+      {
+        ...trip.stages[0]!,
+        id,
+        start: town("Start", points[0]!),
+        end: { ...town(id, points.at(-1)!), locked: false, alternatives: [] },
+        via: [],
+      },
+      legs,
+    );
+  };
+  const stages = [day("Weit", out), day("Ziel", home)];
+  const planned: Trip = { ...trip, stages, proposed: stages };
+  const near = town("Nah", [10.15, 49.05]);
+  const far = town("Weit", out.at(-1)!);
+  const move = (from: Trip, place: typeof near) =>
+    moveStop(from, 0, place, { route, nearestHotel: async () => hotel });
+  const legsOf = (t: Trip) => t.stages.map((s) => s.legs);
+
+  it("does not ride to the old stop and back", async () => {
+    const next = await move(planned, near);
+    const longest = Math.max(...stages.map((s) => s.stats.distance));
+    for (const stage of next.stages) {
+      expect(stage.stats.distance).toBeLessThan(longest);
+      for (const leg of stage.legs) expect(leg.to[0]).toBeLessThan(10.3);
+    }
+    expect(next.stages[0]!.legs.at(-1)!.to).toEqual(near.coord);
+    expect(next.stages[1]!.legs[0]!.from).toEqual(near.coord);
+    expect(next.stages[1]!.legs.at(-1)!.to).toEqual(home.at(-1));
+  });
+
+  it("gives the proposed route back at the proposed stop", async () => {
+    const back = await move(await move(planned, near), far);
+    expect(legsOf(back)).toEqual(legsOf(planned));
+  });
+
+  it("does so when the line ends a few meters off the places", async () => {
+    const off = (stage: Stage, by: number): Stage => ({
+      ...stage,
+      start: town("Start", [stage.start.coord[0] + by, stage.start.coord[1]]),
+      end: {
+        ...stage.end,
+        coord: [stage.end.coord[0] - by, stage.end.coord[1]],
+      },
+    });
+    const days = [off(stages[0]!, 0.0003), off(stages[1]!, -0.0003)];
+    const trip: Trip = { ...planned, stages: days, proposed: days };
+    const stop = town("Weit", days[0]!.end.coord);
+    const back = await move(await move(trip, near), stop);
+    expect(legsOf(back)).toEqual(legsOf(trip));
+  });
+
+  it("gives a place the same route whatever the stop was", async () => {
+    const other = town("Andere", [10.6, 49.25]);
+    const direct = await move(planned, other);
+    const after = await move(await move(planned, near), other);
+    expect(legsOf(after)).toEqual(legsOf(direct));
+  });
+
+  it("still rides through via points", async () => {
+    const via = town("", out[1]!);
+    const withVia = {
+      ...planned,
+      stages: [{ ...stages[0]!, via: [via] }, stages[1]!],
+    };
+    const next = await move(withVia, near);
+    const vias = next.stages.flatMap((s) => s.via);
+    expect(vias).toEqual([via]);
+    expect(next.stages.flatMap((s) => s.legs.map((l) => l.to))).toContainEqual(
+      via.coord,
+    );
   });
 });
 
