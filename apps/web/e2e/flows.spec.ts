@@ -82,11 +82,12 @@ test("plan a day trip for tomorrow", async ({ page, isMobile }, info) => {
   });
   await expect(page).toHaveURL(/\/trips\//);
 
-  await page
-    .getByLabel(isMobile ? "Back to proposals" : "Proposals", { exact: true })
-    .or(page.getByText("Proposals", { exact: true }))
-    .first()
-    .click();
+  // On phones the open sheet hides the top bar from the button roles.
+  await (
+    isMobile
+      ? page.getByLabel("Back to proposals")
+      : page.getByRole("button", { name: "Proposals", exact: true })
+  ).click();
   await expect(page).toHaveURL(/\/day\?.*train=any/);
 });
 

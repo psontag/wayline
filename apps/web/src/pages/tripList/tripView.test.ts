@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { validateTripListSearch } from "./search";
 import { filterTrips, idRange, tripColor, tripSections } from "./tripView";
 
-
 function trip(id: string, more: Partial<TripSummary> = {}): TripSummary {
   return {
     id,
