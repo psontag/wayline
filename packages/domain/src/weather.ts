@@ -310,6 +310,13 @@ export type BestStart = {
   wind: WindKind;
 };
 
+/** mm per hour, mean over the ride. */
+export function meanRain({ points }: StageWeather): number {
+  return (
+    points.reduce((sum, p) => sum + p.sample.precipitation, 0) / points.length
+  );
+}
+
 /** Start times tried for the best start. */
 export const BEST_START_FROM = "07:00";
 export const BEST_START_TO = "12:00";
@@ -333,34 +340,39 @@ export function bestStart(
   return pickStart(ride, options, true) ?? pickStart(ride, options, false);
 }
 
+/** Every half hour that keeps a ride of some hours in the daylight. */
+export function startTimes(duration: number, daylight?: Daylight): string[] {
+  const out: string[] = [];
+  const rise = daylight && timeToHours(daylight.sunrise.slice(11));
+  const set = daylight && timeToHours(daylight.sunset.slice(11));
+  const to = timeToHours(BEST_START_TO);
+  for (let h = timeToHours(BEST_START_FROM); h <= to; h += 0.5) {
+    if (rise !== undefined && h < rise - 0.25) continue;
+    if (set !== undefined && h + duration > set) continue;
+    out.push(addHours("00:00", h));
+  }
+  return out;
+}
+
 function pickStart(
   ride: (start: string) => StageWeather | null,
   options: Parameters<typeof bestStart>[1],
   inDaylight: boolean,
 ): BestStart | undefined {
-  const duration = dayHours(options.stats, options.avgSpeed);
-  const from = timeToHours(BEST_START_FROM);
-  const to = timeToHours(BEST_START_TO);
-  const light = inDaylight &&
-    options.daylight && {
-      rise: timeToHours(options.daylight.sunrise.slice(11)),
-      set: timeToHours(options.daylight.sunset.slice(11)),
-    };
   let best: { score: number[]; result: BestStart } | undefined;
-  for (let h = from; h <= to; h += 0.5) {
-    if (light && (h < light.rise - 0.25 || h + duration > light.set)) continue;
-    const start = addHours("00:00", h);
+  for (const start of startTimes(
+    dayHours(options.stats, options.avgSpeed),
+    inDaylight ? options.daylight : undefined,
+  )) {
     const weather = ride(start);
     if (!weather) continue;
-    const rain =
-      weather.points.reduce((sum, p) => sum + p.sample.precipitation, 0) /
-      weather.points.length;
+    const rain = meanRain(weather);
     const headwind = weather.wind.head * weather.wind.avgSpeed;
     // Round so that tiny differences don't outweigh the next criterion.
     const score = [
       Math.round(rain * 5),
       Math.round(headwind / 2),
-      Math.abs(h - timeToHours(options.preferred)),
+      Math.abs(timeToHours(start) - timeToHours(options.preferred)),
     ];
     if (!best || lexLess(score, best.score)) {
       best = {

@@ -26,6 +26,7 @@ import { dayWarnings, stageWind } from "./stageWeather";
 import { TripMenu } from "./TripHeader";
 import { TrainOptions, useHasTrains } from "./TrainOptions";
 import type { TripEditorState } from "./useTripEditor";
+import { TurnNotice, useTurn } from "./WindAdvice";
 
 /** Trip level of the side panel: dates, totals, days and trains. */
 export function TripPanel({
@@ -44,6 +45,7 @@ export function TripPanel({
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
   const [renaming, setRenaming] = useState(false);
+  const { share, backShare, turn } = useTurn(trip);
   const stats = tripStats(trip.stages);
   const hours = trip.stages.reduce(
     (sum, s) => sum + ridingHours(s.stats, trip.settings.avgSpeed),
@@ -80,8 +82,17 @@ export function TripPanel({
           />
         }
         notice={
-          trip.status === "draft" &&
-          !editor.readOnly && (
+          // Both answers keep a draft, so one notice is enough.
+          editor.readOnly ? undefined : turn === "turned" &&
+            share !== undefined &&
+            backShare !== undefined ? (
+            <TurnNotice
+              trip={trip}
+              share={share}
+              backShare={backShare}
+              editor={editor}
+            />
+          ) : trip.status === "draft" ? (
             <ChangeNotice
               title={t("draft.title")}
               detail={t("draft.detail", {
@@ -95,7 +106,7 @@ export function TripPanel({
               onAction={editor.keep}
               disabled={!editor.canEdit}
             />
-          )
+          ) : undefined
         }
       />
       <DatesSection trip={trip} editor={editor} />

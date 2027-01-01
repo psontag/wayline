@@ -24,3 +24,27 @@ export async function screenshots(page: Page, info: TestInfo, name: string) {
   }
   await page.emulateMedia({ colorScheme: null });
 }
+
+/** Changes the open trip in browser storage. Reload to see it. */
+export async function changeTrip(page: Page, change: object) {
+  const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+  await page.evaluate(
+    ([key, change]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("wayline");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("trips", "readwrite");
+          const store = tx.objectStore("trips");
+          const get = store.get(key);
+          get.onsuccess = () => store.put({ ...get.result, ...change }, key);
+          tx.onerror = () => reject(tx.error);
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+    [`trip:${id}`, change] as const,
+  );
+}

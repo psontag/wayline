@@ -91,6 +91,7 @@
       "scenic": "Scenic",
       "longer": "Longer"
     },
+    "windStart": "Start at {{time}} for {{after}} headwind instead of {{before}}.",
     "halfDay": "Half day",
     "shortDay": "Short day",
     "distance": "Distance",

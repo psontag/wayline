@@ -101,10 +101,6 @@
     "unsave": "Remove saved hotel",
     "saved": "Saved"
   },
-  "windDates": {
-    "headwind": "{{share}} head",
-    "noForecast": "No forecast"
-  },
   "networkRoute": {
     "meta": "{{rank}} · {{distance}}",
     "also": "Also: {{names}}",
