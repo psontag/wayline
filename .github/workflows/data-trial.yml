@@ -1,0 +1,37 @@
+# Temporary: full data build on the runner, without a deploy. Removed before the merge.
+name: Data trial
+
+on:
+  push:
+    branches: [claude/project-thread-7somp7]
+    paths: [.github/workflows/data-trial.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v10.2.0
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq libsqlite3-dev zlib1g-dev osmium-tool
+          git clone -q --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git "$RUNNER_TEMP/tippecanoe"
+          make -C "$RUNNER_TEMP/tippecanoe" -j"$(nproc)" tippecanoe
+          sudo install "$RUNNER_TEMP/tippecanoe/tippecanoe" /usr/local/bin/
+      - run: |
+          df -h /
+          (while sleep 15; do echo "$(date +%T) free disk $(df -BM --output=avail / | tail -1) free memory $(free -m | awk '/Mem/{print $7}')M"; done) > "$RUNNER_TEMP/usage.txt" &
+          pnpm data:build
+      - if: always()
+        run: cat "$RUNNER_TEMP/usage.txt"; df -h /
+      - run: |
+          cd apps/web/public/data
+          cat latest.json; du -sh eu-*; find eu-* -type f | wc -l; find eu-* -type f -size +24M
