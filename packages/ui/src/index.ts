@@ -284,3 +284,12 @@ export {
   type RainStripDay,
 } from "./components/RainStrip";
 export { MapColorSwitch } from "./components/MapColorSwitch";
+export {
+  type RideDay,
+  RideDayPicker,
+  type RideDayPickerProps,
+} from "./components/RideDayPicker";
+export {
+  TripKindCard,
+  type TripKindCardProps,
+} from "./components/TripKindCard";

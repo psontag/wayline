@@ -39,6 +39,8 @@ type CellDay = {
   /** Mean wind as a vector, km/h toward east and north. */
   east: number;
   north: number;
+  /** °C */
+  warmest: number;
 };
 
 export type WhereDay = { date: string; cells: CellDay[] };
@@ -56,15 +58,22 @@ export function pastForecast(today: string, startDate: string): boolean {
   return daysOut(today, startDate) >= FORECAST_DAYS;
 }
 
-function cellDay(forecast: Forecast, date: string): CellDay | undefined {
+/** from: first hour that counts, e.g. now on the same day. */
+export function cellDay(
+  forecast: Forecast,
+  date: string,
+  from = RIDE_FROM,
+): CellDay | undefined {
   let rain = 0;
+  let warmest = -Infinity;
   let east = 0;
   let north = 0;
   let hours = 0;
   for (const s of forecast.samples) {
     if (!s.time.startsWith(date)) continue;
     const hour = Number(s.time.slice(11, 13));
-    if (hour < RIDE_FROM || hour >= RIDE_TO) continue;
+    if (hour < Math.max(from, RIDE_FROM) || hour >= RIDE_TO) continue;
+    warmest = Math.max(warmest, s.temperature);
     // windDirection is where the wind comes from.
     const to = ((s.windDirection + 180) * Math.PI) / 180;
     rain += s.precipitation;
@@ -73,7 +82,7 @@ function cellDay(forecast: Forecast, date: string): CellDay | undefined {
     hours++;
   }
   if (!hours) return undefined;
-  return { rain, east: east / hours, north: north / hours };
+  return { rain, east: east / hours, north: north / hours, warmest };
 }
 
 /** The forecast days from today over a grid. */

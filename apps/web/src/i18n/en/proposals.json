@@ -29,7 +29,7 @@
     "withWind": "With the wind"
   },
   "progress": {
-    "start": "Start {{current}} of {{total}}",
+    "start": "Search {{current}} of {{total}}",
     "loading": "Loading the route network",
     "searching": "Searching paths",
     "cutting": "Cutting stages",

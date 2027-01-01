@@ -1,5 +1,22 @@
 {
   "title": "Trip settings",
+  "startWith": {
+    "title": "What do you want to ride?",
+    "day": {
+      "title": "Day trip",
+      "text": "From home, with the wind. By train one way if it helps."
+    },
+    "multi": {
+      "title": "Multi-day trip",
+      "text": "You know where to start. Set the days and go."
+    },
+    "explore": {
+      "title": "Explore",
+      "text": "Find an area that is dry and easy to reach."
+    },
+    "import": "Have a route already?",
+    "importAction": "Import GPX"
+  },
   "step": {
     "back": "Where"
   },

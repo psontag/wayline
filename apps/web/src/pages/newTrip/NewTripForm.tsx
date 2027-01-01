@@ -79,17 +79,12 @@ import type { NewTripStep } from "./search";
 import { WherePanel, type WhereTab } from "./WherePanel";
 import { nearestPlace } from "./places";
 import { usePrepare } from "./usePrepare";
+import { today } from "../../today";
 
 const budgets = ["low", "mid", "high"] as const;
 
 /** How often a new trip moves to the best days by itself. */
 const MAX_AUTO_PICKS = 3;
-
-function today() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 export function NewTripForm({
   places,
@@ -97,6 +92,7 @@ export function NewTripForm({
   request,
   step,
   areaId,
+  start: firstStart,
 }: {
   places: Place[];
   kind?: TripKind;
@@ -104,6 +100,8 @@ export function NewTripForm({
   step: NewTripStep;
   /** The area of the Area step. */
   areaId?: string | undefined;
+  /** Filled in as the start of a new trip. */
+  start?: Place | undefined;
 }) {
   const { t } = useTranslation("newTrip");
   const format = useFormat();
@@ -114,7 +112,7 @@ export function NewTripForm({
   const form = useForm({
     defaultValues: request
       ? fromRequest(request, defaultValues(now, kind))
-      : defaultValues(now, kind),
+      : { ...defaultValues(now, kind), start: firstStart ?? null },
     validators: { onChange: newTripSchema },
     onSubmit: ({ value }) =>
       navigate({ to: "/proposals", search: { request: toRequest(value) } }),
@@ -125,7 +123,7 @@ export function NewTripForm({
   // Where and Area share the map with areas and stations.
   const where = step === "where" || atArea;
   const goTo = (next: NewTripStep) =>
-    navigate({ to: "/new", search: (prev) => ({ ...prev, step: next }) });
+    navigate({ to: "/plan", search: (prev) => ({ ...prev, step: next }) });
   const toTrip = () => void goTo("trip");
   const toWhere = () => void goTo("where");
   const [reachFilter, setReachFilter] = useState(defaultReachFilter);
@@ -264,7 +262,7 @@ export function NewTripForm({
     setSelectedRoute(undefined);
     setAreaStart(undefined);
     void navigate({
-      to: "/new",
+      to: "/plan",
       search: (prev) => ({
         ...prev,
         step: id ? "area" : "where",
