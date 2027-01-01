@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 
 // Each worktree has its own port. A server that already runs is reused, and it
@@ -12,10 +13,16 @@ const own =
     1000);
 const port = Number(process.env.E2E_PORT) || own;
 
+// Claude's cloud container has its own browser and can't download another.
+const container = "/opt/pw-browsers/chromium";
+const executablePath =
+  process.env.E2E_CHROMIUM || (existsSync(container) ? container : undefined);
+
 // Browser tests on the mock data with fake providers and trips in browser
 // storage, so they need no Worker and no network except the map style.
 export default defineConfig({
   testDir: "apps/web/e2e",
+  globalSetup: "./apps/web/e2e/global-setup.ts",
   outputDir: "apps/web/e2e/out/results",
   timeout: 60_000,
   fullyParallel: true,
@@ -27,6 +34,7 @@ export default defineConfig({
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
     trace: "retain-on-failure",
+    launchOptions: { executablePath },
   },
   projects: [
     {

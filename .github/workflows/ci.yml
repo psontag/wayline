@@ -53,9 +53,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # No --with-deps: the runner has the libraries. The rest are fonts from a
-      # mirror that sometimes takes minutes.
-      - run: pnpm exec playwright install --only-shell chromium
+      # Downloads the browser first.
       - run: pnpm e2e --shard=${{ matrix.shard }}/2
       - if: always()
         uses: actions/upload-artifact@v7.0.2

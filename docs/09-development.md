@@ -137,7 +137,8 @@ Geodata:
 - Projects: `desktop` (1280×800) and `phone` (Pixel 7). The new trip and stop flows run on desktop only.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
-- First time: `pnpm exec playwright install chromium`.
+- `pnpm e2e` downloads the browser that fits the Playwright version when it is missing. `E2E_CHROMIUM` sets the path of another one. Claude's cloud container uses its own.
+- `--headed` and `--ui` need the full browser: `pnpm exec playwright install chromium`.
 
 ## Search benchmark
 
