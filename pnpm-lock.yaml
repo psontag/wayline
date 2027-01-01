@@ -207,7 +207,7 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: 0.9.1
-        version: 0.9.1(hono@4.13.26)(zod@4.6.7)
+        version: 0.9.1(hono@5.0.8)(zod@4.6.7)
       '@wayline/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -215,8 +215,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/providers
       hono:
-        specifier: 4.13.26
-        version: 4.13.26
+        specifier: 5.0.8
+        version: 5.0.8
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -264,8 +264,8 @@ importers:
         specifier: 4.4.2
         version: 4.4.2
       hono:
-        specifier: 4.13.26
-        version: 4.13.26
+        specifier: 5.0.8
+        version: 5.0.8
       i18next:
         specifier: 26.5.12
         version: 26.5.12(typescript@6.0.3)
@@ -2497,9 +2497,9 @@ packages:
   hermes-parser@0.25.1:
     resolution: {integrity: sha512-6pEjquH3rqaI6cYAXYPcz9MS4rY6R4ngRgrgfDshRptUZIc3lw0MCIJIGDj9++mfySOuPTHB4nrSW99BCvOPIA==}
 
-  hono@4.13.26:
-    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.8:
+    resolution: {integrity: sha512-aqbUkZnz3AJIBk7bjIOivW3rsoYTgU0lQkP7u9HoPLu3z773Qtiiz93mZ7sd4fhYv/s84uubDV9m29fkLy/LVg==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -3703,9 +3703,9 @@ snapshots:
 
   '@googlemaps/polyline-codec@1.0.28': {}
 
-  '@hono/zod-validator@0.9.1(hono@4.13.26)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.1(hono@5.0.8)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.26
+      hono: 5.0.8
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -5213,7 +5213,7 @@ snapshots:
     dependencies:
       hermes-estree: 0.25.1
 
-  hono@4.13.26: {}
+  hono@5.0.8: {}
 
   hookified@1.15.1: {}
 
