@@ -49,6 +49,7 @@ import { nearestLeg, type ViaPreview, type ViaTarget } from "./routeEdits";
 import type { SpotAnchor } from "../../components/map/spot";
 import { usePointMenu } from "./usePointMenu";
 import type { MapStation } from "./stations";
+import { dayContext } from "./stageWeather";
 import { TripMarkers } from "./TripMarkers";
 import type { WeatherField } from "../../components/map/weatherGrid";
 import { WeatherLayers } from "../../components/map/WeatherLayers";
@@ -512,7 +513,10 @@ export function TripMap({
 
   return (
     <AppMap
-      label={t("map.label", { day: selected + 1 })}
+      label={t("map.label", {
+        context: dayContext(trip),
+        day: selected + 1,
+      })}
       fit={fit}
       // Also when options show up or go, e.g. train stops for the last day
       // or other ways once found.
@@ -830,7 +834,10 @@ export function TripMap({
               ...(town && !overview && route.onEndDayAt
                 ? [
                     {
-                      label: t("spot.endDay", { day: selected + 1 }),
+                      label: t("spot.endDay", {
+                        context: dayContext(trip),
+                        day: selected + 1,
+                      }),
                       detail: t("spot.moveTo", { town: town.place.name }),
                       icon: <Flag aria-hidden />,
                       onSelect: () => {

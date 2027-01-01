@@ -360,7 +360,7 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 
 | Component | Use |
 |---|---|
-| `PanelHeader` | Top of the panel. Title with menu, or a sticky row with back and sibling switch above the title. Optional line above the title, stats and a notice. |
+| `PanelHeader` | Top of the panel. Title with menu, or a sticky row with back and sibling switch above the title. Optional line above the title, stats, small controls (date and start time of a day trip) and a notice. |
 | `PanelSection` | Header, notice and body. `icon` is required. |
 | `StatTile`, `ChoiceList`, `StopChoices`, `DayCard`, `LinkRow` | Content patterns above |
 | `PickList` | Framed rows that each act on click, e.g. open an area. `ChoiceList` is for picking one of several. |

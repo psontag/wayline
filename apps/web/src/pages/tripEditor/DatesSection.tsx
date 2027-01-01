@@ -1,27 +1,26 @@
 import {
   addDays,
-  asksIfRidden,
   localTimeToDate,
   stageStartTime,
   type Trip,
 } from "@wayline/domain";
 import {
-  ChangeNotice,
   ChoiceList,
   DateButton,
   PanelSection,
   Stat,
   useFormat,
 } from "@wayline/ui";
-import { CalendarCheck, Wind } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { today as localToday } from "../../today";
+import { asksNow, RiddenNotice } from "./TripHeader";
 import type { TripEditorState } from "./useTripEditor";
-import { useWindStart } from "./useWindStart";
-import { SHIFTS, useWindOptions } from "./WindAdvice";
+import { SHIFTS, useWindOptions, useWindTips } from "./WindAdvice";
 
-/** Start date with the headwind on nearby dates, and wind tips. */
+/**
+ * Start date of a trip over several days with the headwind on nearby dates,
+ * and wind tips.
+ */
 export function DatesSection({
   trip,
   editor,
@@ -40,85 +39,18 @@ export function DatesSection({
     SHIFTS.some((d) => addDays(center, d) === trip.startDate);
   if (!inList && center !== trip.startDate) setCenter(trip.startDate);
   const wind = useWindOptions(trip, inList ? center : trip.startDate);
-  const start = useWindStart(trip);
-  // One tip at a time: the start time when it helps as much as turning.
-  const startHelps =
-    !!start &&
-    (!wind.turn ||
-      (wind.turn === "better" && start.after <= (wind.backShare ?? 1)));
+  const tips = useWindTips(trip, editor, wind);
   const days = trip.stages.length;
   const dateLabel = (date: string) => format.date(localTimeToDate(date));
   const range = (start: string) =>
-    days > 1
-      ? t("dates.range", {
-          from: dateLabel(start),
-          to: dateLabel(addDays(start, days - 1)),
-        })
-      : dateLabel(start);
+    t("dates.range", {
+      from: dateLabel(start),
+      to: dateLabel(addDays(start, days - 1)),
+    });
   const moveTo = (date: string) =>
     editor.setStartDate(date, t("note.dateMoved", { date: dateLabel(date) }));
 
-  const first = trip.stages[0]?.start.name ?? "";
-  const last = trip.stages.at(-1)?.end.name ?? "";
-  const loop = first === last;
-  const share = wind.share;
-  const tips = !editor.readOnly && share !== undefined && (
-    <>
-      {wind.turn === "better" && !startHelps && (
-        <ChangeNotice
-          icon={<Wind className="size-4 shrink-0" aria-hidden />}
-          title={
-            loop
-              ? t("wind.reverseLoop")
-              : t("wind.reverseTrip", { from: last, to: first })
-          }
-          detail={t("wind.reverseDetail", {
-            after: format.percent(wind.backShare ?? 0),
-            before: format.percent(share),
-          })}
-          actionLabel={t("wind.switch")}
-          onAction={() => editor.reverse(wind.backShare)}
-          {...(days === 1 && {
-            secondary: {
-              label: t("wind.keep"),
-              onClick: () => editor.keepDirection(share),
-            },
-          })}
-          disabled={!editor.canEdit}
-        />
-      )}
-      {startHelps && (
-        <ChangeNotice
-          icon={<Wind className="size-4 shrink-0" aria-hidden />}
-          title={t("wind.start", { time: start.start })}
-          detail={t("wind.reverseDetail", {
-            after: format.percent(start.after),
-            before: format.percent(start.before),
-          })}
-          actionLabel={t("dates.try")}
-          onAction={() => editor.setStartTime(start.start)}
-          disabled={!editor.canEdit}
-        />
-      )}
-      {wind.turn !== "turned" && wind.dateHelps && wind.best && (
-        <ChangeNotice
-          icon={<Wind className="size-4 shrink-0" aria-hidden />}
-          title={t("dates.tip", { date: dateLabel(wind.best.date) })}
-          detail={t("wind.reverseDetail", {
-            after: format.percent(wind.best.headwind ?? 0),
-            before: format.percent(share),
-          })}
-          actionLabel={t("dates.try")}
-          onAction={() => wind.best && moveTo(wind.best.date)}
-          disabled={!editor.canEdit}
-        />
-      )}
-    </>
-  );
-
-  const asks =
-    !editor.readOnly &&
-    asksIfRidden({ ...trip, stageCount: days }, localToday());
+  const asks = asksNow(trip, editor);
 
   return (
     <PanelSection
@@ -134,23 +66,7 @@ export function DatesSection({
       }
       collapsible
       defaultOpen={!trip.startDate}
-      notice={
-        asks ? (
-          <ChangeNotice
-            icon={<CalendarCheck className="size-4 shrink-0" aria-hidden />}
-            title={t("dates.ridden")}
-            actionLabel={t("dates.riddenYes")}
-            onAction={() => editor.answerRidden(true)}
-            secondary={{
-              label: t("dates.riddenNo"),
-              onClick: () => editor.answerRidden(false),
-            }}
-            disabled={!editor.canEdit}
-          />
-        ) : (
-          tips
-        )
-      }
+      notice={asks ? <RiddenNotice editor={editor} /> : tips.length > 0 && tips}
     >
       {trip.startDate && wind.options.length > 0 && (
         <ChoiceList

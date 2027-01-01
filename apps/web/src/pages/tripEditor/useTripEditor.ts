@@ -36,7 +36,7 @@ import {
   revertStage,
   type RouteTools,
 } from "./routeEdits";
-import { withRideStart } from "./stageWeather";
+import { dayContext, withRideStart } from "./stageWeather";
 
 /** Message after an edit or a failed save, with an optional action. */
 export type EditorNote = {
@@ -191,12 +191,17 @@ export function useTripEditor(trip: Trip, readOnly = false) {
           place,
           distance: format.distance(after.stats.distance),
         })
-      : t("note.lastStage", { day: index + 1, place });
+      : t("note.lastStage", {
+          context: dayContext(next),
+          day: index + 1,
+          place,
+        });
   };
 
   /** Note after a route change of one stage. */
   const routeNote = (index: number) => (next: Trip) =>
     t("note.routeChanged", {
+      context: dayContext(next),
       day: index + 1,
       distance: format.distance(next.stages[index]?.stats.distance ?? 0),
     });
@@ -327,7 +332,7 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     revert: (index: number) =>
       run(
         () => revertStage(trip, index, tools),
-        () => t("note.reverted", { day: index + 1 }),
+        () => t("note.reverted", { context: dayContext(trip), day: index + 1 }),
       ),
     async moveStop(index: number, place: Place) {
       if (!canEdit) return;
