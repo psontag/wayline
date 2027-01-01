@@ -384,6 +384,78 @@ Click a day card, a route on the map or a day chip to open a day.
 | Explore, trips | Explore, area or route name, a line with weather and train or the stretch | Days (folded), Ride, More (folded), Proposals |
 | Import | Import GPX | Days, then once files are added: Trip, Dates, Hotel (several days) |
 
+## Sort and filter
+
+Filters narrow a list. Sorting changes its order. Search settings do neither: they start a new search.
+
+| Kind | Example | Where |
+|---|---|---|
+| Search setting | Distance, train, finish | Form fields in sections above the results |
+| Filter | Trip length, Planned | Under the panel title. For one list only: at the top of its section. |
+| Sort | Shortest first | Top of the list, on the right |
+
+Short lists (up to 7 rows) have neither, unless they can grow. Proposals and hotels at a stop are short.
+
+### Filters
+
+```
+┌──────────────────────────────┐
+│ Trips                        │
+│ [Search…        ] [Length ⌄] │
+│ (All 12) (Planned 3) (Want…) │
+├──────────────────────────────┤
+│ ▣ Planned            3 trips │
+```
+
+Pick the control by the kind of choice:
+
+| Choice | Control |
+|---|---|
+| Name or town | `Input` with `type="search"`, always first |
+| The main filter: one of up to 5 groups | A row of `Chip`, with counts |
+| A second filter | One `Select` next to the search |
+| A limit, e.g. max train time | `SegmentedControl` in a folded section with the limits in its summary |
+| On or off | `Switch` in the same folded section |
+
+- One search field, one select and one row of chips at most. More filters go in a folded section.
+- Filters apply at once. No Apply button.
+- The first option shows everything: "All", or "Any length" in a select. It is the default.
+- One chip is always selected. Chips wrap, they don't scroll sideways.
+- A count says how many items the chip would show with the other filters on. A chip with 0 stays in its place.
+- The map shows the same items as the list.
+- Filters are in the URL. Defaults are left out. Changing a filter adds no step to the browser history.
+- Sections without a match are hidden.
+- When nothing matches, the list says so in one line, with a "Clear filters" button. It resets the search field too.
+- The filters stay in view when nothing matches.
+- "Select all" picks only the items the filters show.
+
+### Sorting
+
+Every list has one fixed order that fits its content:
+
+| List | Order |
+|---|---|
+| Things ahead | Next first |
+| Things in the past | Latest first |
+| Things without a date | Last changed first |
+| Suggestions | Best first |
+| Places to reach | Dry first, then fastest |
+| Places along a route | In riding order |
+
+Offer a choice only when the list is long and people compare it by different values. Then:
+
+- Use a small `Select` (`size="sm"`) above the rows, on the right. The fixed order is the first option.
+- An option names what comes first: "Shortest first", not "Distance" with an arrow. Up to 4 options.
+- Each row shows the value it is sorted by.
+- Groups stay. Sorting works inside each group.
+- Equal items are sorted by name.
+- The order is in the URL as `?sort=`, like a filter.
+- "Clear filters" keeps the order.
+- Column headers don't sort.
+- The order changes only when the user changes it or new results come in. A picked item stays in view.
+
+`/dev/components` has a working example.
+
 ## Enforcement
 
 | Rule | How |
