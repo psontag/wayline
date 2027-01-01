@@ -5,7 +5,7 @@ Every push to `main` deploys the app to `https://wayline-api.<subdomain>.workers
 ## What the pipeline does
 
 1. Lint, typecheck, test.
-2. Builds the route data with `pnpm data:build`. The result is cached per month and pipeline version, so most deploys skip it.
+2. Restores the route data of this pipeline version from the cache. If there is none, it starts the data workflow and skips the deploy.
 3. Runs `apps/api/scripts/setup-cloudflare.ts`. It finds or creates, by name:
    - the D1 database `wayline`
    - the workers.dev subdomain, if the account has none
@@ -16,6 +16,22 @@ Every push to `main` deploys the app to `https://wayline-api.<subdomain>.workers
 6. Checks that the app asks for a login. The deploy fails if it answers without one.
 
 Running it again changes nothing unless something differs. Nothing is ever deleted.
+
+Each deploy holds everything on `main`. If a newer push cancels a waiting run, the newer run deploys both.
+
+## Route data
+
+`.github/workflows/data.yml` builds the route data, which takes about 30 minutes. It runs next to the deploys and starts a deploy when it is done.
+
+| When | What happens |
+|---|---|
+| App change | Deploys with the data that is there. |
+| New month | The data is built in the background. Deploys go on with the older data. |
+| Pipeline change | The live version stays until the new data is built. Merges in that time go live with it. A PR shows a warning before. |
+
+- The app only ships with data of its own pipeline version, so it can always read it.
+- `.github/actions/route-data/action.yml` has the files that count as a pipeline change.
+- If a data build fails after a pipeline change, nothing deploys until it is fixed. Start it again under Actions → Route data → Run workflow.
 
 ## Caching
 

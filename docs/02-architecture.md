@@ -15,7 +15,8 @@ Browser (React SPA)
               ├─ /api: trips
               └─ storage: trips in D1
 
-GitHub Action (push to main) → Cloudflare setup, geodata (monthly) → deploy
+GitHub Action (push to main) → Cloudflare setup → deploy
+GitHub Action (monthly, pipeline change) → geodata → deploy
 ```
 
 ## Hosting
@@ -101,7 +102,7 @@ How the UI shows each code: `13-errors.md`.
 
 ## Geodata
 
-The deploy job builds it with `pnpm data:build` and caches the result per month, so OSM updates come in monthly. It loads OSM data (Geofabrik extracts) and writes files to `apps/web/public/data/<version>/`. Each file must stay under 25 MiB, and all static assets under 20,000 files.
+The data workflow builds it with `pnpm data:build` and caches the result per month, so OSM updates come in monthly. It loads OSM data (Geofabrik extracts) and writes files to `apps/web/public/data/<version>/`. Each file must stay under 25 MiB, and all static assets under 20,000 files.
 
 | File | Format |
 |---|---|

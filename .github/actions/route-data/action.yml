@@ -1,0 +1,51 @@
+name: Route data
+description: Restores the route data of this pipeline version from the cache.
+
+inputs:
+  lookup-only:
+    description: Only check that the data is there.
+    default: "false"
+  required:
+    description: Fail without data.
+    default: "false"
+
+outputs:
+  # Data of the same pipeline version, from any month. The app at this commit can read it.
+  found:
+    value: ${{ steps.cache.outputs.cache-matched-key != '' }}
+  # Also built this month.
+  current:
+    value: ${{ steps.cache.outputs.cache-hit == 'true' }}
+  key:
+    value: ${{ steps.key.outputs.data }}${{ steps.key.outputs.month }}
+  path:
+    value: ${{ steps.key.outputs.path }}
+
+runs:
+  using: composite
+  steps:
+    # Only the files that shape the data. check_area.py and subset.py are tools by hand.
+    - id: key
+      shell: bash
+      env:
+        HASH: ${{ hashFiles('pipeline/*.py', '!pipeline/check_area.py', '!pipeline/subset.py', 'pipeline/requirements.txt', 'pipeline/build.sh') }}
+      run: |
+        {
+          echo "data=data-$HASH-"
+          echo "month=$(date +%Y-%m)"
+          echo "path<<EOF"
+          echo "apps/web/public/data/latest.json"
+          echo "apps/web/public/data/de-*"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
+    # The second restore key is the old key format. Drop it once the data workflow has saved a new one.
+    - id: cache
+      uses: actions/cache/restore@v6.1.0
+      with:
+        path: ${{ steps.key.outputs.path }}
+        key: ${{ steps.key.outputs.data }}${{ steps.key.outputs.month }}
+        restore-keys: |
+          ${{ steps.key.outputs.data }}
+          data-2027-01-${{ hashFiles('pipeline/*.py', 'pipeline/requirements.txt', 'pipeline/build.sh', 'scripts/setup-worktree.js') }}
+        lookup-only: ${{ inputs.lookup-only }}
+        fail-on-cache-miss: ${{ inputs.required }}
