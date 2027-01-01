@@ -38,14 +38,11 @@ runs:
           echo "apps/web/public/data/de-*"
           echo "EOF"
         } >> "$GITHUB_OUTPUT"
-    # The second restore key is the old key format. Drop it once the data workflow has saved a new one.
     - id: cache
       uses: actions/cache/restore@v6.1.0
       with:
         path: ${{ steps.key.outputs.path }}
         key: ${{ steps.key.outputs.data }}${{ steps.key.outputs.month }}
-        restore-keys: |
-          ${{ steps.key.outputs.data }}
-          data-2027-01-${{ hashFiles('pipeline/*.py', 'pipeline/requirements.txt', 'pipeline/build.sh', 'scripts/setup-worktree.js') }}
+        restore-keys: ${{ steps.key.outputs.data }}
         lookup-only: ${{ inputs.lookup-only }}
         fail-on-cache-miss: ${{ inputs.required }}
