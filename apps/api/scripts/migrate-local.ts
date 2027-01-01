@@ -14,7 +14,7 @@ const mf = new Miniflare(
     script: "export default {}",
     compatibilityDate: "2026-10-01",
     d1Databases: { DB: DB_ID },
-    resourcePersistencePath: new URL("../.wrangler/state/v3", import.meta.url)
+    resourcePersistencePath: new URL("../.cloudflare/state/v3", import.meta.url)
       .pathname,
   }),
 );
