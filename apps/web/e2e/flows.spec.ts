@@ -6,6 +6,7 @@ test.describe("desktop flows", () => {
 
   test("plan a new trip and open a proposal", async ({ page }, info) => {
     await open(page, "/new");
+    await page.getByRole("link", { name: "Explore" }).click();
     await expect(
       page.getByRole("heading", { name: "Where to ride" }),
     ).toBeVisible();
@@ -55,6 +56,41 @@ test.describe("desktop flows", () => {
     await page.reload();
     await expect(stop).toHaveText(`to ${name}`);
   });
+});
+
+test("plan a day trip for tomorrow", async ({ page }, info) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("wayline.homeStation", "Bamberg"),
+  );
+  await open(page, "/");
+  await page.getByRole("link", { name: "New trip" }).first().click();
+  await expect(
+    page.getByRole("dialog", { name: "What do you want to ride?" }),
+  ).toBeVisible();
+  const tomorrow = page.getByRole("button", { name: /^Tomorrow.*km\/h/ });
+  await expect(tomorrow).toBeVisible();
+  await screenshots(page, info, "start");
+
+  await tomorrow.click();
+  await expect(page).toHaveURL(/\/day\?date=.*2026-11-09/);
+  await expect(
+    page.getByRole("heading", { name: "Day trip", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0, {
+    timeout: 45_000,
+  });
+  const byTrain = page.getByText(/^Train (back|out)/);
+  await expect(page.getByText("Loop", { exact: true }).first()).toBeVisible();
+  await expect(byTrain.first()).toBeVisible();
+  await screenshots(page, info, "day-trip");
+
+  await page.getByRole("radio", { name: "No train" }).click();
+  await expect(byTrain).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Open trip" }).click({
+    timeout: 45_000,
+  });
+  await expect(page).toHaveURL(/\/trips\//);
 });
 
 test("trip list opens a trip", async ({ page }, info) => {

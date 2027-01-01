@@ -94,6 +94,8 @@ import {
   type RainKind,
   RainLegend,
   RainStrip,
+  RideDayPicker,
+  TripKindCard,
 } from "@wayline/ui";
 import {
   Mountain,
@@ -1295,6 +1297,52 @@ function ProposalDemos() {
               />
             ),
           }))}
+        />
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <TripKindCard
+          kind="day"
+          title={t("demo.kindDay")}
+          text={t("demo.kindText")}
+          className="md:col-span-2"
+        >
+          <RideDayPicker
+            aria-label={t("demo.rideDays")}
+            days={[
+              {
+                label: t("demo.rideToday"),
+                rain: "showers",
+                weather: t("demo.rideTodayWeather"),
+                wind: { to: 90, speed: 24, text: t("demo.rideTodayWind") },
+                onPick: () => {},
+              },
+              {
+                label: t("demo.rideTomorrow"),
+                selected: true,
+                rain: "dry",
+                weather: t("demo.rideTomorrowWeather"),
+                wind: { to: 45, speed: 12, text: t("demo.rideTomorrowWind") },
+                onPick: () => {},
+              },
+            ]}
+            other={{
+              label: t("demo.rideOther"),
+              hint: t("demo.rideOther"),
+              value: "",
+              min: "2027-01-01",
+              onPick: () => {},
+            }}
+          />
+        </TripKindCard>
+        <TripKindCard
+          kind="multi"
+          title={t("demo.kindMulti")}
+          text={t("demo.kindText")}
+        />
+        <TripKindCard
+          kind="explore"
+          title={t("demo.kindExplore")}
+          text={t("demo.kindText")}
         />
       </div>
       <div className="flex max-w-panel flex-col gap-3">

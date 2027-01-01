@@ -265,8 +265,9 @@ type ProposalContext = {
   direct: Pick | undefined;
   totalKm: number;
   urban: Set<number>;
-  /** Open rides with the wind rank by it. */
+  /** Day trips with the wind. Open rides rank by it. */
   wind?: Ride;
+  open: boolean;
   routing?: RoutingProvider;
   signal?: AbortSignalLike;
 };
@@ -459,7 +460,8 @@ export class Planner {
       direct,
       totalKm,
       urban: this.stops.urbanNodes(),
-      ...(open && ride ? { wind: ride } : {}),
+      ...(ride ? { wind: ride } : {}),
+      open,
       ...(options.routing ? { routing: options.routing } : {}),
       ...(signal ? { signal } : {}),
     };
@@ -629,15 +631,14 @@ export class Planner {
     // then the best fit. Close wind factors keep the fit order. Ties keep the
     // search order.
     const route = followedRoute(graph, p.steps, this.catalog, SIGNED.share);
-    const wind = ctx.wind
-      ? Math.round(
-          windFactor(
-            p.nodes.map((n) => graph.coord(n)),
-            totalKm,
-            ctx.wind,
-          ) * 10,
-        )
-      : 0;
+    const factor =
+      ctx.wind &&
+      windFactor(
+        p.nodes.map((n) => graph.coord(n)),
+        totalKm,
+        ctx.wind,
+      );
+    const wind = ctx.open && factor ? Math.round(factor * 10) : 0;
     const quality = meanScore(graph, p.steps) * (1 - 0.5 * p.shared);
     const from = p.nodes[0] ?? start;
     const proposal: Proposal = {
@@ -689,6 +690,7 @@ export class Planner {
     }
     if (p.flavour) proposal.flavour = p.flavour;
     if (p.homeward) proposal.homeward = true;
+    if (factor) proposal.windFactor = factor;
     if (route) proposal.followedRoute = route;
     if (p.turn !== undefined) {
       const town = this.stops.town(p.turn).name;
