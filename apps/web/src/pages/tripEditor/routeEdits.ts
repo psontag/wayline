@@ -36,6 +36,43 @@ function joinAt(stage: Stage, coord: LonLat): number {
   );
 }
 
+/** Meters from the start of a stage to each of its via points. */
+export function viaDistances(stage: Stage): number[] {
+  return stage.via.map((via) =>
+    stage.legs
+      .slice(0, Math.max(0, joinAt(stage, via.coord)))
+      .reduce((total, leg) => total + leg.distance, 0),
+  );
+}
+
+/** The leg a new via point belongs to after other edits of the stage. */
+export function legNow(
+  before: Stage | undefined,
+  now: Stage | undefined,
+  { leg, from }: NewVia,
+): number {
+  const geometry = before?.legs[leg]?.geometry;
+  if (!geometry || !now || now.legs[leg]?.geometry === geometry) return leg;
+  const kept = now.legs.findIndex((l) => l.geometry === geometry);
+  if (kept >= 0) return kept;
+  const lines = now.legs.map((l) => decodeLine(l.geometry));
+  return nearestLeg(lines, from)?.leg ?? leg;
+}
+
+/** Where a via point of a stage is after other edits of the stage. */
+export function viaNow(
+  before: Stage | undefined,
+  now: Stage | undefined,
+  coord: LonLat,
+): LonLat {
+  if (!before || !now || now.via.some((v) => same(v.coord, coord)))
+    return coord;
+  const n = before.via.findIndex((v) => same(v.coord, coord));
+  return before.via.length === now.via.length
+    ? (now.via[n]?.coord ?? coord)
+    : coord;
+}
+
 /**
  * Where a route through a via point turns back on itself: the via point
  * sits at the end of a spur that the legs ride out and back. Returns the
@@ -145,8 +182,11 @@ function withVia(stage: Stage, legs: Leg[], drop?: LonLat, add?: LonLat) {
   return { ...next, via: via.sort((a, b) => order(a) - order(b)) };
 }
 
-/** A new via point on a leg, or an existing one at a coordinate. */
-export type ViaTarget = { leg: number } | { via: LonLat };
+/** A new via point on a leg, pulled from a spot on or near it. */
+export type NewVia = { leg: number; from: LonLat };
+
+/** A new via point, or an existing one at a coordinate. */
+export type ViaTarget = NewVia | { via: LonLat };
 
 /** A route through a point, before it is saved. */
 export type ViaPreview = {
@@ -209,7 +249,8 @@ export async function insertVia(
   tools: RouteTools,
 ): Promise<Trip> {
   const stage = trip.stages[index];
-  const routed = stage && (await rerouteTarget(stage, { leg }, at, tools));
+  const routed =
+    stage && (await rerouteTarget(stage, { leg, from: at }, at, tools));
   if (!stage || !routed) return trip;
   // The via point ended up on the old route.
   const old = sum(stage.legs.slice(routed.from, routed.to), "distance");

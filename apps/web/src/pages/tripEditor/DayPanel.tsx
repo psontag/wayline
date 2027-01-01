@@ -29,6 +29,7 @@ import { BookingLink } from "./BookingLink";
 import { DayTripHeader } from "./DayTripHeader";
 import { DestinationSection } from "./DestinationSection";
 import { HotelChoices } from "./HotelChoices";
+import { viaDistances } from "./routeEdits";
 import { StageChange } from "./StageChange";
 import { dayWarnings, stageWind } from "./stageWeather";
 import { hasMovableDestination } from "./stopChoices";
@@ -296,10 +297,7 @@ function ViaList({
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
-  // Via point i is where leg i ends.
-  const at = stage.via.map((_, i) =>
-    stage.legs.slice(0, i + 1).reduce((sum, leg) => sum + leg.distance, 0),
-  );
+  const at = viaDistances(stage);
   return (
     <ul aria-label={t("via.list")} className="flex flex-col gap-1">
       {stage.via.map((via, i) => {
