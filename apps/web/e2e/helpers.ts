@@ -23,12 +23,22 @@ export const test = base.extend<{ noErrors: undefined }>({
   noErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
-      page.on("pageerror", (error) =>
-        errors.push(error.stack ?? error.message),
-      );
+      // A reload cuts off what the old page still loads. WebKit logs that as
+      // errors, until the new page is there.
+      let leaving = false;
+      page.on("request", (request) => {
+        if (request.isNavigationRequest() && !request.frame().parentFrame())
+          leaving = true;
+      });
+      page.on("framenavigated", (frame) => {
+        if (!frame.parentFrame()) leaving = false;
+      });
+      page.on("pageerror", (error) => {
+        if (!leaving) errors.push(error.stack ?? error.message);
+      });
       page.on("console", (message) => {
         const text = `${message.text()} ${message.location().url}`;
-        if (message.type() === "error" && !expected.test(text))
+        if (message.type() === "error" && !leaving && !expected.test(text))
           errors.push(text);
       });
       await use(undefined);
