@@ -117,24 +117,9 @@ Geodata:
 
 `pnpm e2e` starts Vite on a port of its own per worktree (`E2E_PORT` sets another) with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
 
-| Test | Checks |
-|---|---|
-| Plan a trip from A to B | Multi-day trip with start and end, Show trips, Open trip |
-| Plan a day trip | Start page, Tomorrow, proposals without and with train, Open trip, back to the proposals. Also on phone. |
-| Show others | Other day trips until none are left, and back to the first ones. Also on phone. |
-| Discard a proposal | Undo, another route moves in, still gone after a reload, Bring back. Also on phone. |
-| Ride in a direction | Click on the map, Ride this way, other routes, remove the direction. Also on phone. |
-| Plan a multi-day trip | Home as the start, Show trips, loops and trips with a train home, At start, Open trip. Also on phone. |
-| Start at the home address | Pick an address in Settings, loops from "Home". Also on phone. |
-| Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |
-| Move a stop | Day 1 gets another stop, still there after a reload |
-| Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Opened proposals are drafts. Also on phone. |
-| Small phone | At 375 px no label on the trip forms is cut off, and the main button is in view. |
-| Next day | The app stays open overnight: Today and Tomorrow move on. Also on phone. |
-| Real map | The map service answers and the map draws. Desktop only. |
-
-- The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
-- Projects: `desktop` (1280×800) and `phone` (Pixel 7). The new trip and stop flows run on desktop only.
+- One file per flow in `apps/web/e2e/`, named after it. Put a new test in its own file, so parallel work doesn't conflict. `pnpm e2e --list` lists them all.
+- `real-map.spec.ts` checks that the map service answers and the map draws. The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
+- Projects: `desktop` (1280×800) and `phone` (Pixel 7). A test that fits only one of them skips the other.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
 - `pnpm e2e` downloads the browser that fits the Playwright version when it is missing. `E2E_CHROMIUM` sets the path of another one. Claude's cloud container uses its own.
