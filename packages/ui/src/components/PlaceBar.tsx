@@ -5,6 +5,8 @@ export type PlaceBarProps = {
   title: string;
   /** The change so far, e.g. "+6 km · +120 m". Empty while routing. */
   detail?: string;
+  /** What to know before Done, e.g. "Rides 2 km twice". */
+  warning?: string;
   cancelLabel: string;
   doneLabel: string;
   onCancel: () => void;
@@ -15,6 +17,7 @@ export type PlaceBarProps = {
 export function PlaceBar({
   title,
   detail,
+  warning,
   cancelLabel,
   doneLabel,
   onCancel,
@@ -33,6 +36,9 @@ export function PlaceBar({
           className="h-4 text-xs text-text-muted tabular-nums"
         >
           {detail}
+        </span>
+        <span aria-live="polite" className="text-xs text-warning tabular-nums">
+          {warning}
         </span>
       </div>
       <Button size="sm" variant="ghost" onClick={onCancel}>

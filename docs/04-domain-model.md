@@ -113,7 +113,7 @@ Derived when shown: dates, weather, booking links.
 
 | Change | Recomputed |
 |---|---|
-| Move or add a via point | The legs next to it and the stats of that stage. If the new route would ride out to a join and back along the old route, the join goes and the next leg is routed too. Up to 2 joins per side, never a via point, the start or the stop. |
+| Move or add a via point | The legs around it and the stats of that stage. The joins up to the first one 3 km away may go, further for a long drag. Never a via point, the start or the stop. The shortest way wins, where riding a road twice costs extra. If a road is still ridden twice, the via point may move up to 600 m to another road. |
 | Remove a via point | The two legs next to it become one |
 | Move a stop | Only the leg that passes the new stop, split at it. This and the next stage get new stats. A stop that is not the proposed one leaves the route first, so a place has the same route whatever the stop was. |
 | Take another route | The stage's legs and stats from the generator's day, via points dropped. To the same stop, hotel and next stage stay. To another town, the stop moves, the hotel is the generator's pick and the next stage rides the generator's path on. |

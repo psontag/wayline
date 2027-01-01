@@ -126,6 +126,7 @@
     "viaName": "Via point 2",
     "move": "Move",
     "delta": "+6 km · +120 m",
+    "twice": "Rides 1.2 km twice",
     "placeTitle": "Add via point",
     "remove": "Remove",
     "emptyTitle": "No trips yet",

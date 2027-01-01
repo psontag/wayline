@@ -823,11 +823,12 @@ function TripEditorParts() {
           onMove={() => undefined}
         />
         <PlacePin />
-        <PreviewLabel>{t("demo.delta")}</PreviewLabel>
+        <PreviewLabel warning={t("demo.twice")}>{t("demo.delta")}</PreviewLabel>
       </div>
       <PlaceBar
         title={t("demo.placeTitle")}
         detail={t("demo.delta")}
+        warning={t("demo.twice")}
         cancelLabel={t("demo.cancel")}
         doneLabel={t("demo.done")}
         onCancel={() => undefined}
