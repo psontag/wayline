@@ -4,6 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { TiledNetworkSource } from "@wayline/providers";
 import { readDataBytes, readDataFile } from "@wayline/providers/testing";
+import { routeCounts } from "@wayline/router";
 import { afterAll, describe, it } from "vitest";
 import { Planners } from "../src/generate/generate";
 import { resetSearchCounts, searchCounts } from "../src/graph/dijkstra";
@@ -19,6 +20,7 @@ const options = {
   data: env.BENCH_DATA,
   out: env.BENCH_OUT,
   base: env.BENCH_BASE,
+  maxMore: Number(env.BENCH_MAX_MORE ?? Infinity),
 };
 
 export type TripResult = {
@@ -32,10 +34,12 @@ export type TripResult = {
   steps: Record<string, number>;
   /** Of the last run. Exact without time limits. */
   counts: typeof searchCounts;
+  /** Nodes settled by the router, of the last run. */
+  routed: number;
 };
 export type BenchResult = {
   data: string;
-  options: Omit<typeof options, "out" | "base">;
+  options: Omit<typeof options, "out" | "base" | "maxMore">;
   trips: TripResult[];
 };
 
@@ -73,6 +77,7 @@ async function runTrip(version: string, trip: BenchTrip): Promise<TripResult> {
   for (let run = 0; run < options.runs; run++) {
     const profile: Record<string, number> = {};
     resetSearchCounts();
+    routeCounts.settled = 0;
     const t = performance.now();
     let first = 0;
     const result = await planner.generate(trip.request, {
@@ -98,6 +103,7 @@ async function runTrip(version: string, trip: BenchTrip): Promise<TripResult> {
       Object.entries(steps).map(([k, v]) => [k, median(v)]),
     ),
     counts: { ...searchCounts },
+    routed: routeCounts.settled,
   };
 }
 
@@ -127,6 +133,7 @@ function table(results: TripResult[], before?: BenchResult): string {
     "1-to-all",
     "To target",
     "Settled M",
+    "Routed k",
   ];
   const rows = results.map((r) => {
     const o = old.get(r.name);
@@ -141,12 +148,35 @@ function table(results: TripResult[], before?: BenchResult): string {
       String(r.counts.toTarget),
       (r.counts.settled / 1e6).toFixed(1) +
         change(r.counts.settled, o?.counts.settled),
+      (r.routed / 1000).toFixed(0) + change(r.routed, o?.routed),
     ];
   });
   const line = (cells: string[]) => `| ${cells.join(" | ")} |`;
   return [line(head), line(head.map(() => "---")), ...rows.map(line)].join(
     "\n",
   );
+}
+
+/** Fails when the trips in both runs together need much more work than before. */
+function checkWork(results: TripResult[], before: BenchResult) {
+  const sum = (trips: TripResult[], of: (t: TripResult) => number) =>
+    trips.reduce((n, t) => n + of(t), 0);
+  const work = {
+    "trip search": (t: TripResult) => t.counts.settled,
+    router: (t: TripResult) => t.routed,
+  };
+  const names = new Set(before.trips.map((t) => t.name));
+  const now = results.filter((t) => names.has(t.name));
+  const nowNames = new Set(now.map((t) => t.name));
+  const was = before.trips.filter((t) => nowNames.has(t.name));
+  if (!was.length) throw new Error("No trips to compare with.");
+  for (const [name, of] of Object.entries(work)) {
+    const more = (sum(now, of) / sum(was, of) - 1) * 100;
+    if (more > options.maxMore)
+      throw new Error(
+        `The ${name} does ${more.toFixed(0)} % more work. The limit is ${options.maxMore} %.`,
+      );
+  }
 }
 
 const results: TripResult[] = [];
@@ -180,5 +210,6 @@ describe("search", () => {
       await writeFile(resolve(options.out), JSON.stringify(result, null, 2));
       console.log(`\nWrote ${options.out}`);
     }
+    if (before) checkWork(results, before);
   });
 });
