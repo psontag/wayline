@@ -12,8 +12,8 @@ const lines = {
   network: "h-1 bg-network",
   solid: "h-1 bg-text-muted",
   thin: "h-0.5 bg-text-muted",
-  dashed: "h-0 border-t-2 border-dashed border-text-muted",
-  dotted: "h-0 border-t-2 border-dotted border-text-muted",
+  dashed: "h-0 rounded-none border-t-2 border-dashed border-text-muted",
+  dotted: "h-0 rounded-none border-t-2 border-dotted border-text-muted",
   proposed: "h-1.5 bg-proposed opacity-40",
 } as const;
 
