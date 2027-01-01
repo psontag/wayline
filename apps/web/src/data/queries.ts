@@ -96,11 +96,12 @@ export function useSaveTrip() {
 }
 
 export function useDeleteTrip() {
-  const { trips } = useServices();
+  const { trips, undo } = useServices();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => trips.delete(id),
     onSuccess: (_, id) => {
+      undo.delete(id).catch(console.warn);
       client.removeQueries({ queryKey: queryKeys.trip(id) });
       void client.invalidateQueries({ queryKey: queryKeys.trips });
     },

@@ -111,6 +111,8 @@ export function TripEditorPage() {
     const readOnly = me.data !== null && trip.data.owner !== me.data;
     return (
       <TripEditor
+        // Another trip starts with its own undo history.
+        key={trip.data.id}
         trip={trip.data}
         readOnly={readOnly}
         canShare={me.data !== null && !readOnly}
