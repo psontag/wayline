@@ -115,7 +115,7 @@ Geodata:
 
 ### Browser tests
 
-`pnpm e2e` starts Vite on port 5188 with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
+`pnpm e2e` starts Vite on a port of its own per worktree (`E2E_PORT` sets another) with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
 
 | Test | Checks |
 |---|---|

@@ -1,6 +1,16 @@
+import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.E2E_PORT) || 5188;
+// Each worktree has its own port. A server that already runs is reused, and it
+// must not be the one of another worktree.
+const own =
+  5200 +
+  (createHash("sha256")
+    .update(import.meta.dirname)
+    .digest()
+    .readUInt16BE() %
+    1000);
+const port = Number(process.env.E2E_PORT) || own;
 
 // Browser tests on the mock data with fake providers and trips in browser
 // storage, so they need no Worker and no network except the map style.
