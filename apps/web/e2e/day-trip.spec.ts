@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { open, screenshots } from "./helpers";
+import { expect, open, screenshots, test } from "./helpers";
 
 test("plan a day trip for tomorrow", async ({ page, isMobile }, info) => {
   await page.addInitScript(() =>

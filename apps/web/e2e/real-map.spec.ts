@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { open, sampleTrip, screenshots } from "./helpers";
+import { expect, open, sampleTrip, screenshots, test } from "./helpers";
 
 test("the real map draws", async ({ page, isMobile }, info) => {
   test.skip(isMobile, "One check of the map service is enough.");

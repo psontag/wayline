@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { open, sampleTrip, screenshots } from "./helpers";
+import { expect, open, sampleTrip, screenshots, test } from "./helpers";
 
 test.skip(({ isMobile }) => isMobile, "The phone layout has its own editor.");
 

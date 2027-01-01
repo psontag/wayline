@@ -1,5 +1,42 @@
-import type { Page, TestInfo } from "@playwright/test";
+import {
+  expect,
+  type Page,
+  test as base,
+  type TestInfo,
+} from "@playwright/test";
 import { join } from "node:path";
+
+export { expect };
+
+/**
+ * Messages that are fine:
+ * - The tests cut off the elevation service.
+ * - A theme swap drops our map layers until the next style event. A layer that
+ *   renders in between has nothing to go below. layer-order.spec.ts checks that
+ *   they all come back.
+ */
+const expected =
+  /elevation-tiles-prod|Cannot add layer "[^"]+" before non-existing layer/;
+
+/** Fails a test when the app throws or logs an error, even if it goes on. */
+export const test = base.extend<{ noErrors: undefined }>({
+  noErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) =>
+        errors.push(error.stack ?? error.message),
+      );
+      page.on("console", (message) => {
+        const text = `${message.text()} ${message.location().url}`;
+        if (message.type() === "error" && !expected.test(text))
+          errors.push(text);
+      });
+      await use(undefined);
+      expect(errors, "Errors in the browser").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 // Default dates and the fake weather depend on today.
 const today = new Date("2026-11-08T10:00:00+01:00");
@@ -40,15 +77,29 @@ export async function open(page: Page, path: string, { realMap = false } = {}) {
   await page.goto(path);
 }
 
+/**
+ * Waits until the network is quiet for half a second. Not "networkidle": that
+ * never comes when a reload cuts off the start of a worker.
+ */
+async function quiet(page: Page) {
+  const events = ["request", "requestfinished", "requestfailed"] as const;
+  let last = Date.now();
+  const seen = () => {
+    last = Date.now();
+  };
+  for (const event of events) page.on(event as "request", seen);
+  const end = Date.now() + 10_000;
+  while (Date.now() - last < 500 && Date.now() < end)
+    await page.waitForTimeout(100);
+  for (const event of events) page.off(event as "request", seen);
+}
+
 /** Saves the page in light and dark to e2e/out/screenshots/<project>/. */
 export async function screenshots(page: Page, info: TestInfo, name: string) {
   const dir = join(import.meta.dirname, "out/screenshots", info.project.name);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    // The base map comes from the network. Give up waiting after a while.
-    await page
-      .waitForLoadState("networkidle", { timeout: 10_000 })
-      .catch(() => {});
+    await quiet(page);
     await page.waitForTimeout(300);
     await page.screenshot({ path: join(dir, `${name}-${colorScheme}.png`) });
   }

@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { sampleTrip } from "./helpers";
+import { expect, sampleTrip, test } from "./helpers";
 
 /** Base map shapes above our lines, and our lines above base map labels. */
 function misplaced(page: Page, background: string) {
