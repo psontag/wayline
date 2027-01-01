@@ -17,6 +17,7 @@ sys.path.insert(0, PIPELINE)
 import build  # noqa: E402
 import download  # noqa: E402
 import export as X  # noqa: E402
+import region  # noqa: E402
 
 # Packed by export.pack_tile from the mock tile. The app reads it in
 # packages/providers/src/networkTile.test.ts.
@@ -55,6 +56,13 @@ def test_urban_share_reads_back(tmp_path):
     path.write_bytes(gzip.compress(X.pack_tile(tile)))
     back = X.read_tile(str(path))
     assert next(e for e in back["edges"] if e["id"] == edge["id"])["scenery"]["urban"] == 0.25
+
+
+def test_extracts():
+    assert region.extracts(region.ID) == region.EXTRACTS
+    assert region.extracts("switzerland") == ["switzerland"]
+    assert region.extracts("hessen") == ["germany/hessen"]
+    assert download.osm_paths("c", "hessen") == [os.path.join("c", "osm", "hessen-latest.osm.pbf")]
 
 
 def test_sample_build(tmp_path, monkeypatch):

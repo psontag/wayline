@@ -23,7 +23,7 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
 }
 
 /**
- * Geodata built by pipeline/build.py, e.g. /data/de-2026-11-02-a8986415/.
+ * Geodata built by pipeline/build.py, e.g. /data/eu-2026-11-02-a8986415/.
  * Loads only the tiles a bbox needs. Each file loads once per source, and the
  * base URL holds the dataset version, so the cache is per version.
  */

@@ -28,33 +28,29 @@ jobs:
 
       # The route data the deploy job saves on main. Building it here would
       # mean an 8 GB download.
-      - id: data
-        uses: actions/cache/restore@v6.1.0
+      - uses: actions/cache/restore@v6.1.0
         with:
           path: |
             apps/web/public/data/latest.json
-            apps/web/public/data/de-*
+            apps/web/public/data/eu-*
           key: data-none
           restore-keys: data-
-      - if: steps.data.outputs.cache-matched-key == ''
-        run: echo "::notice::No route data in the cache yet. Skipped the benchmark."
+          fail-on-cache-miss: true
 
       # Without time limits, so the work counts are exact on any machine.
       - name: Benchmark the base
-        if: steps.data.outputs.cache-matched-key != ''
         env:
           BENCH_TIME_LIMITS: "0"
           BENCH_OUT: ${{ runner.temp }}/base.json
         run: |
           git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
           git worktree add -q "$RUNNER_TEMP/base" FETCH_HEAD
-          ln -s "$PWD"/apps/web/public/data/latest.json "$PWD"/apps/web/public/data/de-* "$RUNNER_TEMP/base/apps/web/public/data/"
+          ln -s "$PWD"/apps/web/public/data/latest.json "$PWD"/apps/web/public/data/eu-* "$RUNNER_TEMP/base/apps/web/public/data/"
           cd "$RUNNER_TEMP/base"
           pnpm install --frozen-lockfile
           pnpm bench
 
       - name: Benchmark the PR
-        if: steps.data.outputs.cache-matched-key != ''
         env:
           BENCH_TIME_LIMITS: "0"
           BENCH_BASE: ${{ runner.temp }}/base.json
