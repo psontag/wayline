@@ -4,11 +4,13 @@ import {
   type Proposal,
   ridingHours,
   type RouteTag,
+  type StageWeather,
   type WindDay,
   windDays as toWindDays,
 } from "@wayline/domain";
 import {
   Button,
+  DayWeather,
   InlineError,
   MessagePanel,
   PanelSection,
@@ -28,6 +30,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useTripsWeather } from "../../data/queries";
+import { stageWind } from "../tripEditor/stageWeather";
 import { useWindStart } from "../tripEditor/useWindStart";
 import { bedsNear, useTripPlaces } from "../tripEditor/stopChoices";
 import { proposalLetter, routeColorAt } from "./routeColor";
@@ -191,6 +194,9 @@ export function ProposalList({
             proposal={p}
             index={i}
             windDays={windDays[i]}
+            rideWeather={
+              p.trip.stages.length === 1 ? weather[i]?.[0] : undefined
+            }
             toEnd={opensEnd(requestOf(p, request, also))}
             town={towns.get(p.id)}
             route={titled.get(p.id)}
@@ -350,6 +356,7 @@ function ProposalItem({
   proposal,
   index,
   windDays,
+  rideWeather,
   toEnd,
   town,
   route,
@@ -374,6 +381,8 @@ function ProposalItem({
   way: CardTag | undefined;
   /** Undefined while loading or without a forecast. */
   windDays: WindDay[] | undefined;
+  /** Of a one-day trip with a forecast. */
+  rideWeather: StageWeather | undefined;
   /** The trip has no chosen end: named after where it goes. */
   toEnd: boolean;
   /** Town to name the proposal after. */
@@ -555,7 +564,8 @@ function ProposalItem({
         days: format.list(dayKm.map((d) => format.distance(d.km * 1000))),
         target: format.distance(trip.settings.kmPerDay * 1000),
       })}
-      days={trip.stages.map((stage, i) => {
+      // One day would only repeat the stats above.
+      days={(trip.stages.length > 1 ? trip.stages : []).map((stage, i) => {
         const share = trip.settings.dayShares?.[i] ?? 1;
         const count = beds[i];
         return {
@@ -579,6 +589,13 @@ function ProposalItem({
       onHover={onHover}
       onHoverDay={onHoverDay}
     >
+      {rideWeather && (
+        <DayWeather
+          temperature={rideWeather.temperature}
+          rain={rideWeather.maxPrecipitation}
+          wind={stageWind(rideWeather)}
+        />
+      )}
       {windStart && (
         <p className="text-sm text-text-muted">
           {t("card.windStart", {

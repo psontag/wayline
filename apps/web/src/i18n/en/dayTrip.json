@@ -1,7 +1,6 @@
 {
   "title": "Day trip",
   "ride": "Ride",
-  "summary": "{{date}} · {{distance}}",
   "loading": "Loading places",
   "loadFailed": "Could not load the places",
   "noHome": "Your home station is not on this map. Choose where to start.",
@@ -23,7 +22,12 @@
     "label": "Train",
     "any": "Any",
     "none": "No train",
-    "oneWay": "One way"
+    "oneWay": "One way",
+    "summary": {
+      "any": "train or not",
+      "none": "no train",
+      "oneWay": "train one way"
+    }
   },
   "leave": "Leave at",
   "more": "More",

@@ -2,7 +2,7 @@ import { GenerateRequest, type Place } from "@wayline/domain";
 import { times } from "../newTrip/choices";
 
 /** any: loops and rides with a train one way. */
-export const trainChoices = ["any", "none", "oneWay"] as const;
+export const trainChoices = ["none", "oneWay", "any"] as const;
 export type TrainChoice = (typeof trainChoices)[number];
 
 export const kmChoices = [40, 60, 80, 100, 120];
@@ -10,7 +10,7 @@ export const ascentChoices = [300, 600, 900, 1200, 1500, 2000];
 
 export const dayDefaults = {
   km: 60,
-  train: "any" as TrainChoice,
+  train: "none" as TrainChoice,
   ascent: 900,
   wind: true,
 };

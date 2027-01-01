@@ -58,13 +58,10 @@ const byDate = (a: TripSummary, b: TripSummary) =>
   (a.startDate ?? "").localeCompare(b.startDate ?? "");
 
 /** Trips by group. Planned: next first. Completed: latest first, per year. */
-export function tripSections(
-  trips: TripSummary[],
-  today: string,
-): TripSections {
+export function tripSections(trips: TripSummary[]): TripSections {
   const own = trips.filter((trip) => !trip.shared);
   const of = (group: TripGroup) =>
-    own.filter((trip) => tripGroup(trip, today) === group);
+    own.filter((trip) => tripGroup(trip) === group);
   const years = new Map<string | undefined, TripSummary[]>();
   for (const trip of of("completed").sort((a, b) => byDate(b, a))) {
     const year = trip.startDate?.slice(0, 4);

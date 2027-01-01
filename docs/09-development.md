@@ -120,12 +120,14 @@ Geodata:
 | Test | Checks |
 |---|---|
 | Plan a trip from A to B | Multi-day trip with start and end, Show trips, Open trip |
-| Plan a day trip | Start page, Tomorrow, proposals with and without train, Open trip. Also on phone. |
+| Plan a day trip | Start page, Tomorrow, proposals without and with train, Open trip, back to the proposals. Also on phone. |
 | Plan a multi-day trip | Home as the start, Show trips, loops and trips with a train home, At start, Open trip. Also on phone. |
 | Start at the home address | Pick an address in Settings, loops from "Home". Also on phone. |
 | Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |
 | Move a stop | Day 1 gets another stop, still there after a reload |
-| Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Also on phone. |
+| Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Opened proposals are drafts. Also on phone. |
+| Small phone | At 375 px no label on the trip forms is cut off, and the main button is in view. |
+| Next day | The app stays open overnight: Today and Tomorrow move on. Also on phone. |
 | Real map | The map service answers and the map draws. Desktop only. |
 
 - The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.

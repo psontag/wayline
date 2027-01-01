@@ -37,15 +37,15 @@ Trip
 
 | Group | When |
 |---|---|
-| Planned | A start date, and not completed. Also drafts that start by tomorrow or are over. |
+| Planned | A start date, and not completed |
 | Want to ride | No start date |
 | Completed | `status: completed` |
 | Drafts | `status: draft` |
 
 - Setting a date in the past completes a trip. Setting a later date or clearing the date removes the status.
-- After the last day, a trip that is not completed asks "Did you ride it?". Yes completes it. No clears the date.
+- After the last day, a planned trip asks "Did you ride it?". Drafts never ask. Yes completes it. No clears the date.
 - Every edit keeps a draft: it loses the status. So do Keep and sharing.
-- A draft is deleted 30 days after the last change or its last day, whichever is later. This happens when its owner loads the trip list.
+- A draft with a date is deleted 7 days after its last day or the last change, whichever is later. Without a date, 30 days after the last change. This happens when its owner loads the trip list.
 
 ### Settings
 

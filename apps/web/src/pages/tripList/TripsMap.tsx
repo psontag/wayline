@@ -24,6 +24,13 @@ const styled = (style: MapTrip["style"]): FilterSpecification => [
   ["==", ["get", "style"], style],
   ["==", ["get", "active"], false],
 ];
+// Neutral, because each trip has its own color.
+const legendLines = [
+  ["planned", "solid"],
+  ["wanted", "dashed"],
+  ["completed", "thin"],
+  ["draft", "dotted"],
+] as const;
 const active: FilterSpecification = ["==", ["get", "active"], true];
 
 /** All listed trips as lines. A click opens the trip in the list. */
@@ -33,7 +40,6 @@ export function TripsMap({
   marked,
   onOpen,
   onHover,
-  children,
 }: {
   trips: MapTrip[];
   /** The open trip. The map zooms to it. */
@@ -42,8 +48,6 @@ export function TripsMap({
   marked: string[];
   onOpen: (id: string) => void;
   onHover: (id: string | undefined) => void;
-  /** Overlays, e.g. a toast. */
-  children?: React.ReactNode;
 }) {
   const { t } = useTranslation("tripList");
   const format = useFormat();
@@ -115,15 +119,13 @@ export function TripsMap({
       fitKey={fitKey}
       padding={padding}
       network="off"
-      legend={[
-        { label: t("group.planned"), line: "route" },
-        { label: t("group.wanted"), line: "dashed" },
-      ]}
+      legend={legendLines
+        .filter(([style]) => trips.some((trip) => trip.style === style))
+        .map(([style, line]) => ({ label: t(`group.${style}`), line }))}
       interactiveLayerIds={["trip-hit", "trip-start-hit"]}
       onClick={onClick}
       onMouseMove={(event) => onHover(idsAt(event)[0])}
       onMouseLeave={() => onHover(undefined)}
-      overlay={children}
     >
       <Source id="trips" type="geojson" data={data}>
         <MapLayer

@@ -16,6 +16,7 @@ import {
 } from "@wayline/ui";
 import { Plus, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { TripActionsProvider } from "../pages/tripList/TripActionsProvider";
 import { TopBarSlotProvider, TopBarSlotTarget } from "./TopBarSlot";
 import { useIsPhone } from "./useIsPhone";
 
@@ -75,9 +76,11 @@ export function AppShell() {
             </div>
           </TopBar>
         )}
-        <main className="flex min-h-0 flex-1 flex-col overflow-auto">
-          <Outlet />
-        </main>
+        <TripActionsProvider>
+          <main className="flex min-h-0 flex-1 flex-col overflow-auto">
+            <Outlet />
+          </main>
+        </TripActionsProvider>
       </div>
     </TopBarSlotProvider>
   );

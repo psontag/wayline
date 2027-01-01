@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type Trip, type TripSummary, withStartDate } from "@wayline/domain";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { queryKeys, useDeleteTrip, useSaveTrip } from "../../data/queries";
 import { useServices } from "../../data/ServicesProvider";
@@ -15,7 +15,7 @@ type Note = { id: number; message: string; onUndo?: () => void };
  * once. The real delete runs when the note closes, because a deleted trip
  * loses who it is shared with.
  */
-export function useTripActions() {
+export function useTripActionsState() {
   const { t } = useTranslation("tripList");
   const { trips } = useServices();
   const client = useQueryClient();
@@ -45,12 +45,6 @@ export function useTripActions() {
     unhide(failed);
     show(failedText(t("note.deleteFailed", { count: failed.length }), reason));
   };
-
-  const latestFlush = useRef(flush);
-  useEffect(() => {
-    latestFlush.current = flush;
-  });
-  useEffect(() => () => void latestFlush.current(), []);
 
   /** Loads, changes and saves trips one by one. */
   const run = async (jobs: (() => Promise<unknown>)[]) => {
@@ -153,4 +147,4 @@ export function useTripActions() {
   };
 }
 
-export type TripActionsState = ReturnType<typeof useTripActions>;
+export type TripActionsState = ReturnType<typeof useTripActionsState>;

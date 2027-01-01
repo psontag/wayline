@@ -4,6 +4,7 @@ import { useTheme } from "./ThemeProvider";
 const colorTokens = {
   bg: "bg",
   surface: "surface",
+  surfaceRaised: "surface-raised",
   text: "text",
   textMuted: "text-muted",
   border: "border",

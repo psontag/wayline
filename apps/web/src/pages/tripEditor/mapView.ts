@@ -44,10 +44,12 @@ function useStored<T>(key: string, fallback: T): [T, (next: T) => void] {
   ];
 }
 
-export function usePanelView() {
-  const [stored, set] = useStored("wayline.panelView", {
-    view: "elevation" as PanelView,
-  });
+/** Kept apart for day trips ahead, which open on the weather. */
+export function usePanelView(ridesSoon: boolean) {
+  const [stored, set] = useStored(
+    ridesSoon ? "wayline.dayPanelView" : "wayline.panelView",
+    { view: (ridesSoon ? "weather" : "elevation") as PanelView },
+  );
   return [stored.view, (view: PanelView) => set({ view })] as const;
 }
 
