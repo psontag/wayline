@@ -120,6 +120,7 @@ Geodata:
 - One file per flow in `apps/web/e2e/`, named after it. Put a new test in its own file, so parallel work doesn't conflict. `pnpm e2e --list` lists them all.
 - `real-map.spec.ts` checks that the map service answers and the map draws. The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
 - Projects: `desktop` (1280×800) and `phone` (Pixel 7). A test that fits only one of them skips the other.
+- Import `test` and `expect` from `./helpers`. That `test` fails when the app throws or logs an error, even if the flow goes on. Messages that are fine are in `helpers.ts`.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
 - `pnpm e2e` downloads the browser that fits the Playwright version when it is missing. `E2E_CHROMIUM` sets the path of another one. Claude's cloud container uses its own.

@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { open, sampleTrip, screenshots } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, open, sampleTrip, screenshots, test } from "./helpers";
 
 test.skip(({ isMobile }) => !isMobile, "Desktop saves the file.");
 

@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { open, screenshots } from "./helpers";
+import { expect, open, screenshots, test } from "./helpers";
 
 test("start a day trip at the home address", async ({ page }, info) => {
   await open(page, "/settings");

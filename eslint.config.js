@@ -133,6 +133,23 @@ export default defineConfig(
     },
   },
   {
+    files: ["apps/web/e2e/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@playwright/test",
+              importNames: ["test", "expect"],
+              message: 'Use "./helpers". Its test fails on browser errors.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Tests know their data. A wrong assumption fails the test anyway.
     files: ["**/*.test.{ts,tsx}"],
     rules: {

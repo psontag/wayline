@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { open, screenshots } from "./helpers";
+import { expect, open, screenshots, test } from "./helpers";
 
 test("discard a proposal and bring it back", async ({ page }, info) => {
   await page.addInitScript(() =>
