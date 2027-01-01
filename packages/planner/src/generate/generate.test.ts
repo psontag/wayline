@@ -140,6 +140,27 @@ describe("Planner on the Oberfranken network", () => {
     }
   });
 
+  it("starts and ends at the door with an address", async () => {
+    const home = {
+      name: "Home",
+      kind: "custom" as const,
+      coord: [10.8916, 49.8925] as [number, number],
+    };
+    const day = { ...oneWay, startStation: home, days: 1, kmPerDay: 60 };
+    const ride = await planner.generate(day);
+    const round = await planner.generate({ ...day, kind: "day-loop" });
+    if (!ride.ok || !round.ok) throw new Error("no proposals");
+    for (const p of ride.proposals) {
+      const stage = p.trip.stages[0];
+      expect(p.homeward ? stage?.end : stage?.start).toMatchObject(home);
+      expect((p.homeward ? stage?.start : stage?.end)?.kind).toBe("station");
+    }
+    for (const p of round.proposals) {
+      expect(p.trip.stages[0]?.start).toMatchObject(home);
+      expect(p.trip.stages[0]?.end).toMatchObject(home);
+    }
+  });
+
   it("plans one day to towns with the next stop in reach", async () => {
     const start = {
       name: "Bamberg Hain",

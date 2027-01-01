@@ -718,8 +718,13 @@ export class Planner {
    */
   private startNode(request: GenerateRequest): number | undefined {
     const isStation = (n: { kind: string }) => n.kind === "station";
-    if (request.startStation) {
-      return this.nodeAt(request.startStation.coord, request.exactEnds);
+    const start = request.startStation;
+    if (start) {
+      // A ride from an address starts at the door.
+      return this.nodeAt(
+        start.coord,
+        request.exactEnds || start.kind === "custom",
+      );
     }
     const r = request.region;
     if (!r) return undefined;
@@ -757,12 +762,13 @@ export class Planner {
     return station ?? this.graph.nearestNode(coord, { maxKm: START_KM });
   }
 
-  /** The station at a node, else the requested place. */
   /**
    * The place the user picked. The ride starts at the station it snapped
-   * to, for the train links, but keeps the picked name.
+   * to, for the train links, but keeps the picked name. An address or a
+   * point on the map stays where it is.
    */
   private endpoint(node: number, requested?: Place): Place {
+    if (requested?.kind === "custom") return requested;
     if (this.graph.node(node).kind !== "station") {
       return requested ?? this.stops.station(node);
     }

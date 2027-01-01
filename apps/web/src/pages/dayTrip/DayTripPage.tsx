@@ -92,8 +92,11 @@ export function DayTripPage() {
       <PlaceField
         id={`${id}-start`}
         places={places}
+        home={home}
         value={start ?? null}
-        onChange={(place) => place && change({ start: place })}
+        onChange={(place) =>
+          place && change({ start: place === home ? undefined : place })
+        }
       />
     </FormField>
   );

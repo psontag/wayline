@@ -125,6 +125,7 @@
     "unavailable": "Weather not available right now.",
     "past": "No forecast yet for your days. Pick a day above to move the trip."
   },
+  "home": "Home",
   "placePlaceholder": "Choose a place",
   "anyStation": "Any station",
   "anyStationHint": "Wayline picks where the trip ends",
@@ -133,6 +134,7 @@
     "station": "Train station",
     "town": "Town",
     "townWithStation": "Town · station {{distance}}",
+    "home": "Your address",
     "custom": "Point on the map"
   },
   "when": {

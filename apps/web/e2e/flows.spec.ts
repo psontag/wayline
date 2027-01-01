@@ -52,9 +52,8 @@ test("plan a day trip for tomorrow", async ({ page }, info) => {
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
   await open(page, "/");
-  await page.getByRole("link", { name: "New trip" }).first().click();
   await expect(
-    page.getByRole("dialog", { name: "What do you want to ride?" }),
+    page.getByRole("heading", { name: "What do you want to ride?" }),
   ).toBeVisible();
   const tomorrow = page.getByRole("button", { name: /^Tomorrow.*km\/h/ });
   await expect(tomorrow).toBeVisible();
@@ -80,6 +79,27 @@ test("plan a day trip for tomorrow", async ({ page }, info) => {
     timeout: 45_000,
   });
   await expect(page).toHaveURL(/\/trips\//);
+});
+
+test("start a day trip at the home address", async ({ page }, info) => {
+  await open(page, "/settings");
+  await page.getByRole("button", { name: /^Home address/ }).click();
+  await page.getByPlaceholder("Street, number, town").fill("Lange Straße 12");
+  await page.getByRole("option", { name: /^Lange Straße 12/ }).click();
+  await expect(
+    page.getByRole("button", { name: /^Home address/ }),
+  ).toContainText("Lange Straße 12, 96047 Bamberg");
+  await screenshots(page, info, "settings");
+
+  await page.goto("/day?train=none");
+  await page.getByRole("button", { name: "Open trip" }).click({
+    timeout: 45_000,
+  });
+  await expect(page).toHaveURL(/\/trips\//);
+  await expect(
+    page.getByRole("heading", { name: /^Loop from Home/ }),
+  ).toBeVisible();
+  await screenshots(page, info, "home-loop");
 });
 
 test("plan a multi-day trip from home", async ({ page }, info) => {
@@ -119,7 +139,7 @@ test("explore the areas and the signed routes", async ({ page }, info) => {
   await page.addInitScript(() =>
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
-  await open(page, "/new");
+  await open(page, "/");
   await page.getByRole("link", { name: "Explore" }).click();
   await expect(
     page.getByRole("heading", { name: "Explore", exact: true }),
@@ -218,7 +238,7 @@ test("an upcoming trip shows its trains", async ({ page, isMobile }, info) => {
 });
 
 test("trip list opens a trip", async ({ page }, info) => {
-  await open(page, "/");
+  await open(page, "/trips");
   await screenshots(page, info, "trips");
   await page
     .getByRole("button", { name: /^Bamberg – Bad Rodach \(b Coburg\)/ })
