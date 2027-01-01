@@ -62,6 +62,27 @@ jobs:
           path: apps/web/e2e/out/
           retention-days: 14
 
+  # The same tests on a phone in WebKit, the engine of Safari.
+  safari:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The runner lacks libraries that WebKit needs.
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: pnpm e2e:safari
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-safari
+          path: apps/web/e2e/out/
+          retention-days: 14
+
   # Lint and a sample-area build of the route data pipeline. The build test
   # only runs when the pipeline or the tile reader changed.
   pipeline:
@@ -110,7 +131,7 @@ jobs:
 
   # Sets up Cloudflare and deploys with the route data. See docs/12-deploy.md.
   deploy:
-    needs: [check, e2e, data]
+    needs: [check, e2e, safari, data]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.data.outputs.found == 'true'
     runs-on: ubuntu-latest
     environment: production

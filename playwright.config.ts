@@ -18,6 +18,9 @@ const container = "/opt/pw-browsers/chromium";
 const executablePath =
   process.env.E2E_CHROMIUM || (existsSync(container) ? container : undefined);
 
+// `pnpm e2e:safari` runs the phone layout in WebKit, the engine of Safari.
+const safari = !!process.env.E2E_SAFARI;
+
 // Browser tests on the mock data with fake providers and trips in browser
 // storage, so they need no Worker and no network except the map style.
 export default defineConfig({
@@ -34,18 +37,20 @@ export default defineConfig({
     locale: "en-GB",
     timezoneId: "Europe/Berlin",
     trace: "retain-on-failure",
-    launchOptions: { executablePath },
+    launchOptions: safari ? {} : { executablePath },
   },
-  projects: [
-    {
-      name: "desktop",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1280, height: 800 },
-      },
-    },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-  ],
+  projects: safari
+    ? [{ name: "safari", use: { ...devices["iPhone 15"] } }]
+    : [
+        {
+          name: "desktop",
+          use: {
+            ...devices["Desktop Chrome"],
+            viewport: { width: 1280, height: 800 },
+          },
+        },
+        { name: "phone", use: { ...devices["Pixel 7"] } },
+      ],
   webServer: {
     command: `pnpm --filter @wayline/web exec vite --port ${port} --strictPort`,
     url: `http://localhost:${port}`,
