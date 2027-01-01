@@ -60,6 +60,7 @@
     "range": "{{first}} – {{last}}",
     "forecast": "Forecast for the next 16 days",
     "dayRain": "{{date}}: {{dry}} dry, {{showers}} showers, {{wet}} wet",
+    "dayAtStart": "{{date}}: {{rain}}",
     "length": "Trip length",
     "otherDates": "Other dates",
     "hint": "Pick an area on the map or in the list.",

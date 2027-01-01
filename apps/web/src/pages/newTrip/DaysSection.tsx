@@ -19,9 +19,11 @@ import { FORECAST_DAYS, type Rain, ROUGH_AFTER_DAYS } from "./whereWeather";
 /** Trip lengths as chips next to the forecast. Others are in "Other dates". */
 const lengthChips = [2, 3, 4, 5];
 
+const noCounts: Record<Rain, number> = { dry: 0, showers: 0, wet: 0 };
+
 /**
- * Where step: the 16 forecast days, how many areas are dry on each, and the
- * trip days on them. A click on a day moves the trip there.
+ * The 16 forecast days, how many areas are dry on each or the rain at one
+ * place, and the trip days on them. A click on a day moves the trip there.
  */
 export function DaysSection({
   now,
@@ -29,23 +31,34 @@ export function DaysSection({
   days,
   onStartDate,
   onDays,
-  counts,
+  minDays = 1,
+  counts: areaCounts,
+  rain,
   best,
   loading,
   failed,
+  collapsible = false,
 }: {
   now: string;
   startDate: string;
   days: number;
   onStartDate: (date: string) => void;
   onDays: (days: number) => void;
+  /** The shortest trip to pick. */
+  minDays?: number;
   /** Areas dry, with showers and wet on each forecast day. */
-  counts: Record<Rain, number>[] | undefined;
+  counts?: Record<Rain, number>[] | undefined;
+  /** Instead of counts: the forecast days at the start. */
+  rain?: (Rain | undefined)[] | undefined;
   /** The best window of the trip length. Null: no area is dry long enough. */
-  best: TripWindow | null | undefined;
+  best?: TripWindow | null | undefined;
   loading: boolean;
   failed: boolean;
+  /** Folds, and starts folded. */
+  collapsible?: boolean;
 }) {
+  const counts =
+    areaCounts ?? rain?.map((r) => (r ? { ...noCounts, [r]: 1 } : noCounts));
   const { t } = useTranslation("newTrip");
   const format = useFormat();
   const id = useId();
@@ -70,7 +83,7 @@ export function DaysSection({
           id={`${id}-days`}
           value={String(days)}
           onValueChange={(v) => onDays(Number(v))}
-          options={dayOptions.map((n) => ({
+          options={dayOptions.slice(minDays - 1).map((n) => ({
             value: String(n),
             label: t("where.dayCount", { count: n }),
           }))}
@@ -83,6 +96,8 @@ export function DaysSection({
     <PanelSection
       icon="dates"
       title={t("where.days")}
+      collapsible={collapsible}
+      defaultOpen={!collapsible}
       summary={days === 1 ? first : t("where.range", { first, last })}
     >
       {counts ? (
@@ -96,7 +111,12 @@ export function DaysSection({
             return {
               weekday: format.weekday(d).slice(0, 1),
               day: String(d.getDate()),
-              label: t("where.dayRain", { date: format.date(d), ...c }),
+              label: areaCounts
+                ? t("where.dayRain", { date: format.date(d), ...c })
+                : t("where.dayAtStart", {
+                    date: format.date(d),
+                    rain: t(`rain.${rain?.[i] ?? "unknown"}`),
+                  }),
               counts: c,
               rough: i > ROUGH_AFTER_DAYS,
               weekend: weekday === 0 || weekday === 6,
