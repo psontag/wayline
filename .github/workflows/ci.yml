@@ -38,9 +38,8 @@ jobs:
         run: pnpm build
 
   # Browser tests on the mock data, split over two machines. Screenshots are
-  # workflow artifacts.
+  # workflow artifacts. They run on main too: two green PRs can break each other.
   e2e:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -113,7 +112,7 @@ jobs:
 
   # Sets up Cloudflare and deploys with the route data. See docs/12-deploy.md.
   deploy:
-    needs: [check, data]
+    needs: [check, e2e, data]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.data.outputs.found == 'true'
     runs-on: ubuntu-latest
     environment: production

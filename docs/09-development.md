@@ -195,5 +195,5 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 | Trigger | Steps |
 |---|---|
 | Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
-| Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
+| Push to `main` | Lint, typecheck, test, format check. In parallel: the browser tests. Then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |
