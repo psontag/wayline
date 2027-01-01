@@ -9,8 +9,6 @@ export type PlaceBarProps = {
   doneLabel: string;
   onCancel: () => void;
   onDone: () => void;
-  /** Done waits, e.g. while an edit saves. */
-  busy?: boolean;
 };
 
 /** Floating bar on the map while a point is placed: what changes, Cancel, Done. */
@@ -21,7 +19,6 @@ export function PlaceBar({
   doneLabel,
   onCancel,
   onDone,
-  busy,
 }: PlaceBarProps) {
   return (
     <div
@@ -41,7 +38,7 @@ export function PlaceBar({
       <Button size="sm" variant="ghost" onClick={onCancel}>
         {cancelLabel}
       </Button>
-      <Button size="sm" variant="primary" disabled={busy} onClick={onDone}>
+      <Button size="sm" variant="primary" onClick={onDone}>
         {doneLabel}
       </Button>
     </div>

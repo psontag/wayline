@@ -14,12 +14,15 @@ import { moveStop } from "./edits";
 import {
   insertVia,
   isChanged,
+  legNow,
   moveVia,
   nearestLeg,
   previewVia,
   removeVia,
   revertStage,
   spurStart,
+  viaDistances,
+  viaNow,
 } from "./routeEdits";
 
 const meta = { provider: "test", profileHash: "touring" };
@@ -218,7 +221,7 @@ describe("previewVia", () => {
     const tools = recorder();
     const preview = await previewVia(
       stages[0]!,
-      { leg: 1 },
+      { leg: 1, from: at(10.3) },
       at(10.3, 49.05),
       tools,
     );
@@ -267,5 +270,41 @@ describe("nearestLeg", () => {
 
   it("gives nothing without lines", () => {
     expect(nearestLeg([], at(10))).toBeUndefined();
+  });
+});
+
+describe("viaDistances", () => {
+  it("counts all legs up to a via point, not one per via point", async () => {
+    const added = await insertVia(trip, 0, 2, at(10.5, 49.05), recorder());
+    const s = added.stages[0]!;
+    expect(s.via).toHaveLength(1);
+    const [first, second, third] = s.legs;
+    expect(viaDistances(s)).toEqual([
+      first!.distance + second!.distance + third!.distance,
+    ]);
+  });
+});
+
+describe("edits behind another edit", () => {
+  const tools = recorder();
+
+  it("find the leg that was dragged", async () => {
+    const before = trip.stages[0]!;
+    const now = (await insertVia(trip, 0, 0, at(10.1, 49.05), tools))
+      .stages[0]!;
+    // Leg 0 became two, so leg 2 is leg 3 now.
+    expect(now.legs).toHaveLength(4);
+    expect(legNow(before, now, { leg: 2, from: at(10.5) })).toBe(3);
+    expect(legNow(before, now, { leg: 0, from: at(10.01) })).toBe(0);
+    expect(legNow(before, now, { leg: 0, from: at(10.19) })).toBe(1);
+    expect(legNow(before, before, { leg: 1, from: at(10.3) })).toBe(1);
+  });
+
+  it("find a via point that moved", async () => {
+    const one = await insertVia(trip, 0, 1, at(10.3, 49.05), tools);
+    const two = await moveVia(one, 0, at(10.3, 49.05), at(10.3, 48.95), tools);
+    const [a, b] = [one.stages[0]!, two.stages[0]!];
+    expect(viaNow(a, b, at(10.3, 49.05))).toEqual(at(10.3, 48.95));
+    expect(viaNow(a, a, at(10.3, 49.05))).toEqual(at(10.3, 49.05));
   });
 });

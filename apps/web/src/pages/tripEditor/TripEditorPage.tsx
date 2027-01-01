@@ -21,6 +21,7 @@ import {
   type Trip,
 } from "@wayline/domain";
 import {
+  cn,
   type MapLayerGroup,
   type MapLayerKind,
   PreviewLabel,
@@ -158,6 +159,8 @@ function TripEditor({
   const [hoveredClimb, setHoveredClimb] = useState<number>();
   const [proposedHighlighted, setProposedHighlighted] = useState(false);
   const [previewLegs, setPreviewLegs] = useState<Leg[]>();
+  // The note shows in the other half of the map, so the edit stays visible.
+  const [droppedIn, setDroppedIn] = useState<"top" | "bottom">("top");
   const [sharing, setSharing] = useState(false);
   const router = useRouter();
   // Opening a day replaces the state of the history entry.
@@ -494,7 +497,7 @@ function TripEditor({
     : undefined;
   const pickTown = (id: string) => {
     const town = hotelTowns.find((x) => x.id === id);
-    if (!town || !editor.canEdit) return;
+    if (!town || readOnly) return;
     // Phones have no hover: the first tap previews, the second picks.
     if (isPhone && hoveredTown?.id !== id) {
       setTownHover({ day: selected, id });
@@ -578,10 +581,10 @@ function TripEditor({
   const routeEditing: RouteEditing | undefined = readOnly
     ? undefined
     : {
-        enabled: editor.canEdit,
         preview: (target, at) => editor.preview(selected, target, at),
-        onAddVia: (leg, at) => void editor.insertVia(selected, leg, at),
-        onMoveVia: (coord, at) => void editor.moveVia(selected, coord, at),
+        onAddVia: (target, at) => editor.insertVia(selected, target, at),
+        onMoveVia: (coord, at) => editor.moveVia(selected, coord, at),
+        onDropped: setDroppedIn,
         onRemoveVia: (coord) => void editor.removeVia(selected, coord),
         onPreviewChange: setPreviewLegs,
         onEndDayAt:
@@ -726,6 +729,7 @@ function TripEditor({
     />
   );
   const mapLayers = {
+    findingStops: findingDestination,
     choices: !dayOpen
       ? NO_CHOICES
       : townChoice
@@ -849,7 +853,12 @@ function TripEditor({
             >
               <ToastProvider>
                 {toast}
-                <div className="absolute inset-x-4 bottom-8 z-toast flex justify-center">
+                <div
+                  className={cn(
+                    "pointer-events-none absolute inset-x-16 z-toast flex justify-center *:pointer-events-auto",
+                    droppedIn === "bottom" ? "top-4" : "bottom-8",
+                  )}
+                >
                   <ToastViewport placement="inline" />
                 </div>
               </ToastProvider>

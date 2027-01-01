@@ -45,7 +45,12 @@ import { nearestOnLine, useRouteDrag } from "../../components/useRouteDrag";
 import type { MapHotel } from "./mapTypes";
 import { useDragHintSeen, useTapHintSeen } from "./mapView";
 import { bedsNear, nearestTown, useTripPlaces } from "./stopChoices";
-import { nearestLeg, type ViaPreview, type ViaTarget } from "./routeEdits";
+import {
+  nearestLeg,
+  type NewVia,
+  type ViaPreview,
+  type ViaTarget,
+} from "./routeEdits";
 import type { SpotAnchor } from "../../components/map/spot";
 import { usePointMenu } from "./usePointMenu";
 import type { MapStation } from "./stations";
@@ -118,6 +123,8 @@ export type TripMapProps = {
   selected: number;
   /** Whole trip: every day at full strength, the hovered one stands out. */
   overview?: boolean;
+  /** Looks for stops for the last day. The map zooms to them. */
+  findingStops?: boolean;
   onSelect: (index: number) => void;
   /** Day under the pointer in the day list. */
   hovered?: number;
@@ -161,12 +168,13 @@ export type TripMapProps = {
 };
 
 export type RouteEditing = {
-  /** False while an edit is saved. */
-  enabled: boolean;
   /** Route through a point while it is placed or dragged. Not saved. */
   preview: (target: ViaTarget, at: LonLat) => Promise<ViaPreview | undefined>;
-  onAddVia: (leg: number, at: LonLat) => void;
-  onMoveVia: (coord: LonLat, at: LonLat) => void;
+  /** Resolves when the edit is saved. */
+  onAddVia: (target: NewVia, at: LonLat) => Promise<void>;
+  onMoveVia: (coord: LonLat, at: LonLat) => Promise<void>;
+  /** The half of the map where a point was dropped, e.g. to keep it clear. */
+  onDropped?: (half: "top" | "bottom") => void;
   /** Called with true while a point is placed with the pin, e.g. to lower a sheet. */
   onPlacingChange?: (placing: boolean) => void;
   onRemoveVia: (coord: LonLat) => void;
@@ -190,6 +198,7 @@ export function TripMap({
   trip,
   selected,
   overview = false,
+  findingStops = false,
   onSelect,
   hovered,
   alternatives = [],
@@ -325,15 +334,32 @@ export function TripMap({
     }),
     [legLines],
   );
+  // A dropped point keeps its preview until the edit is saved. Else the old
+  // route would show for a moment.
+  const [dropped, setDropped] = useState<LiveVia>();
+  const drop = (live: LiveVia, saved: Promise<void>) => {
+    const map = mapRef.current;
+    if (map) {
+      const { clientHeight } = map.getContainer();
+      route?.onDropped?.(
+        map.project(live.at).y > clientHeight / 2 ? "bottom" : "top",
+      );
+    }
+    setDropped(live);
+    void saved.then(() => setDropped((d) => (d === live ? undefined : d)));
+  };
   // A mouse drags the line to add a via point. A finger taps it, because
   // a drag pans the map.
   const [pointer, pointerKind] = useLastPointer();
   const routeDrag = useRouteDrag({
     mapRef,
     lines: legLines,
-    enabled: !!route?.enabled,
+    enabled: !!route,
     pointer,
-    onDrop: (leg, at) => route?.onAddVia(leg, at),
+    onDrop: ({ leg, from, at }) => {
+      const target = { leg, from };
+      if (route) drop({ target, at }, route.onAddVia(target, at));
+    },
   });
   const { drag, ghost } = routeDrag;
   const ghostAt = drag?.at ?? ghost;
@@ -349,27 +375,38 @@ export function TripMap({
   const placer = useViaPlacing(mapRef);
   const { placing } = placer;
   // "Route via here" for a spot off the route.
-  const spotMenu = usePointMenu(!!route?.enabled && !placing);
+  const spotMenu = usePointMenu(!!route && !placing);
   const spot = spotMenu.spot;
   const spotLeg = spot && nearestLeg(legLines, spot.at);
   const lineDrag = useMemo<LiveVia | undefined>(
-    () => drag && { target: { leg: drag.leg }, at: drag.at },
+    () => drag && { target: { leg: drag.leg, from: drag.from }, at: drag.at },
     [drag],
   );
   const mouseDrag = lineDrag ?? viaDrag;
-  const live = mouseDrag ?? placing;
+  const live = mouseDrag ?? placing ?? dropped;
   const preview = useViaPreview(live, route?.preview);
   const previewLegs = preview?.legs;
+  const moving = viaDrag ?? dropped;
+  /** Where a via point shows: under the pointer, or where it was dropped. */
+  const viaAt = (coord: LonLat) =>
+    moving && "via" in moving.target && moving.target.via === coord
+      ? moving.at
+      : coord;
   useEffect(() => {
     routeRef.current?.onPreviewChange?.(previewLegs);
   }, [previewLegs]);
   const places = useTripPlaces(trip);
   const town = spot && places && nearestTown(places.towns, spot.at, TOWN_KM);
   const previewData = useMemo<FeatureCollection<LineString>>(() => {
-    const leg = drag && trip.stages[selected]?.legs[drag.leg];
+    const newVia = drag
+      ? { leg: drag.leg, at: drag.at }
+      : dropped && "leg" in dropped.target
+        ? { leg: dropped.target.leg, at: dropped.at }
+        : undefined;
+    const leg = newVia && trip.stages[selected]?.legs[newVia.leg];
     // Until the first route comes back, a line drag shows a straight line.
     const coordinates =
-      preview?.line ?? (leg && drag ? [leg.from, drag.at, leg.to] : []);
+      preview?.line ?? (leg ? [leg.from, newVia.at, leg.to] : []);
     return {
       type: "FeatureCollection",
       features: coordinates.length
@@ -382,7 +419,7 @@ export function TripMap({
           ]
         : [],
     };
-  }, [preview, drag, trip.stages, selected]);
+  }, [preview, drag, dropped, trip.stages, selected]);
   const format = useFormat();
   const delta = preview && formatDelta(t, format, preview);
   const proposedData = useMemo<FeatureCollection<LineString>>(
@@ -432,8 +469,12 @@ export function TripMap({
   const finishPlacing = () => {
     if (!placing || !route) return;
     const { target, at } = placing;
-    if ("leg" in target) route.onAddVia(target.leg, at);
-    else route.onMoveVia(target.via, at);
+    drop(
+      placing,
+      "leg" in target
+        ? route.onAddVia(target, at)
+        : route.onMoveVia(target.via, at),
+    );
     placer.stop();
   };
   useEffect(() => {
@@ -442,10 +483,7 @@ export function TripMap({
       const edits = routeRef.current;
       if (!edits || isTyping(event.target)) return;
       if (event.key === "Escape") edits.onSelectVia(undefined);
-      if (
-        (event.key === "Delete" || event.key === "Backspace") &&
-        edits.enabled
-      ) {
+      if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         edits.onSelectVia(undefined);
         edits.onRemoveVia(selectedCoord);
@@ -458,9 +496,21 @@ export function TripMap({
   // Zoom to the stage when the selection changes, keeping its stop choices
   // and hotels in view. Not while the route is edited.
   const dragging = !!live;
-  const fitTarget = overview ? -1 : selected;
-  const [fitDay, setFitDay] = useState(fitTarget);
-  if (!dragging && fitDay !== fitTarget) setFitDay(fitTarget);
+  const fitView = overview ? "trip" : `${selected} ${findingStops}`;
+  // Also when options show up, e.g. other ways or train stops once found.
+  const fitOptions = `${alternatives.length} ${choices.length > 0}`;
+  const [fitted, setFitted] = useState({
+    view: fitView,
+    options: fitOptions,
+    stages: trip.stages,
+  });
+  // Every edit searches the options again. The map keeps its view then.
+  if (
+    !dragging &&
+    (fitted.view !== fitView ||
+      (fitted.options !== fitOptions && fitted.stages === trip.stages))
+  )
+    setFitted({ view: fitView, options: fitOptions, stages: trip.stages });
   const fit = [
     ...(overview ? lines.flat() : (lines[selected] ?? [])),
     ...alternatives.map(({ place }) => place.coord),
@@ -496,11 +546,12 @@ export function TripMap({
     if (
       typeof props?.leg === "number" &&
       pointer.current === "touch" &&
-      route?.enabled
+      route
     ) {
       const line = legLines[props.leg];
       if (map && line) {
-        placer.start({ leg: props.leg }, nearestOnLine(map, line, event.point));
+        const from = nearestOnLine(map, line, event.point);
+        placer.start({ leg: props.leg, from }, from);
       }
       return;
     }
@@ -518,9 +569,7 @@ export function TripMap({
         day: selected + 1,
       })}
       fit={fit}
-      // Also when options show up or go, e.g. train stops for the last day
-      // or other ways once found.
-      fitKey={[fitDay, alternatives.length > 0, choices.length]}
+      fitKey={[fitted.view, fitted.options]}
       // A link with ?stage=n opens on that day, not on the whole trip.
       initialFit={overview ? lines.flat() : (lines[selected] ?? [])}
       padding={padding}
@@ -560,7 +609,6 @@ export function TripMap({
                 detail={delta}
                 cancelLabel={t("place.cancel")}
                 doneLabel={t("place.done")}
-                busy={!route?.enabled}
                 onCancel={placer.stop}
                 onDone={finishPlacing}
               />
@@ -746,10 +794,11 @@ export function TripMap({
           <Marker
             // Index keys keep the marker while its point moves.
             key={index}
-            longitude={via.coord[0]}
-            latitude={via.coord[1]}
+            // While it moves too: each render puts the marker where this says.
+            longitude={viaAt(via.coord)[0]}
+            latitude={viaAt(via.coord)[1]}
             // On touch, Move places it with the pin instead.
-            draggable={route.enabled && pointerKind === "mouse" && !placing}
+            draggable={pointerKind === "mouse" && !placing}
             onDragStart={() => (draggedVia.current = true)}
             onDrag={(e) =>
               setViaDrag({
@@ -759,7 +808,11 @@ export function TripMap({
             }
             onDragEnd={(e) => {
               setViaDrag(undefined);
-              route.onMoveVia(via.coord, [e.lngLat.lng, e.lngLat.lat]);
+              const at: LonLat = [e.lngLat.lng, e.lngLat.lat];
+              drop(
+                { target: { via: via.coord }, at },
+                route.onMoveVia(via.coord, at),
+              );
               // The click, if any, comes right after the drag ends.
               setTimeout(() => (draggedVia.current = false));
             }}
@@ -768,7 +821,6 @@ export function TripMap({
             <ViaMarker
               aria-label={t("map.via", { n: index + 1 })}
               selected={index === selectedVia}
-              disabled={!route.enabled}
               onClick={() =>
                 !draggedVia.current &&
                 route.onSelectVia(index === selectedVia ? undefined : index)
@@ -826,7 +878,10 @@ export function TripMap({
                       onSelect: () => {
                         spotMenu.close();
                         route.onSelectVia(undefined);
-                        placer.start({ leg: spotLeg.leg }, spot.at);
+                        placer.start(
+                          { leg: spotLeg.leg, from: spot.at },
+                          spot.at,
+                        );
                       },
                     },
                   ]
