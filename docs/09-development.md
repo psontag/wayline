@@ -120,6 +120,7 @@ Geodata:
 - One file per flow in `apps/web/e2e/`, named after it. Put a new test in its own file, so parallel work doesn't conflict. `pnpm e2e --list` lists them all.
 - `real-map.spec.ts` checks that the map service answers and the map draws. The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
 - Projects: `desktop` (1280×800) and `phone` (Pixel 7). A test that fits only one of them skips the other.
+- `pnpm e2e:safari` runs the tests on a phone (iPhone 15) in WebKit, the engine of Safari. Claude's cloud container can't download it.
 - Import `test` and `expect` from `./helpers`. That `test` fails when the app throws or logs an error, even if the flow goes on. Messages that are fine are in `helpers.ts`.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
@@ -183,6 +184,6 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
 | Trigger | Steps |
 |---|---|
-| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
+| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines and in WebKit on a third (screenshots as the `e2e-1`, `e2e-2` and `e2e-safari` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
 | Push to `main` | Lint, typecheck, test, format check. In parallel: the browser tests. Then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |

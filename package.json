@@ -22,6 +22,7 @@
     "bench": "vitest run --config packages/planner/bench/vitest.config.ts --root . --disable-console-intercept",
     "check": "pnpm run --aggregate-output \"/^(lint|typecheck|test|format:check)$/\"",
     "e2e": "playwright test",
+    "e2e:safari": "E2E_SAFARI=1 playwright test",
     "test:pipeline": "cd pipeline && uvx ruff@0.17.2 check . && uv run --no-project -p 3.12 --with-requirements requirements.txt --with pytest==9.1.1 pytest tests -q"
   },
   "devDependencies": {
