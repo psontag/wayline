@@ -250,9 +250,36 @@ export function useTripEditor(trip: Trip, readOnly = false) {
       else
         commit(withStartDate(trip, undefined, localToday()), t("note.wanted"));
     },
-    /** Rides the whole trip the other way round. */
-    reverse() {
-      if (canEdit) commit(reverseTrip(trip), t("note.reversed"));
+    /** Rides the whole trip the other way round, with its headwind share. */
+    reverse(headwind?: number) {
+      if (!canEdit) return;
+      const next = reverseTrip(trip);
+      commit(
+        trip.stages.length === 1 && headwind !== undefined
+          ? { ...next, plannedWind: { headwind } }
+          : next,
+        t("note.reversed"),
+      );
+    },
+    /** Keeps the direction with the headwind it has now. */
+    keepDirection(headwind: number) {
+      if (canEdit) commit({ ...trip, plannedWind: { headwind, kept: true } });
+    },
+    /** Start time of the trip, "HH:MM". The trains follow it. */
+    setStartTime(startTime: string) {
+      if (!canEdit) return;
+      const { rideStarts, ...settings } = trip.settings;
+      commit(
+        {
+          ...trip,
+          settings: {
+            ...settings,
+            startTime,
+            ...(rideStarts && { rideStarts: [null, ...rideStarts.slice(1)] }),
+          },
+        },
+        t("note.startMoved", { time: startTime }),
+      );
     },
     /** Start of the ride window of a stage, "HH:MM". */
     setRideStart(index: number, start: string) {

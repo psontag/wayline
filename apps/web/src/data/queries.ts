@@ -10,11 +10,13 @@ import {
   type BBox,
   type Daylight,
   dayWind,
+  headwindShare,
   type LonLat,
   type RoutePoint,
   reverseTrip,
   routePoints,
   sampleAt,
+  type Stage,
   stageSpeed,
   stageStartTime,
   type StageWeather,
@@ -22,6 +24,7 @@ import {
   type Trip,
   type WeatherSample,
   weatherAlongStage,
+  windDays,
 } from "@wayline/domain";
 import { cellOf, type Forecast } from "@wayline/providers";
 import { useServices } from "./ServicesProvider";
@@ -161,7 +164,7 @@ export function useWeather(trip: Trip | undefined, stageIndex: number) {
       date,
       startTime,
       avgSpeed,
-      stage?.legs.map((l) => l.geometry.length + ":" + l.distance).join(","),
+      stage && routeKey(stage),
     ],
     enabled: !!stage,
     placeholderData: keepPreviousData,
@@ -192,6 +195,38 @@ export function useTripsWeather(trips: Trip[]) {
   }).map((q) => q.data);
 }
 
+/** Headwind share of a trip, if its weather is already loaded. */
+export function useLoadedHeadwind() {
+  const client = useQueryClient();
+  return (trip: Trip): number | undefined => {
+    const days = client.getQueryData<StageWeather[] | null>(
+      tripWeatherKey(trip, ""),
+    );
+    return days ? headwindShare(windDays(days, trip.stages)) : undefined;
+  };
+}
+
+/** Changes with the length and the direction of the stage. */
+function routeKey({ legs }: Stage) {
+  const way = legs[0]?.geometry.slice(0, 24) ?? "";
+  return way + legs.map((l) => `${l.geometry.length}:${l.distance}`).join();
+}
+
+function tripWeatherKey(trip: Trip | undefined, variant: "" | "reversed") {
+  return [
+    "tripWeather",
+    trip?.id,
+    variant,
+    trip?.startDate,
+    trip?.settings.avgSpeed,
+    trip?.stages
+      .map(
+        (s, i) => `${s.id}:${routeKey(s)}:${stageStartTime(trip.settings, i)}`,
+      )
+      .join(","),
+  ];
+}
+
 function tripWeatherQuery(
   trip: Trip | undefined,
   forecast: (cell: LonLat) => Promise<Forecast>,
@@ -199,19 +234,7 @@ function tripWeatherQuery(
   variant: "" | "reversed",
 ) {
   return {
-    queryKey: [
-      "tripWeather",
-      trip?.id,
-      variant,
-      trip?.startDate,
-      trip?.settings.avgSpeed,
-      trip?.stages
-        .map(
-          (s, i) =>
-            `${s.id}:${s.stats.distance}:${stageStartTime(trip.settings, i)}`,
-        )
-        .join(","),
-    ],
+    queryKey: tripWeatherKey(trip, variant),
     enabled: enabled && !!trip?.startDate,
     queryFn: async () => {
       if (!trip) return null;

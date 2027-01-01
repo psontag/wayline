@@ -2,6 +2,7 @@ import {
   addDays,
   asksIfRidden,
   localTimeToDate,
+  stageStartTime,
   type Trip,
 } from "@wayline/domain";
 import {
@@ -17,6 +18,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { today as localToday } from "../../today";
 import type { TripEditorState } from "./useTripEditor";
+import { useWindStart } from "./useWindStart";
 import { SHIFTS, useWindOptions } from "./WindAdvice";
 
 /** Start date with the headwind on nearby dates, and wind tips. */
@@ -38,6 +40,12 @@ export function DatesSection({
     SHIFTS.some((d) => addDays(center, d) === trip.startDate);
   if (!inList && center !== trip.startDate) setCenter(trip.startDate);
   const wind = useWindOptions(trip, inList ? center : trip.startDate);
+  const start = useWindStart(trip);
+  // One tip at a time: the start time when it helps as much as turning.
+  const startHelps =
+    !!start &&
+    (!wind.turn ||
+      (wind.turn === "better" && start.after <= (wind.backShare ?? 1)));
   const days = trip.stages.length;
   const dateLabel = (date: string) => format.date(localTimeToDate(date));
   const range = (start: string) =>
@@ -56,7 +64,7 @@ export function DatesSection({
   const share = wind.share;
   const tips = !editor.readOnly && share !== undefined && (
     <>
-      {wind.reverseHelps && (
+      {wind.turn === "better" && !startHelps && (
         <ChangeNotice
           icon={<Wind className="size-4 shrink-0" aria-hidden />}
           title={
@@ -69,11 +77,30 @@ export function DatesSection({
             before: format.percent(share),
           })}
           actionLabel={t("wind.switch")}
-          onAction={editor.reverse}
+          onAction={() => editor.reverse(wind.backShare)}
+          {...(days === 1 && {
+            secondary: {
+              label: t("wind.keep"),
+              onClick: () => editor.keepDirection(share),
+            },
+          })}
           disabled={!editor.canEdit}
         />
       )}
-      {wind.dateHelps && wind.best && (
+      {startHelps && (
+        <ChangeNotice
+          icon={<Wind className="size-4 shrink-0" aria-hidden />}
+          title={t("wind.start", { time: start.start })}
+          detail={t("wind.reverseDetail", {
+            after: format.percent(start.after),
+            before: format.percent(start.before),
+          })}
+          actionLabel={t("dates.try")}
+          onAction={() => editor.setStartTime(start.start)}
+          disabled={!editor.canEdit}
+        />
+      )}
+      {wind.turn !== "turned" && wind.dateHelps && wind.best && (
         <ChangeNotice
           icon={<Wind className="size-4 shrink-0" aria-hidden />}
           title={t("dates.tip", { date: dateLabel(wind.best.date) })}
@@ -101,7 +128,7 @@ export function DatesSection({
         trip.startDate
           ? t("dates.summary", {
               range: range(trip.startDate),
-              time: trip.settings.startTime,
+              time: stageStartTime(trip.settings, 0),
             })
           : t("header.setStartDate")
       }
