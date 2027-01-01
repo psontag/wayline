@@ -241,6 +241,14 @@ A request can have `avoid`: routes shown before or discarded, as encoded lines w
 - Day loops: when no other loop is left, out and back rides follow.
 - When nothing is left, the failed limit is `avoid`.
 
+## Direction
+
+A request without an end can have `heading`: the way to ride from the start, in degrees from north.
+
+- A candidate fits when the middle of its nodes, without the start, lies within 45° of the heading. See `aim.ts`.
+- The wind only orders the candidates that fit.
+- When nothing fits, the failed limit is `heading`, or `avoid` when routes to avoid were dropped too.
+
 ## Open day ride
 
 Ride in any direction and take the train home.

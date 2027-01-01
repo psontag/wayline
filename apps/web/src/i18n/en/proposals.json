@@ -27,6 +27,21 @@
     "none": "No other routes left",
     "noneText": "You have seen or discarded every route from {{start}} that fits. Other settings, like the distance, find new ones."
   },
+  "direction": {
+    "tap": "Click the map to ride that way",
+    "pick": "Ride this way · {{direction}}",
+    "clear": "Direction {{direction}}, ride in any direction instead",
+    "name": {
+      "n": "North",
+      "ne": "North-east",
+      "e": "East",
+      "se": "South-east",
+      "s": "South",
+      "sw": "South-west",
+      "w": "West",
+      "nw": "North-west"
+    }
+  },
   "discarded": {
     "title": "Discarded",
     "hint": "These routes and ones close to them don't show up in new searches.",
@@ -64,6 +79,7 @@
       "hotels": "There are too few towns with hotels in your budget along the paths.",
       "days": "No path from {{start}} has the right length for {{days}} at {{distance}} per day.",
       "kmPerDay": "No path fits {{distance}} per day.",
+      "heading": "No route from {{start}} goes this way at {{distance}}.",
       "area": "No train station with signed routes was found near {{start}}. Pick another start."
     },
     "relax": {
@@ -71,7 +87,8 @@
       "kmPerDay": "Ride {{distance}} per day instead",
       "days_one": "Plan {{count}} day instead",
       "days_other": "Plan {{count}} days instead",
-      "anyBudget": "Allow any hotel price"
+      "anyBudget": "Allow any hotel price",
+      "anyDirection": "Ride in any direction"
     }
   },
   "error": {

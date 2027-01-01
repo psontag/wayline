@@ -311,7 +311,8 @@ export type Relaxed =
   | { change: "maxAscentPerDay"; value: number; request: GenerateRequest }
   | { change: "kmPerDay"; value: number; request: GenerateRequest }
   | { change: "days"; value: number; request: GenerateRequest }
-  | { change: "anyBudget"; request: GenerateRequest };
+  | { change: "anyBudget"; request: GenerateRequest }
+  | { change: "anyDirection"; request: GenerateRequest };
 
 const roundTo = (value: number, step: number) =>
   Math.round(value / step) * step;
@@ -434,8 +435,16 @@ export function relaxOptions(
     case "kmPerDay":
       options.push(lessKm);
       break;
-    case "area":
+    case "heading":
     case "avoid":
+      if (request.heading !== undefined) {
+        options.push({
+          change: "anyDirection",
+          request: { ...request, heading: undefined },
+        });
+      }
+      break;
+    case "area":
       break;
   }
   return options.filter(

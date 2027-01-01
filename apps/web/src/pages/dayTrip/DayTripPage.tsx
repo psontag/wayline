@@ -16,6 +16,7 @@ import { useIsPhone } from "../../components/useIsPhone";
 import { useNow } from "../../components/useNow";
 import { PlaceField } from "../newTrip/PlaceField";
 import { usePlaces } from "../newTrip/usePlaces";
+import { directions } from "../proposals/direction";
 import { ProposalsView } from "../proposals/ProposalsView";
 import { requestOf } from "../proposals/useGeneration";
 import { useTrainTime } from "../proposals/useTrainTime";
@@ -33,9 +34,13 @@ import {
 import { RideDays } from "./RideDays";
 import type { DayTripSearch } from "./search";
 
+/** No direction. A select needs a value. */
+const ANY = "any";
+
 /** Day trips from home: the settings on top, the proposals right below. */
 export function DayTripPage() {
   const { t } = useTranslation("dayTrip");
+  const { t: tp } = useTranslation("proposals");
   const format = useFormat();
   const id = useId();
   const search = useSearch({ from: "/day" });
@@ -58,6 +63,7 @@ export function DayTripPage() {
   // A ride back to the start is a loop.
   const end =
     search.end?.coord.join() === start?.coord.join() ? undefined : search.end;
+  const toward = end ? undefined : search.toward;
 
   const change = (next: DayTripSearch) =>
     void navigate({
@@ -184,6 +190,7 @@ export function DayTripPage() {
           end
             ? t("places", { start: start?.name, end: end.name })
             : start?.name,
+          toward && tp(`direction.name.${toward}`),
           t("maxAscent", { ascent: format.elevation(ascent) }),
           wind && !end && t("withWind"),
         ]
@@ -212,6 +219,24 @@ export function DayTripPage() {
               }))}
             />
           </FormField>
+          {!end && (
+            <FormField label={t("direction.label")} htmlFor={`${id}-toward`}>
+              <Select
+                id={`${id}-toward`}
+                value={toward ?? ANY}
+                onValueChange={(v) =>
+                  change({ toward: directions.find((d) => d === v) })
+                }
+                options={[
+                  { value: ANY, label: t("direction.any") },
+                  ...directions.map((d) => ({
+                    value: d,
+                    label: tp(`direction.name.${d}`),
+                  })),
+                ]}
+              />
+            </FormField>
+          )}
         </div>
         {!end && (
           <Switch
@@ -226,7 +251,7 @@ export function DayTripPage() {
   );
 
   const [request, ...also] = start
-    ? dayRequests({ start, end, date, time, km, ascent, train, wind })
+    ? dayRequests({ start, end, date, time, km, ascent, train, wind, toward })
     : [];
   if (!request) {
     // The home station is not in the map data.
@@ -265,9 +290,16 @@ export function DayTripPage() {
       selected={search.selected}
       onSelected={onSelected}
       onRelax={(next) =>
-        change({ km: next.kmPerDay, ascent: next.maxAscentPerDay })
+        change({
+          km: next.kmPerDay,
+          ascent: next.maxAscentPerDay,
+          ...(next.heading === undefined && { toward: undefined }),
+        })
       }
-      {...(!end && { wayOf })}
+      {...(!end && {
+        wayOf,
+        direction: { value: toward, onChange: (d) => change({ toward: d }) },
+      })}
       settings={settings}
     />
   );

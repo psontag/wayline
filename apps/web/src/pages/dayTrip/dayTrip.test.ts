@@ -1,4 +1,4 @@
-import type { Place } from "@wayline/domain";
+import type { GenerateRequest, Place } from "@wayline/domain";
 import { describe, expect, it } from "vitest";
 import {
   dayDefaults,
@@ -75,5 +75,18 @@ describe("dayRequests", () => {
     const requests = dayRequests({ ...trip, end });
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ kind: "one-way", endStation: end });
+  });
+
+  it("rides in a direction, unless there is an end", () => {
+    const toward = "sw" as const;
+    const end: Place = { name: "Pforzheim", kind: "town", coord: [8.7, 48.89] };
+    const headings = (requests: GenerateRequest[]) =>
+      requests.map((r) => r.heading);
+    expect(headings(dayRequests({ ...trip, train: "any", toward }))).toEqual([
+      225, 225,
+    ]);
+    expect(headings(dayRequests({ ...trip, end, toward }))).toEqual([
+      undefined,
+    ]);
   });
 });

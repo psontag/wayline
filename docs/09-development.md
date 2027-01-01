@@ -123,6 +123,7 @@ Geodata:
 | Plan a day trip | Start page, Tomorrow, proposals without and with train, Open trip, back to the proposals. Also on phone. |
 | Show others | Other day trips until none are left, and back to the first ones. Also on phone. |
 | Discard a proposal | Undo, another route moves in, still gone after a reload, Bring back. Also on phone. |
+| Ride in a direction | Click on the map, Ride this way, other routes, remove the direction. Also on phone. |
 | Plan a multi-day trip | Home as the start, Show trips, loops and trips with a train home, At start, Open trip. Also on phone. |
 | Start at the home address | Pick an address in Settings, loops from "Home". Also on phone. |
 | Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |

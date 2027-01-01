@@ -1,4 +1,5 @@
 import {
+  bearing,
   decodeLine,
   distanceKm,
   type GenerateRequest,
@@ -331,6 +332,42 @@ describe("Planner on the Heidelberg tiles", () => {
       console.log(`${kind}: ${shown.length} routes in ${rounds} rounds`);
       expect(rounds).toBeGreaterThan(1);
       expect(rounds).toBeLessThan(20);
+    },
+    30_000,
+  );
+
+  it.each(["day-loop", "one-way"] as const)(
+    "rides in the asked direction: %s",
+    async (kind) => {
+      const ride: GenerateRequest = {
+        ...request,
+        kind,
+        days: 1,
+        kmPerDay: 60,
+      };
+      const planner = await new Planners(source()).for(ride);
+      const home = request.startStation!.coord;
+      const counts: Record<number, number> = {};
+      for (const heading of [0, 90, 180, 270]) {
+        const result = await planner.generate({ ...ride, heading });
+        if (!result.ok) {
+          expect(result.failedLimit).toBe("heading");
+          counts[heading] = 0;
+          continue;
+        }
+        counts[heading] = result.proposals.length;
+        for (const p of result.proposals) {
+          const line = routePoints(p.trip.stages.flatMap((s) => s.legs));
+          const far = line.reduce((a, b) =>
+            distanceKm(home, b.coord) > distanceKm(home, a.coord) ? b : a,
+          );
+          const off = Math.abs(bearing(home, far.coord) - heading);
+          expect(Math.min(off, 360 - off)).toBeLessThan(90);
+        }
+      }
+      console.log(`${kind} by heading: ${JSON.stringify(counts)}`);
+      const found = Object.values(counts).filter((n) => n > 0);
+      expect(found.length).toBeGreaterThanOrEqual(3);
     },
     30_000,
   );

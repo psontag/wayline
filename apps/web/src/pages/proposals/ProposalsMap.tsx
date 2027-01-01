@@ -5,7 +5,10 @@ import {
   type Proposal,
 } from "@wayline/domain";
 import {
+  Button,
+  Chip,
   EndpointMarker,
+  MapHint,
   WindMarker,
   RouteLabel,
   StopMarker,
@@ -13,11 +16,12 @@ import {
   useThemeTokens,
 } from "@wayline/ui";
 import type { FeatureCollection, LineString } from "geojson";
+import { Compass, MousePointerClick, X } from "lucide-react";
 import type {
   DataDrivenPropertyValueSpecification,
   FilterSpecification,
 } from "maplibre-gl";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Layer,
@@ -34,6 +38,7 @@ import {
   placeLabels,
   useZoom,
 } from "../../components/map/labels";
+import { type Direction, directionTo } from "./direction";
 import { labelPoints, tripPoints } from "./proposalView";
 import { proposalLetter, routeColorAt } from "./routeColor";
 
@@ -54,6 +59,14 @@ export type ProposalsMapProps = {
   compact?: boolean;
   /** Wind of the ride, shown at the start. km/h and degrees it comes from. */
   wind?: { from: number; speed: number; at: LonLat };
+  /** A click on the map offers to ride that way from `from`. */
+  direction?: DirectionChoice & { from: LonLat };
+};
+
+/** Where the rides go. Undefined: any direction. */
+export type DirectionChoice = {
+  value: Direction | undefined;
+  onChange: (direction: Direction | undefined) => void;
 };
 
 /** Phones: room on both sides for route and place labels. */
@@ -69,6 +82,7 @@ export function ProposalsMap({
   onSelect,
   compact = false,
   wind,
+  direction,
 }: ProposalsMapProps) {
   const { t } = useTranslation("proposals");
   const format = useFormat();
@@ -165,9 +179,20 @@ export function ProposalsMap({
       ? focused
       : [proposals.map((p) => p.id), ends.map((p) => p.name)];
 
+  // The clicked point, with a button to ride that way. So a stray tap
+  // doesn't start a new search.
+  const [clicked, setClicked] = useState<LonLat>();
+  const way = clicked && direction && directionTo(direction.from, clicked);
+  const offer =
+    way && way !== direction.value ? { at: clicked, way } : undefined;
   const onClick = (event: MapLayerMouseEvent) => {
     const id = event.features?.[0]?.properties?.id;
-    if (typeof id === "string") onSelect(id);
+    if (typeof id === "string") {
+      setClicked(undefined);
+      onSelect(id);
+      return;
+    }
+    setClicked([event.lngLat.lng, event.lngLat.lat]);
   };
 
   const notHighlighted: FilterSpecification = [
@@ -194,6 +219,34 @@ export function ProposalsMap({
       interactiveLayerIds={["proposal-hit"]}
       onClick={onClick}
       {...(compact && { padding: compactPadding, controls: false })}
+      hint={
+        direction &&
+        !direction.value &&
+        !compact && (
+          <MapHint icon={<MousePointerClick aria-hidden />}>
+            {t("direction.tap")}
+          </MapHint>
+        )
+      }
+      overlay={
+        direction?.value && (
+          <div className="absolute top-3 left-3 z-panel">
+            <Chip
+              size="md"
+              selected
+              className="shadow-md"
+              aria-label={t("direction.clear", {
+                direction: t(`direction.name.${direction.value}`),
+              })}
+              onClick={() => direction.onChange(undefined)}
+            >
+              <Compass aria-hidden />
+              {t(`direction.name.${direction.value}`)}
+              <X aria-hidden />
+            </Chip>
+          </div>
+        )
+      }
     >
       <Source id="proposals" type="geojson" data={data}>
         <MapLayer
@@ -263,6 +316,30 @@ export function ProposalsMap({
         labels={labels}
         onSelect={onSelect}
       />
+      {direction && offer && (
+        <Marker
+          longitude={offer.at[0]}
+          latitude={offer.at[1]}
+          style={{ zIndex: 3 }}
+        >
+          <Button
+            variant="primary"
+            size="sm"
+            className="font-sans shadow-md"
+            onClick={(event) => {
+              // Not a click on the map below.
+              event.stopPropagation();
+              setClicked(undefined);
+              direction.onChange(offer.way);
+            }}
+          >
+            <Compass aria-hidden />
+            {t("direction.pick", {
+              direction: t(`direction.name.${offer.way}`),
+            })}
+          </Button>
+        </Marker>
+      )}
     </AppMap>
   );
 }
