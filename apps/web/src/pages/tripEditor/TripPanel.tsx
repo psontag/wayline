@@ -1,6 +1,5 @@
 import {
   addDays,
-  draftEnds,
   localTimeToDate,
   ridingHours,
   tripStats,
@@ -8,10 +7,8 @@ import {
 } from "@wayline/domain";
 import {
   Button,
-  ChangeNotice,
   DayCard,
   DayWeather,
-  InlineEdit,
   PanelHeader,
   PanelSection,
   StatTile,
@@ -19,18 +16,19 @@ import {
   useFormat,
 } from "@wayline/ui";
 import { ChevronLeft } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWeather } from "../../data/queries";
 import { DatesSection } from "./DatesSection";
 import { isChanged } from "./routeEdits";
 import { dayWarnings, stageWind } from "./stageWeather";
-import { TripMenu } from "./TripHeader";
+import { DraftNotice, useTripTitle } from "./TripHeader";
 import { TrainOptions, useTrains } from "./TrainOptions";
 import type { TripEditorState } from "./useTripEditor";
-import { TurnNotice, useTurn } from "./WindAdvice";
 
-/** Trip level of the side panel: dates, totals, days and trains. */
+/**
+ * Trip level of the side panel: dates, totals, days and trains. Only for
+ * trips over several days.
+ */
 export function TripPanel({
   trip,
   editor,
@@ -49,8 +47,7 @@ export function TripPanel({
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
-  const [renaming, setRenaming] = useState(false);
-  const { share, backShare, turn } = useTurn(trip);
+  const title = useTripTitle(trip, editor);
   const stats = tripStats(trip.stages);
   const hours = trip.stages.reduce(
     (sum, s) => sum + ridingHours(s.stats, trip.settings.avgSpeed),
@@ -74,54 +71,10 @@ export function TripPanel({
             </Button>
           )
         }
-        title={
-          renaming ? (
-            <InlineEdit
-              value={trip.name}
-              aria-label={t("header.renameLabel")}
-              onCommit={(name) => {
-                editor.rename(name);
-                setRenaming(false);
-              }}
-              onCancel={() => setRenaming(false)}
-            />
-          ) : (
-            trip.name
-          )
-        }
-        actions={
-          <TripMenu
-            trip={trip}
-            editor={editor}
-            onRename={() => setRenaming(true)}
-          />
-        }
+        {...title}
         notice={
-          // Both answers keep a draft, so one notice is enough.
-          editor.readOnly ? undefined : turn === "turned" &&
-            share !== undefined &&
-            backShare !== undefined ? (
-            <TurnNotice
-              trip={trip}
-              share={share}
-              backShare={backShare}
-              editor={editor}
-            />
-          ) : trip.status === "draft" ? (
-            <ChangeNotice
-              title={t("draft.title")}
-              detail={t("draft.detail", {
-                date: format.date(
-                  localTimeToDate(
-                    draftEnds({ ...trip, stageCount: trip.stages.length }),
-                  ),
-                ),
-              })}
-              actionLabel={t("draft.keep")}
-              onAction={editor.keep}
-              disabled={!editor.canEdit}
-            />
-          ) : undefined
+          !editor.readOnly &&
+          trip.status === "draft" && <DraftNotice trip={trip} editor={editor} />
         }
       />
       <DatesSection trip={trip} editor={editor} />

@@ -1,7 +1,5 @@
 import { addProtocol } from "maplibre-gl";
-
-/** URL scheme of the line tiles. Swap it for the page's own to fetch them. */
-export const LINES_PROTOCOL = "wayline-lines";
+import { LINES_PROTOCOL } from "../../data/linesProtocol";
 
 /**
  * Tiles without routes have no file, to stay under the host's file limit.

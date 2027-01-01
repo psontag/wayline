@@ -4,6 +4,7 @@ import { Pause, Play } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StageWeather } from "./DayWeatherTimeline";
+import { dayContext } from "./stageWeather";
 
 /** Time the play button moves on per step, in hours. */
 const PLAY_STEP = 0.25;
@@ -73,6 +74,7 @@ export function WeatherPanel({
         plain
           ? undefined
           : t("profile.title", {
+              context: dayContext(trip),
               day: index + 1,
               from: stage.start.name,
               to: stage.end.name,

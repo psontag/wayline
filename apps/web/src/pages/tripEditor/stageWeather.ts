@@ -39,6 +39,10 @@ export function forecastFrom(date: string): string {
   return addDays(date, -(FORECAST_DAYS - 1));
 }
 
+/** Translation context: a one-day trip has no day numbers in its texts. */
+export const dayContext = (trip: Trip) =>
+  trip.stages.length === 1 ? "oneDay" : undefined;
+
 /** A one-day trip the forecast covers: its weather matters most. */
 export function ridesSoon(trip: Trip, today: string): boolean {
   const { startDate, stages } = trip;

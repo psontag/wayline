@@ -21,6 +21,12 @@
     "count_one": "{{count}} proposal",
     "count_other": "{{count}} proposals"
   },
+  "others": {
+    "show": "Show others",
+    "back": "Previous proposals",
+    "none": "No other routes left",
+    "noneText": "You have seen every route from {{start}} that fits. Other settings, like the distance, find new ones."
+  },
   "short": {
     "text": "{{from}} to {{to}} is about {{distance}} by bike, but you plan {{total}}. The routes make detours to fill the days.",
     "fewer_one": "Ride {{count}} day",
@@ -140,7 +146,7 @@
       "longer": "At least 10 % longer than you asked for",
       "shorter": "At least 10 % shorter than you asked for",
       "moreClimbing": "A day climbs more than your limit",
-      "outAndBack": "No loop of this length fits here. The ride turns at the first town and comes back the same way.",
+      "outAndBack": "Not a loop: the ride turns at the first town and comes back the same way.",
       "flattest": "Clearly the least climbing of these proposals",
       "mostPaved": "Clearly the most paved of these proposals",
       "shortest": "Clearly the shortest of these proposals",
