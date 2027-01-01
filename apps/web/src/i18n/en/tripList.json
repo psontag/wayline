@@ -73,7 +73,12 @@
     "deleteFailed_one": "Could not delete the trip",
     "deleteFailed_other": "Could not delete {{count}} trips",
     "changeFailed_one": "Could not change the trip",
-    "changeFailed_other": "Could not change {{count}} trips"
+    "changeFailed_other": "Could not change {{count}} trips",
+    "exportFailed_one": "Could not export the trip",
+    "exportFailed_other": "Could not export {{count}} trips",
+    "gpxReady_one": "GPX file ready.",
+    "gpxReady_other": "{{count}} GPX files ready.",
+    "share": "Share"
   },
   "map": {
     "label": "Map of your trips",

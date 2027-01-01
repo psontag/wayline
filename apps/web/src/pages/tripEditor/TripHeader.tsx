@@ -33,7 +33,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TopBarActions } from "../../components/TopBarSlot";
 import { useDeleteTrip, useDuplicateTrip } from "../../data/queries";
-import { downloadTripGpx } from "../../data/gpx";
+import { exportGpx } from "../../data/gpx";
 import { today } from "../../today";
 import type { TripEditorState } from "./useTripEditor";
 
@@ -89,7 +89,7 @@ export function TripActions({
           </Button>
         </>
       )}
-      <Button size="sm" onClick={() => downloadTripGpx(trip)}>
+      <Button size="sm" onClick={() => void exportGpx([trip])}>
         <Download aria-hidden />
         {t("header.exportGpx")}
       </Button>
