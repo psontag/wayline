@@ -2,6 +2,8 @@ import {
   bahnUrl,
   type Connection,
   connectionNeedsReservation,
+  fromNow,
+  isSoon,
   localTimeToDate,
   preferFewChanges,
   stationOf,
@@ -12,8 +14,9 @@ import { Button, statIcons, TextLink, TrainRow } from "@wayline/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHomeStation } from "../../data/homeStation";
+import { sameStation, useHomeStation } from "../../data/homeStation";
 import { useTrainOptions } from "../../data/queries";
+import { timeNow, today } from "../../today";
 import { sameTrain } from "./edits";
 import type { TripEditorState } from "./useTripEditor";
 
@@ -36,8 +39,9 @@ export function TrainOptions({
 }) {
   const { t } = useTranslation("tripEditor");
   const [home] = useHomeStation();
-  const query = trainQueries(trip, home)[direction];
-  // Look up trains only on request: the timetable API is rate-limited.
+  const now = localNow();
+  const planned = trainQueries(trip, home)[direction];
+  const query = planned && fromNow(planned, now);
   const [open, setOpen] = useState(defaultOpen);
   const found = useTrainOptions(open ? query : undefined);
   const station = tripStation(trip, direction);
@@ -48,7 +52,10 @@ export function TrainOptions({
     ...saved,
     ...(open ? preferFewChanges(found.data ?? []) : [])
       .map((option) => ({ ...option, direction }))
-      .filter((option) => !saved.some((s) => sameTrain(s, option))),
+      .filter(
+        (option) =>
+          option.departure >= now && !saved.some((s) => sameTrain(s, option)),
+      ),
   ].sort((a, b) => a.departure.localeCompare(b.departure));
   const reservation = rows.some(connectionNeedsReservation);
 
@@ -79,6 +86,9 @@ export function TrainOptions({
       {found.isError && (
         <p className="text-xs text-text-muted">{t("trains.unavailable")}</p>
       )}
+      {open && found.isSuccess && rows.length === 0 && (
+        <p className="text-xs text-text-muted">{t("trains.none")}</p>
+      )}
       {rows.length > 0 && (
         <div className="-mx-2 flex flex-col">
           {rows.map((train) => (
@@ -102,6 +112,17 @@ export function TrainOptions({
           ))}
         </div>
       )}
+      {open && found.isSuccess && (
+        <p className="text-xs text-text-muted">
+          <TextLink
+            href="https://transitous.org/sources/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("trains.source")}
+          </TextLink>
+        </p>
+      )}
       {reservation && (
         <p className="text-xs text-text-muted">
           {t("trains.reservation")}{" "}
@@ -114,11 +135,23 @@ export function TrainOptions({
   );
 }
 
-/** True when TrainOptions has something to show for this direction. */
-export function useHasTrains(trip: Trip, direction: Connection["direction"]) {
+/**
+ * Whether TrainOptions has something to show for this direction, and
+ * whether the train runs soon. A trip that starts or ends at home needs no
+ * train there.
+ */
+export function useTrains(trip: Trip, direction: Connection["direction"]) {
   const [home] = useHomeStation();
   const station = tripStation(trip, direction);
-  return !!trainQueries(trip, home)[direction] && station?.kind === "station";
+  const query = trainQueries(trip, home)[direction];
+  const shown =
+    !!query && station?.kind === "station" && !sameStation(station.name, home);
+  return { shown, soon: shown && isSoon(query, localNow()) };
+}
+
+/** Local time "YYYY-MM-DDTHH:MM". */
+function localNow(): string {
+  return `${today()}T${timeNow()}`;
 }
 
 /** Station at the trip start ("there") or end ("back"). */

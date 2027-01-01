@@ -31,7 +31,7 @@ import { StageChange } from "./StageChange";
 import { dayWarnings, stageWind } from "./stageWeather";
 import { hasMovableDestination } from "./stopChoices";
 import { DayChoiceTable, type DayChoicesState } from "./dayChoices";
-import { TrainOptions, useHasTrains } from "./TrainOptions";
+import { TrainOptions, useTrains } from "./TrainOptions";
 import type { TripEditorState } from "./useTripEditor";
 
 /** Day level of the side panel: trains, ride, stop and hotel of one day. */
@@ -76,8 +76,8 @@ export function DayPanel({
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
   const weather = useWeather(trip, index).data;
-  const there = useHasTrains(trip, "there");
-  const home = useHasTrains(trip, "back");
+  const there = useTrains(trip, "there");
+  const home = useTrains(trip, "back");
   const stage = trip.stages[index];
   if (!stage) return null;
   const isFirst = index === 0;
@@ -157,14 +157,20 @@ export function DayPanel({
         }
       />
       {chart && <div className="border-b border-border p-4">{chart}</div>}
-      {isFirst && there && (
+      {isFirst && there.shown && (
         <PanelSection
           icon="trains"
           title={t("section.gettingThere")}
           summary={t("trains.arriveBy", { time: trip.settings.startTime })}
           collapsible
         >
-          <TrainOptions trip={trip} direction="there" editor={editor} />
+          <TrainOptions
+            key={String(there.soon)}
+            trip={trip}
+            direction="there"
+            editor={editor}
+            defaultOpen={there.soon}
+          />
         </PanelSection>
       )}
       <PanelSection
@@ -237,14 +243,20 @@ export function DayPanel({
           choices={choices}
         />
       )}
-      {isLast && home && (
+      {isLast && home.shown && (
         <PanelSection
           icon="trains"
           title={t("section.gettingHome")}
           summary={t("trains.from", { station: stage.end.name })}
           collapsible
         >
-          <TrainOptions trip={trip} direction="back" editor={editor} />
+          <TrainOptions
+            key={String(home.soon)}
+            trip={trip}
+            direction="back"
+            editor={editor}
+            defaultOpen={home.soon}
+          />
         </PanelSection>
       )}
     </>
