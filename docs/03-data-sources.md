@@ -53,7 +53,7 @@ The browser routes on the routing tiles of the dataset (`packages/router`, tiles
 - It can be down or go away. Then the editor shows the bahn.de link only.
 - Two calls per search: `/geocode` finds the station id (kept in memory), `/plan` finds 3 connections before the first day's start or after the last day's arrival.
 - The editor looks up trains by itself up to 7 days ahead. For other dates it waits until the user opens the list. Results stay for 30 minutes. Saved connections are stored on the trip.
-- Usage policy (transitous.org/api): open-source, non-commercial projects, about 720 searches a day. The train list links to its sources.
+- Usage policy (transitous.org/api): open-source, non-commercial projects, about 720 searches a day. The train list links to its sources, and Settings has the contact link.
 - Booking stays on bahn.de. Each connection links to a bahn.de search at its time.
 - `DbRestTrains` asks `v6.db.transport.rest` instead, in front of the Deutsche Bahn timetable. Limit: 100 requests per minute per user.
 
@@ -164,6 +164,7 @@ The live API answers one trip at a time. Train times from home to every station 
 - Updated weekly. A feed covers about a month from its date. The pipeline downloads it again after 7 days.
 - Some regional lines are missing, for example RB 27 at Königswinter.
 - No bike data. Long-distance trains count as "bike reservation needed".
+- The feeds also give the trains a day per station (`trains` in the place tiles): departures on the day type with the fewest. A station missing in the feeds has no number and counts as 20.
 - The app loads `reach/<station>.json` from the manifest for the home station. Explore uses the out times of the first day's day type. The credit shows in the map attribution of Explore.
 - Journeys up to 12 hours, so every area of Germany has a time with at most 2 changes. Only the Ostfriesische Inseln (ferry) have none.
 

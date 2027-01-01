@@ -31,6 +31,12 @@ const PLACE_RANK: Record<GeoTown["place"], number> = {
   town: 1,
   city: 2,
 };
+/** Stations with this many trains a day all count the same. */
+const BUSY_TRAINS = 60;
+/** Trains a day at a station the timetable does not have. */
+const UNKNOWN_TRAINS = 20;
+/** Extra cost of ending at a station without trains. */
+const QUIET_COST = 0.25;
 /** Grid cell in degrees for finding towns near a stop. */
 const CELL = 0.05;
 const cellKey = (lon: number, lat: number) =>
@@ -73,6 +79,12 @@ export class Stops {
     return this.graph.nodes
       .filter((n) => n.kind === "station")
       .map((n) => n.id);
+  }
+
+  /** Cost factor of a ride to the station at a node: 1 with many trains, more with few. */
+  stationCost(node: number): number {
+    const trains = this.stations.get(node)?.trains ?? UNKNOWN_TRAINS;
+    return 1 + QUIET_COST * (1 - Math.min(trains / BUSY_TRAINS, 1));
   }
 
   /** Town node ids. */
