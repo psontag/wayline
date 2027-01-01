@@ -14,6 +14,8 @@ const DayTripSearch = z.object({
   wind: z.boolean().optional().catch(undefined),
   /** Default: home. */
   start: Place.optional().catch(undefined),
+  /** Default: anywhere. */
+  end: Place.optional().catch(undefined),
   /** Selected proposal id. */
   selected: z.string().optional().catch(undefined),
 });

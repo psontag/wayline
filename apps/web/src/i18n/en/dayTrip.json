@@ -28,6 +28,8 @@
   "leave": "Leave at",
   "more": "More",
   "start": "Start",
+  "end": "End",
+  "places": "{{start}} → {{end}}",
   "ascent": "Max ascent",
   "maxAscent": "≤ {{ascent}}",
   "withWind": "with the wind",

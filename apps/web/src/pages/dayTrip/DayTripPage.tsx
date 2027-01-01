@@ -15,7 +15,7 @@ import { ErrorScreen } from "../../components/ErrorPanel";
 import { timeNow, today } from "../../today";
 import { PlaceField } from "../newTrip/PlaceField";
 import { usePlaces } from "../newTrip/usePlaces";
-import { ProposalsView } from "../proposals/ProposalsPage";
+import { ProposalsView } from "../proposals/ProposalsView";
 import { requestOf } from "../proposals/useGeneration";
 import { useTrainTime } from "../proposals/useTrainTime";
 import {
@@ -54,6 +54,9 @@ export function DayTripPage() {
   const train = search.train ?? dayDefaults.train;
   const wind = search.wind ?? dayDefaults.wind;
   const start = search.start ?? home;
+  // A ride back to the start is a loop.
+  const end =
+    search.end?.coord.join() === start?.coord.join() ? undefined : search.end;
 
   const change = (next: DayTripSearch) =>
     void navigate({
@@ -126,22 +129,24 @@ export function DayTripPage() {
           />
         </FormField>
         <div className="flex gap-3">
-          <FormField
-            label={t("train.label")}
-            labelId={`${id}-train`}
-            className="min-w-0 flex-1"
-          >
-            <SegmentedControl
-              stretch
-              aria-labelledby={`${id}-train`}
-              value={train}
-              onValueChange={(v) => change({ train: v as TrainChoice })}
-              options={trainChoices.map((v) => ({
-                value: v,
-                label: t(`train.${v}`),
-              }))}
-            />
-          </FormField>
+          {!end && (
+            <FormField
+              label={t("train.label")}
+              labelId={`${id}-train`}
+              className="min-w-0 flex-1"
+            >
+              <SegmentedControl
+                stretch
+                aria-labelledby={`${id}-train`}
+                value={train}
+                onValueChange={(v) => change({ train: v as TrainChoice })}
+                options={trainChoices.map((v) => ({
+                  value: v,
+                  label: t(`train.${v}`),
+                }))}
+              />
+            </FormField>
+          )}
           <FormField
             label={t("leave")}
             htmlFor={`${id}-leave`}
@@ -165,15 +170,26 @@ export function DayTripPage() {
         collapsible
         defaultOpen={!start}
         summary={[
-          start?.name,
+          end
+            ? t("places", { start: start?.name, end: end.name })
+            : start?.name,
           t("maxAscent", { ascent: format.elevation(ascent) }),
-          wind && t("withWind"),
+          wind && !end && t("withWind"),
         ]
           .filter(Boolean)
           .join(" · ")}
       >
         <div className="grid grid-cols-2 gap-3">
           {startField}
+          <FormField label={t("end")} htmlFor={`${id}-end`}>
+            <PlaceField
+              id={`${id}-end`}
+              places={places}
+              value={end ?? null}
+              onChange={(place) => change({ end: place ?? undefined })}
+              optional
+            />
+          </FormField>
           <FormField label={t("ascent")} htmlFor={`${id}-ascent`}>
             <Select
               id={`${id}-ascent`}
@@ -186,18 +202,20 @@ export function DayTripPage() {
             />
           </FormField>
         </div>
-        <Switch
-          checked={wind}
-          onCheckedChange={(v) => change({ wind: v })}
-          label={t("wind.label")}
-          hint={t("wind.hint")}
-        />
+        {!end && (
+          <Switch
+            checked={wind}
+            onCheckedChange={(v) => change({ wind: v })}
+            label={t("wind.label")}
+            hint={t("wind.hint")}
+          />
+        )}
       </PanelSection>
     </>
   );
 
   const [request, ...also] = start
-    ? dayRequests({ start, date, time, km, ascent, train, wind })
+    ? dayRequests({ start, end, date, time, km, ascent, train, wind })
     : [];
   if (!request) {
     // The home station is not in the map data.
@@ -238,7 +256,7 @@ export function DayTripPage() {
       onRelax={(next) =>
         change({ km: next.kmPerDay, ascent: next.maxAscentPerDay })
       }
-      wayOf={wayOf}
+      {...(!end && { wayOf })}
       settings={settings}
     />
   );

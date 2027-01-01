@@ -23,15 +23,15 @@ import { useWeatherGrid } from "../../data/queries";
 import { today } from "../../today";
 import { ascentChoices, kmOptions, withCurrent } from "../dayTrip/dayTrip";
 import { DaysSection } from "../newTrip/DaysSection";
-import { backByTimes, startTimes } from "../newTrip/form";
+import { backByTimes, startTimes } from "../newTrip/choices";
 import { NewTripMap } from "../newTrip/NewTripMap";
 import { PlaceField } from "../newTrip/PlaceField";
 import { nearestPlace } from "../newTrip/places";
 import { usePlaces } from "../newTrip/usePlaces";
 import { usePrepareRequest } from "../newTrip/usePrepare";
-import { ProposalsView } from "../proposals/ProposalsPage";
+import { ProposalsView } from "../proposals/ProposalsView";
 import { requestOf } from "../proposals/useGeneration";
-import { useTrainTime } from "../proposals/useTrainTime";
+import { useWayHome } from "../proposals/useWayHome";
 import {
   type Budget,
   budgets,
@@ -116,7 +116,7 @@ export function MultiTripPage() {
       void navigate({ search: (s) => ({ ...s, selected: id }), replace: true }),
     [navigate],
   );
-  const trainTime = useTrainTime(date);
+  const wayHome = useWayHome(date);
 
   if (error) {
     return (
@@ -162,7 +162,7 @@ export function MultiTripPage() {
           <p className="text-xs text-text-muted">
             {t("startHint")}{" "}
             <TextLink asChild className="font-semibold">
-              <Link to="/plan">{t("explore")}</Link>
+              <Link to="/explore">{t("explore")}</Link>
             </TextLink>
           </p>
         </PanelSection>
@@ -282,24 +282,22 @@ export function MultiTripPage() {
   );
 
   if (trips) {
-    /** Where a trip ends, and the train home from there. */
-    const wayOf = (p: Proposal) => {
-      if (requestOf(p, request, also).kind === "multi-day-loop") {
-        return { label: t("way.loop"), hint: t("way.loopHint") };
-      }
-      const station = p.trip.stages.at(-1)?.end;
-      // Train times are from home, not from another start.
-      const minutes = station && !search.start && trainTime(station);
-      return {
-        label: minutes
-          ? t("way.trainTime", { time: format.duration(minutes / 60) })
-          : t("way.train"),
-        hint: t("way.trainHint"),
-      };
-    };
+    const wayOf = (p: Proposal) =>
+      wayHome(p, requestOf(p, request, also), !search.start);
     const onRelax = (next: GenerateRequest) =>
       next.days < 2
-        ? void navigate({ to: "/proposals", search: { request: next } })
+        ? void navigate({
+            to: "/day",
+            search: {
+              start: search.start,
+              end,
+              date,
+              time,
+              km: next.kmPerDay,
+              ascent: next.maxAscentPerDay,
+              train: finish === "start" ? "none" : undefined,
+            },
+          })
         : change({
             km: next.kmPerDay,
             ascent: next.maxAscentPerDay,

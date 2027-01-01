@@ -6,7 +6,7 @@ description: Check a Wayline UI change in the browser pane in light and dark, de
 # Verify UI
 
 1. Start the app: `preview_start` with name `wayline`. It runs `pnpm dev` on free ports. Use the URL in the result, not a fixed port.
-2. Open the page you changed. For a component in `packages/ui`, open `/dev/components`. Routes: `/`, `/new`, `/import`, `/proposals`, `/trips/<id>`, `/settings`, `/map`.
+2. Open the page you changed. For a component in `packages/ui`, open `/dev/components`. Routes: `/`, `/new`, `/day`, `/multi`, `/explore`, `/import`, `/trips/<id>`, `/settings`, `/map`.
 3. Check with text tools first: `read_console_messages` (errors only), then `read_page` or `get_page_text`.
 4. Take a `computer` screenshot before any click by coordinate. Coordinates refer to the last screenshot. Prefer `ref` from `find` or `read_page`.
 5. Check four states. The app follows the system theme, so switch it with `resize_window`:

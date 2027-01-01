@@ -4,13 +4,28 @@ import {
   type GenerateRequest,
   type Place,
 } from "@wayline/domain";
-import { type NewTripValues, toRequest, type TripShape } from "./form";
+import { dayRequests } from "../dayTrip/dayTrip";
+import { type Budget, multiRequests } from "../multiTrip/multiTrip";
+import type { Stretch } from "../newTrip/routeShelf";
 
-/** Trip shapes on the Area step. Any tries loops and one way trips. */
-export const areaShapes = ["any", "loop", "oneWay"] as const;
-export type AreaShape = (typeof areaShapes)[number];
+/** Where a trip in an area ends. any: loops, and trips with a train home. */
+export const areaFinishes = ["any", "start", "train"] as const;
+export type AreaFinish = (typeof areaFinishes)[number];
 
-/** Starts tried for "Any station": fewer with "Any" shape, as it runs twice. */
+export type ExploreTrip = {
+  finish: AreaFinish;
+  date: string;
+  days: number;
+  time: string;
+  backBy: string;
+  km: number;
+  ascent: number;
+  budget: Budget;
+};
+
+const dayTrain = { any: "any", start: "none", train: "oneWay" } as const;
+
+/** Starts tried for any station: fewer with any finish, as it runs twice. */
 const STARTS = { one: 3, both: 2 };
 
 /** Starts closer than this give nearly the same trips. */
@@ -19,44 +34,45 @@ const MIN_START_GAP_KM = 15;
 /** Room around the area, so routes along its border still fit. */
 const MARGIN_KM = 10;
 
-/** The form shape for a loop or one way trip of this length. */
-export function formShape(
-  shape: Exclude<AreaShape, "any">,
-  length: NewTripValues["length"],
-): TripShape {
-  if (shape === "loop") return "loop";
-  // One day one way without an end is an open ride.
-  return length === "one" ? "open" : "ab";
-}
-
 /**
- * Requests for "Show trips": the picked start, or the fastest stations
- * spread over the area, each with the shape. "Any" tries a loop and a one
- * way trip from each. With the area's bbox, routes stay near the area.
+ * The searches for an area: from the picked start, or from the fastest
+ * stations spread over the area. Routes stay near the area.
  */
 export function areaRequests(
-  values: NewTripValues,
+  trip: ExploreTrip,
   stations: Place[],
   picked: Place | undefined,
-  shape: AreaShape,
-  bbox?: BBox,
+  bbox: BBox,
 ): GenerateRequest[] {
-  const shapes: Exclude<AreaShape, "any">[] =
-    shape === "any" ? ["loop", "oneWay"] : [shape];
   const starts = picked
     ? [picked]
-    : spreadStarts(stations, shape === "any" ? STARTS.both : STARTS.one);
-  return starts.flatMap((start) =>
-    shapes.map((s) => {
-      const request = toRequest({
-        ...values,
-        start,
-        end: null,
-        shape: formShape(s, values.length),
-      });
-      return bbox ? { ...request, region: areaRegion(bbox, request) } : request;
-    }),
-  );
+    : spreadStarts(stations, trip.finish === "any" ? STARTS.both : STARTS.one);
+  return starts
+    .flatMap((start) =>
+      trip.days === 1
+        ? dayRequests({
+            ...trip,
+            start,
+            train: dayTrain[trip.finish],
+            wind: true,
+          })
+        : multiRequests({ ...trip, start }),
+    )
+    .map((request) => ({ ...request, region: areaRegion(bbox, request) }));
+}
+
+/** The search for a stretch of a signed route. */
+export function routeRequest(
+  trip: ExploreTrip,
+  route: string,
+  stretch: Stretch,
+): GenerateRequest | undefined {
+  const ends = { start: stretch.from.place, end: stretch.to.place };
+  const [request] =
+    trip.days === 1
+      ? dayRequests({ ...trip, ...ends, train: "oneWay", wind: true })
+      : multiRequests({ ...trip, ...ends, finish: "place" });
+  return request && { ...request, route };
 }
 
 /**

@@ -157,13 +157,13 @@ The live API answers one trip at a time. Train times from home to every station 
 - Updated weekly. A feed covers about a month from its date. The pipeline downloads it again after 7 days.
 - Some regional lines are missing, for example RB 27 at Königswinter.
 - No bike data. Long-distance trains count as "bike reservation needed".
-- The app loads `reach/<station>.json` from the manifest for the home station. The Where step uses the out times of the first day's day type. The credit shows in the map attribution while the layer is on.
 - The feeds also give the trains a day per station (`trains` in the place tiles): departures on the day type with the fewest. A station missing in the feeds has no number and counts as 20.
+- The app loads `reach/<station>.json` from the manifest for the home station. Explore uses the out times of the first day's day type. The credit shows in the map attribution of Explore.
 - Journeys up to 12 hours, so every area of Germany has a time with at most 2 changes. Only the Ostfriesische Inseln (ferry) have none.
 
 ## Areas: BKG Reisegebiete
 
-The Where step splits Germany into the official tourism regions ("Reisegebiete"), from BKG "Gebietseinheiten 1:250 000" (GE250), layer RG250. `pipeline/areas.py` writes `areas.json`.
+Explore splits Germany into the official tourism regions ("Reisegebiete"), from BKG "Gebietseinheiten 1:250 000" (GE250), layer RG250. `pipeline/areas.py` writes `areas.json`.
 
 - Download: `daten.gdz.bkg.bund.de/produkte/sonstige/ge250/aktuell/ge250.utm32s.shape.zip` (38 MB). Shapefile in ETRS89 / UTM 32N. Updated about once a year.
 - 146 areas, Berlin, Bremen and Hamburg included. Keys `SN_RG`, names `RG`.

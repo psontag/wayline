@@ -4,6 +4,7 @@ import { initReactI18next } from "react-i18next";
 import common from "./en/common.json";
 import dayTrip from "./en/dayTrip.json";
 import devComponents from "./en/devComponents.json";
+import explore from "./en/explore.json";
 import importTrip from "./en/importTrip.json";
 import map from "./en/map.json";
 import multiTrip from "./en/multiTrip.json";
@@ -22,6 +23,7 @@ export const resources = {
     common,
     dayTrip,
     devComponents,
+    explore,
     importTrip,
     map,
     multiTrip,
