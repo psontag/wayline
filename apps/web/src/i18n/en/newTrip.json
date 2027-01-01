@@ -1,5 +1,4 @@
 {
-  "title": "Trip settings",
   "startWith": {
     "title": "What do you want to ride?",
     "day": {
@@ -17,9 +16,6 @@
     "import": "Have a route already?",
     "importAction": "Import GPX"
   },
-  "step": {
-    "back": "Where"
-  },
   "best": {
     "text_one": "Best day: {{dates}} · {{dry}}",
     "text_other": "Best {{count}} days: {{dates}} · {{dry}}",
@@ -29,31 +25,7 @@
     "rough": "Partly more than 10 days out, so it may change.",
     "none": "No area within your max train time is dry on enough days in a row. Try fewer days or a longer train time."
   },
-  "area": {
-    "rain": {
-      "dry": "Dry on your days",
-      "showers": "Showers on your days",
-      "wet": "Wet on your days",
-      "unknown": "No forecast for your days"
-    },
-    "fastest": "{{station}} in {{time}}",
-    "stationCount_one": "{{count}} station",
-    "stationCount_other": "{{count}} stations",
-    "start": "Start",
-    "anyStation": "Any station",
-    "anyHint": "Wayline tries the fastest stations",
-    "kmLabel": "Km a day",
-    "kmPerDay": "{{distance}} a day",
-    "shape": {
-      "any": "Any",
-      "loop": "Loop",
-      "oneWay": "A to B"
-    },
-    "more": "More settings",
-    "showTrips": "Show trips"
-  },
   "where": {
-    "title": "Where to ride",
     "days": "Days",
     "dayCount_one": "{{count}} day",
     "dayCount_other": "{{count}} days",
@@ -62,21 +34,7 @@
     "dayRain": "{{date}}: {{dry}} dry, {{showers}} showers, {{wet}} wet",
     "dayAtStart": "{{date}}: {{rain}}",
     "length": "Trip length",
-    "otherDates": "Other dates",
-    "hint": "Pick an area on the map or in the list.",
-    "routeHint": "Pick a route to see the stretch to ride.",
-    "placeHint": "Pick a place to set up the trip.",
-    "startFrom": "Start from",
-    "tab": {
-      "areas": "Areas",
-      "routes": "Signed routes",
-      "place": "A place"
-    },
-    "place": "Start",
-    "placeLabel": "Town or station",
-    "placeText": "Next you set the shape, km and dates.",
-    "ride_one": "Ride {{count}} day",
-    "ride_other": "Ride {{count}} days"
+    "otherDates": "Other"
   },
   "reach": {
     "title": "Train from home",
@@ -101,6 +59,8 @@
   },
   "areas": {
     "title": "Areas",
+    "best": "Best for these days",
+    "others": "Other areas",
     "loading": "Loading the areas",
     "inReach_one": "{{count}} in reach",
     "inReach_other": "{{count}} in reach",
@@ -108,11 +68,7 @@
     "none_other": "No area within {{count}} h by train.",
     "more": "Show all {{count}}",
     "fewer": "Show fewer",
-    "all": "All areas",
-    "stations": "Stations in {{area}}",
-    "noStations": "No station here has a train from home.",
-    "dry": "{{count}} of {{total}} dry",
-    "rain": "Forecast for {{area}}. On your days: {{rain}}."
+    "dry": "{{count}} of {{total}} dry"
   },
   "rain": {
     "dry": "Dry",
@@ -169,37 +125,6 @@
     "unavailable": "Weather not available right now.",
     "past": "No forecast yet for your days. Pick a day above to move the trip."
   },
-  "loading": "Loading places",
-  "loadFailed": "Could not load the places",
-  "section": {
-    "trip": "Trip",
-    "places": "Start and end",
-    "place": "Start",
-    "ride": "Ride",
-    "hotel": "Hotel"
-  },
-  "length": {
-    "label": "Length",
-    "one": "One day",
-    "multi": "Several days"
-  },
-  "shape": {
-    "label": "Shape",
-    "ab": {
-      "label": "A to B",
-      "hint": "Start and end differ"
-    },
-    "loop": {
-      "label": "Loop",
-      "hint": "Ends where it starts"
-    },
-    "open": {
-      "label": "Anywhere",
-      "hint": "Ride any way, train home"
-    }
-  },
-  "start": "Start",
-  "end": "End",
   "placePlaceholder": "Choose a place",
   "anyStation": "Any station",
   "anyStationHint": "Wayline picks where the trip ends",
@@ -211,68 +136,12 @@
     "custom": "Point on the map"
   },
   "when": {
-    "label": "When",
-    "date": "Date",
-    "firstDay": "First day",
-    "startAt": "Start at",
-    "lastDay": "Last day",
-    "backBy": "Back by",
-    "days": "Days of the trip",
-    "dayKm": "about {{distance}}",
-    "from": "From {{time}}",
-    "backByDay": "Back by {{time}}",
-    "fullDay": "Full day",
-    "hint": "Weather, hotels and arrival times use these dates."
-  },
-  "wind": {
-    "label": "With the wind",
-    "hint": "Picks directions with a tailwind from the forecast, up to 16 days ahead. It does not look for climbs, so routes may climb much less than your max ascent."
-  },
-  "distance": "Distance",
-  "kmPerDay": "Km per day",
-  "maxAscentPerDay": "Max ascent per day",
-  "maxAscent": "Max ascent",
-  "hotelBudget": "Hotel budget",
-  "budget": {
-    "low": "Up to €80",
-    "mid": "€80–140",
-    "high": "€140+"
-  },
-  "unit": {
-    "km": "km",
-    "m": "m"
-  },
-  "summary_one": "{{count}} day · about {{distance}}",
-  "summary_other": "{{count}} days · about {{distance}}",
-  "submit": "Show trips",
-  "missing": {
-    "start": "Choose a start to see trips.",
-    "end": "Choose an end to see trips.",
-    "startAndEnd": "Choose a start and an end to see trips."
-  },
-  "errors": {
-    "startRequired": "Choose a start.",
-    "endRequired": "Choose an end.",
-    "endSameAsStart": "Choose an end other than the start. For a round trip, pick Loop.",
-    "lastDay": "Choose a last day 1 to 13 days after the first.",
-    "kmPerDay": "Enter 20 to 250 km.",
-    "maxAscentPerDay": "Enter 100 to 5,000 m."
+    "firstDay": "First day"
   },
   "map": {
     "label": "Map of the cycling routes and the trip's start and end",
-    "network": "Signed cycling routes",
-    "pickArea": "Pick an area on the map",
     "pickStart": "Pick the start on the map",
     "pickEnd": "Pick the end on the map",
-    "overMax": "Faded: over max time",
-    "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
-  },
-  "detour": {
-    "text": "{{from}} to {{to}} is about {{distance}} by bike, but you plan {{total}}. Longer routes make detours.",
-    "days_one": "Ride {{count}} day",
-    "days_other": "Ride {{count}} days",
-    "fit": "Plan {{distance}} per day",
-    "fitOne": "Plan {{distance}}"
+    "overMax": "Faded: over max time"
   }
 }

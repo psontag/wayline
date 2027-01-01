@@ -12,12 +12,12 @@ import {
 } from "@wayline/ui";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { dayOptions } from "./form";
+import { dayOptions } from "./choices";
 import type { TripWindow } from "./tripWindows";
 import { FORECAST_DAYS, type Rain, ROUGH_AFTER_DAYS } from "./whereWeather";
 
-/** Trip lengths as chips next to the forecast. Others are in "Other dates". */
-const lengthChips = [2, 3, 4, 5];
+/** Trip lengths as chips next to the forecast. Others are in "Other". */
+const lengthChips = [1, 2, 3, 4, 5];
 
 const noCounts: Record<Rain, number> = { dry: 0, showers: 0, wet: 0 };
 
@@ -152,7 +152,7 @@ export function DaysSection({
           aria-label={t("where.length")}
           className="flex flex-wrap gap-1.5"
         >
-          {lengthChips.map((n) => (
+          {lengthChips.slice(minDays - 1).map((n) => (
             <Chip key={n} selected={days === n} onClick={() => onDays(n)}>
               {t("where.dayCount", { count: n })}
             </Chip>

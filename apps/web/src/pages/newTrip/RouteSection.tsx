@@ -21,7 +21,7 @@ function dateList(format: ReturnType<typeof useFormat>, dates: string[]) {
   return format.list(dates.map((d) => format.weekday(localTimeToDate(d))));
 }
 
-/** Where step: signed routes with stations in reach, and the stretch to ride. */
+/** Explore: signed routes with stations in reach, and the stretch to ride. */
 export function RouteSection({
   routes,
   maxHours,

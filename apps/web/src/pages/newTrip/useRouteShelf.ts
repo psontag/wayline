@@ -7,17 +7,22 @@ import {
 } from "@wayline/domain";
 import { useMemo } from "react";
 import { useServices } from "../../data/ServicesProvider";
-import { formDays, type NewTripValues } from "./form";
 import type { ReachFilter } from "./reach";
 import { type ShelfRoute, shelfRoutes } from "./routeShelf";
 
-/** Km of the trip in the form: km per day times the days, short days in part. */
-export function tripKm(values: NewTripValues): number | undefined {
-  const days = formDays(values);
-  if (!values.kmPerDay || !(days >= 1 && days <= 14)) return undefined;
-  const shares =
-    days === 1 ? [1] : dayShares(days, values.startTime, values.backBy);
-  return shares.reduce((a, b) => a + b, 0) * values.kmPerDay;
+type ShelfTrip = {
+  date: string;
+  days: number;
+  time: string;
+  backBy: string;
+  /** Per day. */
+  km: number;
+};
+
+/** Km of the whole trip: km per day times the days, short days in part. */
+function tripKm({ days, time, backBy, km }: ShelfTrip): number {
+  const shares = days === 1 ? [1] : dayShares(days, time, backBy);
+  return shares.reduce((a, b) => a + b, 0) * km;
 }
 
 /**
@@ -28,7 +33,7 @@ export function useRouteShelf(
   places: Place[],
   reach: ReachFile | null | undefined,
   filter: ReachFilter,
-  values: NewTripValues,
+  trip: ShelfTrip,
   /** Wind effort of riding a line. Breaks near ties in train time. */
   wind?: (line: LonLat[]) => number,
 ): ShelfRoute[] | null | undefined {
@@ -45,12 +50,11 @@ export function useRouteShelf(
     }
     return out;
   }, [places]);
-  const km = tripKm(values);
-  const days = formDays(values);
-  const { startDate } = values;
+  const km = tripKm(trip);
+  const { date: startDate, days } = trip;
   return useMemo(() => {
     if (file.data === null || reach === null) return null;
-    if (!file.data || !reach || !km) return undefined;
+    if (!file.data || !reach) return undefined;
     return shelfRoutes({
       file: file.data,
       reach,

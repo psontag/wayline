@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   type GenerateRequest,
   headwindShare,
@@ -12,7 +11,6 @@ import {
   Button,
   InlineError,
   MessagePanel,
-  PanelHeader,
   PanelSection,
   ProgressBar,
   ProposalCard,
@@ -50,7 +48,6 @@ import {
   windTag,
   withDays,
 } from "./proposalView";
-import { useRequestSummary } from "./ProposalsHeader";
 import { type Generation, requestOf } from "./useGeneration";
 
 export type CardTag = { label: string; hint: string };
@@ -76,13 +73,11 @@ export type ProposalListProps = {
   wayOf?: (proposal: Proposal) => CardTag;
   /** More requests, run after request. */
   also?: GenerateRequest[];
-  /** The search ran in this area. */
-  areaName?: string | undefined;
-  /** The search inputs, instead of the header. */
-  settings?: ReactNode;
+  /** Header and search inputs. */
+  settings: ReactNode;
 };
 
-/** Side panel: progress or result line, then the proposal cards. */
+/** Side panel: settings, progress or result line, then the proposal cards. */
 export function ProposalList({
   request,
   generation,
@@ -98,11 +93,9 @@ export function ProposalList({
   startOf,
   wayOf,
   also,
-  areaName,
   settings,
 }: ProposalListProps) {
   const { t } = useTranslation("proposals");
-  const { places, dates } = useRequestSummary(request, also, areaName);
   const { status, proposals } = generation;
   const weather = useTripsWeather(proposals.map((p) => p.trip));
   const windDays = proposals.map((p, i) => {
@@ -137,35 +130,30 @@ export function ProposalList({
     picked ? selected : undefined,
   );
 
-  // With the settings on top, there is no other place to change the inputs.
-  const change = !settings && <ChangeInputs request={request} />;
   const message =
     status === "failed" && generation.failedLimit ? (
       <NoResult
         request={request}
         onRelax={onRelax}
         limit={generation.failedLimit}
-        change={change}
       />
     ) : status === "error" ? (
       <Failure retry={generation.retry} />
     ) : status === "cancelled" && proposals.length === 0 ? (
-      <Cancelled retry={generation.retry} change={change} />
+      <Cancelled retry={generation.retry} />
     ) : undefined;
   if (message) {
-    return settings ? (
+    return (
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {settings}
         {message}
       </div>
-    ) : (
-      message
     );
   }
 
   return (
     <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-auto">
-      {settings ?? <PanelHeader eyebrow={dates} title={places ?? t("title")} />}
+      {settings}
       <PanelSection
         icon="days"
         title={t("title")}
@@ -609,13 +597,10 @@ function NoResult({
   request,
   limit,
   onRelax,
-  change,
 }: {
   request: GenerateRequest;
   limit: NonNullable<Generation["failedLimit"]>;
   onRelax: (request: GenerateRequest) => void;
-  /** Link back to the inputs. */
-  change: ReactNode;
 }) {
   const { t } = useTranslation("proposals");
   const format = useFormat();
@@ -654,30 +639,22 @@ function NoResult({
         distance: format.distance(request.kmPerDay * 1000),
       })}
       actions={
-        <>
-          {options.map((o, i) => (
-            <Button
-              key={o.change}
-              variant={i === 0 ? "primary" : "secondary"}
-              onClick={() => onRelax(o.request)}
-            >
-              {label(o)}
-            </Button>
-          ))}
-          {change}
-        </>
+        options.length > 0 &&
+        options.map((o, i) => (
+          <Button
+            key={o.change}
+            variant={i === 0 ? "primary" : "secondary"}
+            onClick={() => onRelax(o.request)}
+          >
+            {label(o)}
+          </Button>
+        ))
       }
     />
   );
 }
 
-function Cancelled({
-  retry,
-  change,
-}: {
-  retry: () => void;
-  change: ReactNode;
-}) {
+function Cancelled({ retry }: { retry: () => void }) {
   const { t } = useTranslation("proposals");
   return (
     <MessagePanel
@@ -685,12 +662,9 @@ function Cancelled({
       title={t("cancelled.title")}
       text={t("cancelled.text")}
       actions={
-        <>
-          <Button variant="primary" onClick={retry}>
-            {t("cancelled.again")}
-          </Button>
-          {change}
-        </>
+        <Button variant="primary" onClick={retry}>
+          {t("cancelled.again")}
+        </Button>
       }
     />
   );
@@ -709,16 +683,5 @@ function Failure({ retry }: { retry: () => void }) {
         </Button>
       }
     />
-  );
-}
-
-function ChangeInputs({ request }: { request: GenerateRequest }) {
-  const { t } = useTranslation("proposals");
-  return (
-    <Button asChild variant="ghost">
-      <Link to="/plan" search={{ request }}>
-        {t("failed.change")}
-      </Link>
-    </Button>
   );
 }

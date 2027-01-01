@@ -1,5 +1,5 @@
 import { GenerateRequest, type Place } from "@wayline/domain";
-import { times } from "../newTrip/form";
+import { times } from "../newTrip/choices";
 
 /** any: loops and rides with a train one way. */
 export const trainChoices = ["any", "none", "oneWay"] as const;
@@ -41,9 +41,13 @@ export function leaveAt(
   return fits(asked) ? asked : fits(DEFAULT_LEAVE) ? DEFAULT_LEAVE : options[0];
 }
 
-/** The searches for a day trip. Rides with a train first, then loops. */
+/**
+ * The searches for a day trip. Rides with a train first, then loops. With an
+ * end, only rides there.
+ */
 export function dayRequests(trip: {
   start: Place;
+  end?: Place | undefined;
   date: string;
   time: string;
   km: number;
@@ -51,11 +55,13 @@ export function dayRequests(trip: {
   train: TrainChoice;
   wind: boolean;
 }): GenerateRequest[] {
-  const any = trip.train === "any";
+  const train = trip.end ? "oneWay" : trip.train;
+  const any = train === "any";
   const request = (kind: "one-way" | "day-loop", max: number) =>
     GenerateRequest.parse({
       kind,
       startStation: trip.start,
+      endStation: trip.end,
       days: 1,
       kmPerDay: trip.km,
       maxAscentPerDay: trip.ascent,
@@ -65,8 +71,8 @@ export function dayRequests(trip: {
       ...(any && { maxProposals: max }),
     });
   return [
-    ...(trip.train !== "none" ? [request("one-way", MIX.oneWay)] : []),
-    ...(trip.train !== "oneWay" ? [request("day-loop", MIX.loop)] : []),
+    ...(train !== "none" ? [request("one-way", MIX.oneWay)] : []),
+    ...(train !== "oneWay" ? [request("day-loop", MIX.loop)] : []),
   ];
 }
 

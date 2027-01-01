@@ -29,7 +29,7 @@ import { useTranslation } from "react-i18next";
 import { useSaveTrip } from "../../data/queries";
 import { useServices } from "../../data/ServicesProvider";
 import { useFailedText } from "../../errors";
-import { startTimes } from "../newTrip/form";
+import { startTimes } from "../newTrip/choices";
 import { usePlaceIndex } from "../tripEditor/stopChoices";
 import { toHotel } from "../tripEditor/useTripEditor";
 import { ImportMap } from "./ImportMap";

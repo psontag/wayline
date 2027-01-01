@@ -32,14 +32,11 @@ export function AreaLayer({
   areas,
   attribution,
   color = "reach",
-  picked,
   hovered,
 }: {
   areas: AreaReach[];
   attribution: string;
   color?: AreaColor;
-  /** Id of the picked area. The others fade and lose their labels. */
-  picked?: string;
   /** Id of the area under the pointer, on the map or in the list. */
   hovered?: string;
 }) {
@@ -77,9 +74,6 @@ export function AreaLayer({
     }),
     [areas, format],
   );
-
-  const isPicked: ExpressionSpecification = ["==", ["get", "id"], picked ?? ""];
-  const highlight = [picked, hovered].filter((id): id is string => !!id);
 
   return (
     <>
@@ -127,7 +121,6 @@ export function AreaLayer({
               "case",
               ["==", ["get", "band"], 0],
               0,
-              ...(picked ? [isPicked, 0.2, true, 0.08] : []),
               ["get", "over"],
               color === "weather" ? 0.12 : 0.2,
               color === "weather" ? 0.7 : 0.6,
@@ -145,7 +138,7 @@ export function AreaLayer({
         <MapLayer
           id={`${AREA_LAYER}-highlight`}
           type="line"
-          filter={["in", ["get", "id"], ["literal", highlight]]}
+          filter={["==", ["get", "id"], hovered ?? ""]}
           paint={{
             "line-color": tokens.selectedBorder,
             "line-width": 2,
@@ -161,7 +154,6 @@ export function AreaLayer({
           // have room.
           filter={["!", ["get", "over"]]}
           layout={{
-            visibility: picked ? "none" : "visible",
             "symbol-sort-key": ["get", "minutes"],
             "text-field": [
               "format",

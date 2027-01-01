@@ -4,28 +4,17 @@ import { open, sampleTrip, screenshots } from "./helpers";
 test.describe("desktop flows", () => {
   test.skip(({ isMobile }) => isMobile, "The phone layout has its own editor.");
 
-  test("plan a new trip and open a proposal", async ({ page }, info) => {
-    await open(page, "/new");
-    await page.getByRole("link", { name: "Explore" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Where to ride" }),
-    ).toBeVisible();
-    await screenshots(page, info, "new-trip-where");
-    await page.getByRole("radio", { name: "A place" }).click();
+  test("plan a trip from A to B and open a proposal", async ({
+    page,
+  }, info) => {
+    await open(page, "/multi");
     await page.getByRole("button", { name: "Town or station" }).click();
     await page.getByRole("option", { name: /^Bamberg Town/ }).click();
-    await expect(
-      page.getByRole("heading", { name: "Trip settings" }),
-    ).toBeVisible();
+    await page.getByRole("radio", { name: "A place" }).click();
     await page.getByRole("button", { name: "End" }).click();
     await page.getByRole("combobox").last().fill("Coburg");
     await page.getByRole("option", { name: /^Coburg Town/ }).click();
-    await screenshots(page, info, "new-trip");
-
     await page.getByRole("button", { name: "Show trips" }).click();
-    await expect(
-      page.getByRole("heading", { name: "Bamberg → Coburg" }),
-    ).toBeVisible();
     const open1 = page.getByRole("button", { name: "Open trip" });
     await expect(open1).toBeVisible({ timeout: 30_000 });
     await screenshots(page, info, "proposals");
@@ -120,6 +109,48 @@ test("plan a multi-day trip from home", async ({ page }, info) => {
 
   await page.getByRole("radio", { name: "At start" }).click();
   await expect(byTrain).toHaveCount(0);
+  await page.getByRole("button", { name: "Open trip" }).click({
+    timeout: 45_000,
+  });
+  await expect(page).toHaveURL(/\/trips\//);
+});
+
+test("explore the areas and the signed routes", async ({ page }, info) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("wayline.homeStation", "Bamberg"),
+  );
+  await open(page, "/new");
+  await page.getByRole("link", { name: "Explore" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Explore", exact: true }),
+  ).toBeVisible();
+  const areas = page.getByRole("list", { name: "Areas", exact: true });
+  const best = page.getByRole("list", { name: "Best for these days" });
+  await expect(best.or(areas).first()).toBeVisible();
+  await screenshots(page, info, "explore");
+
+  await page.getByRole("button", { name: /^Coburger Land/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Coburger Land" }),
+  ).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0, {
+    timeout: 45_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "Open trip" }).first(),
+  ).toBeVisible();
+  await screenshots(page, info, "explore-trips");
+
+  await page.getByRole("button", { name: "Explore" }).click();
+  await page.getByRole("radio", { name: "Signed routes" }).click();
+  await page
+    .getByRole("radio", { name: /^Brauereien- und Bierkellertour/ })
+    .click();
+  await screenshots(page, info, "explore-routes");
+  await page.getByRole("button", { name: /^Ride .* of / }).click();
+  await expect(
+    page.getByRole("heading", { name: "Brauereien- und Bierkellertour" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Open trip" }).click({
     timeout: 45_000,
   });

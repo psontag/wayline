@@ -1,32 +1,8 @@
 {
   "title": "Proposals",
-  "newTrip": "New trip",
-  "edit": "Edit",
-  "noRequest": "Start with a new trip to get proposals.",
   "request": {
-    "label": "Search inputs",
-    "kind": {
-      "one-way": "One-way",
-      "multi-day-loop": "Multi-day loop",
-      "day-loop": "Day loop"
-    },
-    "loopOrOneWay": "Loop or A to B",
-    "starts_one": "From {{count}} station",
-    "starts_other": "From {{count}} stations",
-    "places": "{{from}} → {{to}}",
-    "anyEnd": "{{from}} → any station",
-    "loopFrom": "From {{from}}",
-    "anywhereFrom": "From {{from}}, any direction",
     "days_one": "{{count}} day",
-    "days_other": "{{count}} days",
-    "dates_one": "{{dates}}",
-    "dates_other": "{{dates}} · {{count}} days",
-    "date": "{{date}}",
-    "kmPerDay": "{{distance}} per day",
-    "distance": "{{distance}}",
-    "shortDays": "Shorter first or last day",
-    "maxAscent": "Max {{ascent}}",
-    "withWind": "With the wind"
+    "days_other": "{{count}} days"
   },
   "progress": {
     "start": "Search {{current}} of {{total}}",
@@ -77,13 +53,19 @@
       "days_one": "Plan {{count}} day instead",
       "days_other": "Plan {{count}} days instead",
       "anyBudget": "Allow any hotel price"
-    },
-    "change": "Change the inputs"
+    }
   },
   "error": {
     "title": "Something went wrong",
     "text": "The search stopped with an error. Try again.",
     "retry": "Try again"
+  },
+  "way": {
+    "loop": "Loop",
+    "loopHint": "Ends where it starts",
+    "train": "Train home",
+    "trainTime": "Train home {{time}}",
+    "trainHint": "Ends at a station. Take the train home."
   },
   "card": {
     "character": {
