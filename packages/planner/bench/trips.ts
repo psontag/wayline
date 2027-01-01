@@ -8,6 +8,7 @@ const station = (name: string, coord: LonLat): Place => ({
   coord,
 });
 const heidelberg = station("Heidelberg", [8.675, 49.403]);
+const hamburg = station("Hamburg", [10.0007, 53.5503]);
 const bamberg = station("Bamberg", [10.9, 49.9]);
 const wuerzburg = station("Würzburg", [9.936, 49.802]);
 const koeln = station("Köln", [6.959, 50.943]);
@@ -92,6 +93,18 @@ export const TRIPS: BenchTrip[] = [
       ...base,
       kind: "day-loop",
       startStation: heidelberg,
+      days: 1,
+      kmPerDay: 60,
+      maxAscentPerDay: 700,
+    },
+  },
+  {
+    // A waypoint lies on a one-way ferry pier the router can't reach.
+    name: "Day loop Hamburg 60",
+    request: {
+      ...base,
+      kind: "day-loop",
+      startStation: hamburg,
       days: 1,
       kmPerDay: 60,
       maxAscentPerDay: 700,
