@@ -27,6 +27,18 @@ export const routeColorClasses: Record<RouteColor, string> = {
   route8: "bg-route-8",
 };
 
+/** The same as a border color. */
+export const routeBorderClasses: Record<RouteColor, string> = {
+  route1: "border-route-1",
+  route2: "border-route-2",
+  route3: "border-route-3",
+  route4: "border-route-4",
+  route5: "border-route-5",
+  route6: "border-route-6",
+  route7: "border-route-7",
+  route8: "border-route-8",
+};
+
 export type RouteLabelProps = Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   "children" | "color"

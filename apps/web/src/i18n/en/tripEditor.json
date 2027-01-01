@@ -2,6 +2,7 @@
   "title": "Trip",
   "loading": "Loading trip",
   "backToList": "Back to trips",
+  "backToProposals": "Back to proposals",
   "header": {
     "startDate": "Start date",
     "setStartDate": "Set start date",
@@ -218,6 +219,7 @@
     "label": "Panel under the map",
     "elevation": "Elevation",
     "weather": "Weather",
+    "proposals": "Proposals",
     "allDays": "All days",
     "days": "Days",
     "day": "Day {{day}}"
@@ -227,6 +229,7 @@
     "pause": "Pause"
   },
   "tripWeather": {
+    "rain": "Rain",
     "rainDays_one": "Rain on day {{days}}",
     "rainDays_other": "Rain on days {{days}}",
     "at": "Day {{day}} · {{time}} · {{distance}}"

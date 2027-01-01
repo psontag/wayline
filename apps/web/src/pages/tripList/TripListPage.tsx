@@ -1,19 +1,10 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import {
-  Button,
-  EmptyState,
-  PanelHeader,
-  Toast,
-  ToastProvider,
-  ToastViewport,
-  useFormat,
-} from "@wayline/ui";
-import { ListChecks, Plus, Trash2, Upload } from "lucide-react";
+import { Button, EmptyState, PanelHeader, useFormat } from "@wayline/ui";
+import { Plus, Trash2, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { useTrips } from "../../data/queries";
-import { today as localToday } from "../../today";
 import { type TripListSearch, validateTripListSearch } from "./search";
 import { SelectionBar } from "./SelectionBar";
 import { TripFilters } from "./TripFilters";
@@ -21,7 +12,7 @@ import { type TripListState, TripSection } from "./TripSection";
 import { TripsMap } from "./TripsMap";
 import { filterTrips, mapTrips, sectionsFor, tripSections } from "./tripView";
 import { useSelection } from "./useSelection";
-import { useTripActions } from "./useTripActions";
+import { useTripActions } from "./TripActionsProvider";
 
 /** All trips on a map, with a list to filter, select and change them. */
 export function TripListPage() {
@@ -29,7 +20,6 @@ export function TripListPage() {
   const format = useFormat();
   const query = useTrips();
   const actions = useTripActions();
-  const today = localToday();
 
   const search = useSearch({ from: "/trips" });
   const navigate = useNavigate({ from: "/trips" });
@@ -51,24 +41,21 @@ export function TripListPage() {
     [data, hidden],
   );
   const found = useMemo(
-    () => tripSections(filterTrips(trips, { length, q }), today),
-    [trips, length, q, today],
+    () => tripSections(filterTrips(trips, { length, q })),
+    [trips, length, q],
   );
   const shown = useMemo(() => sectionsFor(found, status), [found, status]);
   const onMap = useMemo(() => mapTrips(shown, draftsOpen), [shown, draftsOpen]);
   const completedTrips = shown.completed.flatMap((year) => year.trips);
-  const own = [
-    ...shown.planned,
-    ...shown.wanted,
-    ...completedTrips,
-    ...shown.drafts,
-  ].map((trip) => trip.id);
+  const kept = [...shown.planned, ...shown.wanted, ...completedTrips].map(
+    (trip) => trip.id,
+  );
+  const own = [...kept, ...shown.drafts.map((trip) => trip.id)];
 
   const selection = useSelection(own);
-  const open =
-    !selection.active && onMap.some(({ trip }) => trip.id === search.trip)
-      ? search.trip
-      : undefined;
+  const open = onMap.some(({ trip }) => trip.id === search.trip)
+    ? search.trip
+    : undefined;
   const state: TripListState = {
     actions,
     selection,
@@ -91,36 +78,17 @@ export function TripListPage() {
     found.drafts.length +
     found.shared.length;
 
-  const { note } = actions;
   return (
-    <ToastProvider>
-      {note && (
-        <Toast
-          key={note.id}
-          open
-          onOpenChange={(on) => !on && actions.closeNote()}
-          duration={8000}
-          message={note.message}
-          {...(note.onUndo && {
-            action: { label: t("note.undo"), onClick: note.onUndo },
-          })}
-        />
-      )}
+    <>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <div className="relative h-2/5 shrink-0 lg:h-auto lg:min-w-0 lg:flex-1">
           <TripsMap
             trips={onMap}
             open={open}
             marked={marked}
-            onOpen={(id) =>
-              selection.active ? selection.toggle(id) : setSearch({ trip: id })
-            }
+            onOpen={(id) => setSearch({ trip: id })}
             onHover={setHovered}
-          >
-            <div className="absolute inset-x-4 bottom-4 z-toast flex justify-center">
-              <ToastViewport placement="inline" />
-            </div>
-          </TripsMap>
+          />
         </div>
         <aside className="flex min-h-0 flex-1 flex-col border-border bg-surface max-lg:border-t lg:w-panel lg:flex-none lg:border-l">
           <div className="flex min-h-0 flex-1 flex-col overflow-auto">
@@ -128,12 +96,6 @@ export function TripListPage() {
               title={t("title")}
               actions={
                 <div className="flex gap-2">
-                  {own.length > 0 && !selection.active && (
-                    <Button size="sm" onClick={selection.start}>
-                      <ListChecks aria-hidden />
-                      {t("select.start")}
-                    </Button>
-                  )}
                   <Button asChild size="sm">
                     <Link to="/import">
                       <Upload aria-hidden />
@@ -193,9 +155,24 @@ export function TripListPage() {
                 />
               </div>
             ) : own.length + shown.shared.length === 0 ? (
-              <p className="p-4 text-sm text-text-muted" role="status">
-                {t("filter.nothing")}
-              </p>
+              <div className="flex flex-col items-start gap-3 p-4">
+                <p className="text-sm text-text-muted" role="status">
+                  {t("filter.nothing")}
+                </p>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQ("");
+                    setSearch({
+                      q: undefined,
+                      length: undefined,
+                      status: undefined,
+                    });
+                  }}
+                >
+                  {t("filter.clear")}
+                </Button>
+              </div>
             ) : (
               <>
                 <TripSection
@@ -240,7 +217,7 @@ export function TripListPage() {
                   state={state}
                   trips={shown.drafts}
                   icon="drafts"
-                  title={t("group.drafts")}
+                  title={t("group.draft")}
                   summary={t("draftsSummary", { count: shown.drafts.length })}
                   defaultOpen={draftsOpen}
                   onOpenChange={setDraftsOpen}
@@ -260,15 +237,16 @@ export function TripListPage() {
               </>
             )}
           </div>
-          {selection.active && (
+          {selection.selected.length > 0 && (
             <SelectionBar
-              ids={selection.selected}
+              selection={selection}
+              // Folded drafts are out of sight.
+              all={draftsOpen ? own : kept}
               actions={actions}
-              onDone={selection.stop}
             />
           )}
         </aside>
       </div>
-    </ToastProvider>
+    </>
   );
 }

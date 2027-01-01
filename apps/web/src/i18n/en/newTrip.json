@@ -3,7 +3,7 @@
     "title": "What do you want to ride?",
     "day": {
       "title": "Day trip",
-      "text": "From home, with the wind. By train one way if it helps."
+      "text": "From home, with the wind."
     },
     "multi": {
       "title": "Multi-day trip",
@@ -15,6 +15,13 @@
     },
     "import": "Have a route already?",
     "importAction": "Import GPX"
+  },
+  "next": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "day": "Day {{day}} of {{days}}",
+    "via": "via {{towns}}",
+    "draft": "Draft"
   },
   "best": {
     "text_one": "Best day: {{dates}} · {{dry}}",

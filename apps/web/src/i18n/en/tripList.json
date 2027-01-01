@@ -13,21 +13,22 @@
     "planned": "Planned",
     "wanted": "Want to ride",
     "completed": "Completed",
-    "drafts": "Drafts"
+    "draft": "Drafts"
   },
   "completedIn": "Completed {{year}}",
   "completedUndated": "Completed, no date",
   "count_one": "{{count}} trip",
   "count_other": "{{count}} trips",
-  "draftsSummary": "{{count}} · kept for 30 days",
+  "draftsSummary": "{{count}} · removed unless kept",
   "deleteDrafts": "Delete all",
   "totals": "{{distance}} · {{ascent}} · {{days}}",
   "days_one": "{{count}} day",
   "days_other": "{{count}} days",
   "ascent": "{{ascent}} up",
   "via": "Via {{towns}}",
-  "draft": "Draft",
+  "towards": "Towards {{town}}",
   "open": "Open trip",
+  "openNamed": "Open {{name}}",
   "keep": "Keep",
   "setDate": "Set date",
   "changeDate": "Change date",
@@ -48,16 +49,15 @@
     "several": "Several days",
     "all": "All",
     "count": "{{name}} {{count}}",
-    "nothing": "No trips fit these filters."
+    "nothing": "No trips fit these filters.",
+    "clear": "Clear filters"
   },
   "select": {
-    "start": "Select",
     "label": "Selected trips",
     "one": "Select {{name}}",
     "all": "Select all",
-    "none": "Select none",
     "count": "{{count}} selected",
-    "done": "Done"
+    "clear": "Clear selection"
   },
   "note": {
     "undo": "Undo",

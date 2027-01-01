@@ -4,10 +4,12 @@ import {
   asksIfRidden,
   isExpiredDraft,
   keepTrip,
+  nextTrip,
   parseTrip,
   shortTrip,
   tripGroup,
   tripTitle,
+  type TripSummary,
   withStartDate,
 } from "./trip";
 
@@ -17,26 +19,16 @@ describe("tripGroup", () => {
   const two = { stageCount: 2 };
 
   it("goes by the date", () => {
-    expect(tripGroup(two, today)).toBe("wanted");
-    expect(tripGroup({ ...two, startDate: "2027-05-01" }, today)).toBe(
-      "planned",
-    );
+    expect(tripGroup(two)).toBe("wanted");
+    expect(tripGroup({ ...two, startDate: "2027-05-01" })).toBe("planned");
     const ridden = { ...two, startDate: "2026-05-01" };
-    expect(tripGroup(ridden, today)).toBe("planned");
-    expect(tripGroup({ ...ridden, status: "completed" }, today)).toBe(
-      "completed",
-    );
+    expect(tripGroup(ridden)).toBe("planned");
+    expect(tripGroup({ ...ridden, status: "completed" })).toBe("completed");
   });
 
-  it("shows drafts with the planned trips from the day before", () => {
-    const draft = { ...two, status: "draft" as const };
-    expect(tripGroup(draft, today)).toBe("draft");
-    expect(tripGroup({ ...draft, startDate: "2027-01-03" }, today)).toBe(
-      "draft",
-    );
-    expect(tripGroup({ ...draft, startDate: "2027-01-02" }, today)).toBe(
-      "planned",
-    );
+  it("keeps drafts out of the planned trips", () => {
+    const draft = { ...two, status: "draft" as const, startDate: today };
+    expect(tripGroup(draft)).toBe("draft");
   });
 
   it("asks after the last day", () => {
@@ -46,7 +38,51 @@ describe("tripGroup", () => {
     expect(asksIfRidden({ ...trip, status: "completed" }, "2027-01-02")).toBe(
       false,
     );
+    expect(asksIfRidden({ ...trip, status: "draft" }, "2027-01-02")).toBe(
+      false,
+    );
     expect(asksIfRidden(two, today)).toBe(false);
+  });
+});
+
+describe("nextTrip", () => {
+  const trip = (id: string, over: Partial<TripSummary>): TripSummary => ({
+    id,
+    name: id,
+    kind: "day-loop",
+    owner: "me",
+    updatedAt: "2027-01-01T10:00:00.000Z",
+    stageCount: 1,
+    stats: {
+      distance: 0,
+      ascent: 0,
+      descent: 0,
+      surface: { paved: 1, gravel: 0, unpaved: 0 },
+    },
+    via: [],
+    preview: [],
+    ...over,
+  });
+  const next = (...trips: TripSummary[]) => nextTrip(trips, today)?.id;
+
+  it("finds trips under way or starting by tomorrow", () => {
+    expect(next(trip("a", { startDate: "2026-12-31" }))).toBeUndefined();
+    expect(next(trip("a", { startDate: "2026-12-31", stageCount: 2 }))).toBe(
+      "a",
+    );
+    expect(next(trip("a", { startDate: "2027-01-02" }))).toBe("a");
+    expect(next(trip("a", { startDate: "2027-01-03" }))).toBeUndefined();
+    expect(next(trip("a", {}))).toBeUndefined();
+  });
+
+  it("takes kept trips before drafts, and the latest draft", () => {
+    const draft = { status: "draft" as const, startDate: today };
+    const late = trip("late", {
+      ...draft,
+      updatedAt: "2027-01-01T11:00:00.000Z",
+    });
+    expect(next(trip("early", draft), late)).toBe("late");
+    expect(next(late, trip("kept", { startDate: "2027-01-02" }))).toBe("kept");
   });
 });
 
@@ -63,10 +99,10 @@ describe("isExpiredDraft", () => {
     expect(isExpiredDraft(draft, at("2027-02-01"))).toBe(true);
   });
 
-  it("counts from the last day of a dated draft", () => {
+  it("keeps a dated draft for a week after its last day", () => {
     const dated = { ...draft, startDate: "2027-06-01" };
-    expect(isExpiredDraft(dated, at("2027-07-01"))).toBe(false);
-    expect(isExpiredDraft(dated, at("2027-07-02"))).toBe(true);
+    expect(isExpiredDraft(dated, at("2027-06-08"))).toBe(false);
+    expect(isExpiredDraft(dated, at("2027-06-09"))).toBe(true);
   });
 
   it("never expires kept trips", () => {

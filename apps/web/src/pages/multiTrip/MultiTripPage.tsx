@@ -16,11 +16,11 @@ import {
   useFormat,
 } from "@wayline/ui";
 import { ArrowRight } from "lucide-react";
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorScreen } from "../../components/ErrorPanel";
 import { useWeatherGrid } from "../../data/queries";
-import { today } from "../../today";
+import { useNow } from "../../components/useNow";
 import { ascentChoices, kmOptions, withCurrent } from "../dayTrip/dayTrip";
 import { DaysSection } from "../newTrip/DaysSection";
 import { backByTimes, startTimes } from "../newTrip/choices";
@@ -57,7 +57,7 @@ export function MultiTripPage() {
   const search = useSearch({ from: "/multi" });
   const navigate = useNavigate({ from: "/multi" });
   const { places, home, error, refetch } = usePlaces();
-  const [now] = useState(today);
+  const now = useNow().date;
 
   const { selected, ...asked } = search;
   const { days, km, finish, time, backBy, ascent, budget } = {

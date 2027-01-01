@@ -100,6 +100,7 @@ import {
 import {
   Mountain,
   ChevronLeft,
+  ChevronRight,
   Copy,
   Download,
   Ellipsis,
@@ -1063,7 +1064,6 @@ function TripDemos() {
             onClick={() => setOpenRow(!openRow)}
             selection={{
               checked: false,
-              active: false,
               label: t("demo.selectTrip"),
               onToggle: () => undefined,
             }}
@@ -1092,13 +1092,20 @@ function TripDemos() {
           </TripRow>
           <TripRow
             title={t("demo.tripName")}
+            color="route3"
             badge={<Badge>{t("demo.draft")}</Badge>}
             subtitle={t("demo.sharedBy")}
             stats={t("demo.tripStats")}
+            end={
+              <IconButton
+                size="sm"
+                label={t("demo.openTrip")}
+                icon={<ChevronRight aria-hidden />}
+              />
+            }
             onClick={() => setChecked(!checked)}
             selection={{
               checked,
-              active: true,
               label: t("demo.selectTrip"),
               onToggle: () => setChecked(!checked),
             }}

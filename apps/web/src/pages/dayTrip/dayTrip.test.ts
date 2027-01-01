@@ -48,7 +48,7 @@ describe("dayRequests", () => {
   const trip = { ...dayDefaults, start, date: tomorrow, time: "09:00" };
 
   it("mixes rides by train and loops", () => {
-    const requests = dayRequests(trip);
+    const requests = dayRequests({ ...trip, train: "any" });
     expect(requests.map((r) => [r.kind, r.maxProposals])).toEqual([
       ["one-way", 3],
       ["day-loop", 2],
@@ -61,9 +61,12 @@ describe("dayRequests", () => {
   });
 
   it("runs one search without a mix", () => {
-    const kinds = (train: "none" | "oneWay") =>
-      dayRequests({ ...trip, train }).map((r) => [r.kind, r.maxProposals]);
-    expect(kinds("none")).toEqual([["day-loop", undefined]]);
+    const kinds = (train?: "oneWay") =>
+      dayRequests({ ...trip, ...(train && { train }) }).map((r) => [
+        r.kind,
+        r.maxProposals,
+      ]);
+    expect(kinds()).toEqual([["day-loop", undefined]]);
     expect(kinds("oneWay")).toEqual([["one-way", undefined]]);
   });
 

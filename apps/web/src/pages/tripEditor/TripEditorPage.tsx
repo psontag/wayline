@@ -1,4 +1,9 @@
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import {
+  useNavigate,
+  useParams,
+  useRouter,
+  useSearch,
+} from "@tanstack/react-router";
 import {
   addDays,
   addHours,
@@ -36,7 +41,7 @@ import {
   useTripWeather,
   useWeatherGrid,
 } from "../../data/queries";
-import { tripWeatherPoints } from "./stageWeather";
+import { ridesSoon, tripWeatherPoints } from "./stageWeather";
 import { TripWeatherPanel } from "./TripWeatherPanel";
 import { DayPanel } from "./DayPanel";
 import { StageProfile } from "./StageProfile";
@@ -87,6 +92,7 @@ import { tripStops } from "./tripArea";
 import { TripPanel } from "./TripPanel";
 import { PhoneTripEditor } from "./PhoneTripEditor";
 import { useIsPhone } from "../../components/useIsPhone";
+import { today } from "../../today";
 import { toHotel, useTripEditor } from "./useTripEditor";
 import { useUndoKeys } from "./useUndoKeys";
 import { type PanelView, useMapLayers, usePanelView } from "./mapView";
@@ -153,7 +159,13 @@ function TripEditor({
   const [proposedHighlighted, setProposedHighlighted] = useState(false);
   const [previewLegs, setPreviewLegs] = useState<Leg[]>();
   const [sharing, setSharing] = useState(false);
-  const [view, setView] = usePanelView();
+  const router = useRouter();
+  // Opening a day replaces the state of the history entry.
+  const [fromProposals] = useState(
+    () => !!router.history.location.state.fromProposals,
+  );
+  const onProposals = fromProposals ? () => router.history.back() : undefined;
+  const [view, setView] = usePanelView(ridesSoon(trip, today()));
   const [layers, setLayers] = useMapLayers();
   // Hour the weather map shows. Follows the ride start until moved.
   const [mapTime, setMapTime] = useState<number>();
@@ -764,6 +776,7 @@ function TripEditor({
       hovered={hoveredDay}
       onHover={setHoveredDay}
       onOpenDay={select}
+      onProposals={isPhone ? undefined : onProposals}
     />
   );
 
@@ -776,6 +789,7 @@ function TripEditor({
           trip={trip}
           editor={editor}
           onShare={canShare ? () => setSharing(true) : undefined}
+          onProposals={onProposals}
           selected={selected}
           overview={overview}
           onSelect={select}

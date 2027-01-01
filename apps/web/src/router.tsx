@@ -157,4 +157,8 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
+  interface HistoryState {
+    /** The trip was opened from its proposals, one step back. */
+    fromProposals?: boolean;
+  }
 }
