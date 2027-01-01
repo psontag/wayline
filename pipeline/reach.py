@@ -296,19 +296,6 @@ def home_times(routes, home, reverse):
     return times
 
 
-def departures(feed, trips, dates):
-    """Per timetable station, the trains that leave on the date with the fewest."""
-    counts = [defaultdict(int) for _ in dates]
-    for key, stops in trips.items():
-        # Trains that end here don't count, nor do stops only to get off.
-        leaves = {s for _, s, _, _, pickup, _ in stops[:-1] if pickup}
-        for date, count in zip(dates, counts):
-            if feed.runs(feed.trips[key][0], date):
-                for s in leaves:
-                    count[s] += 1
-    return {s: min(c.get(s, 0) for c in counts) for s in set().union(*counts)}
-
-
 # --- Matching our stations ---
 
 
@@ -344,7 +331,7 @@ def match(ours, theirs):
 
 
 def build(gtfs, stations, version, log=print, homes=HOMES):
-    """Reach files for every home station found in our stations, {file name: content}, and trains a day per station id."""
+    """Reach files for every home station found in our stations: {file name: content}."""
     t0 = time.time()
     feed = Feed(gtfs)
     served = {}
@@ -358,8 +345,6 @@ def build(gtfs, stations, version, log=print, homes=HOMES):
     by_theirs = defaultdict(list)
     for ours, theirs in ids.items():
         by_theirs[theirs].append(ours)
-    leaving = departures(feed, trips, dates.values())
-    trains = {ours: leaving.get(theirs, 0) for ours, theirs in ids.items()}
     files = {}
     for home_name in homes:
         home = next((s for s in stations if norm(s["name"]) == norm(home_name) and s["id"] in ids), None)
@@ -382,7 +367,7 @@ def build(gtfs, stations, version, log=print, homes=HOMES):
                 content[direction][day] = {o: row for theirs, row in rows.items() for o in by_theirs.get(theirs, ())}
         files[f"{home['id']}.json"] = content
         log(f"reach: {home_name}: {len(content['out']['weekday'])} stations out on weekdays, {time.time() - t0:.0f} s")
-    return files, trains
+    return files
 
 
 def gtfs_paths(cache):
@@ -412,7 +397,7 @@ def main():
     args = ap.parse_args()
     download.gtfs(args.cache)
     places = X.read_places(args.data_dir)
-    files, _ = build(gtfs_paths(args.cache), places["stations"], places["version"])
+    files = build(gtfs_paths(args.cache), places["stations"], places["version"])
     entry = write_into(args.data_dir, files)
     path = os.path.join(args.data_dir, "manifest.json")
     with open(path) as f:

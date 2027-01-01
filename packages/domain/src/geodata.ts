@@ -289,11 +289,6 @@ export type GeoStation = {
   lon: number;
   lat: number;
   nodeId: number | null;
-  /**
-   * Trains that leave here on the day type with the fewest. Missing when
-   * the timetable does not have the station.
-   */
-  trains?: number;
 };
 
 export type GeoHotel = {
