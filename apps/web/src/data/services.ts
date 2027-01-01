@@ -43,12 +43,14 @@ import { LocalRouting } from "./LocalRouting";
 import { LocalTripStore } from "./LocalTripStore";
 import type { TripGenerator } from "./TripGenerator";
 import type { TripStore } from "./TripStore";
+import { UndoStore } from "./UndoStore";
 
 /** Everything screens need from outside. Real APIs replace only this file. */
 export type Services = {
   /** Email of the logged-in user. Null without a server: all trips are mine. */
   me: () => Promise<string | null>;
   trips: TripStore;
+  undo: UndoStore;
   discarded: DiscardStore;
   generator: TripGenerator;
   routing: RoutingProvider;
@@ -120,6 +122,7 @@ export function createServices(): Services {
   return {
     me: async () => (onServer ? fetchMe() : null),
     trips,
+    undo: new UndoStore(),
     discarded: onServer ? new ApiDiscardStore() : new LocalDiscardStore(),
     generator: createTripGenerator({ dataUrl: url }),
     routing,

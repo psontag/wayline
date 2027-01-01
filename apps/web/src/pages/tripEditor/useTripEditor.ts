@@ -12,11 +12,12 @@ import {
 import type { HotelOption } from "@wayline/providers";
 import { type SaveState, useFormat } from "@wayline/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { queryKeys, useSaveTrip } from "../../data/queries";
 import { type ErrorAction, useErrorText, useFailedText } from "../../errors";
 import { useServices } from "../../data/ServicesProvider";
+import type { UndoHistory } from "../../data/UndoStore";
 import { today as localToday } from "../../today";
 import { createEditQueue } from "./editQueue";
 import {
@@ -65,6 +66,8 @@ export function toHotel({
   return hotel;
 }
 
+const noHistory: UndoHistory = { past: [], future: [] };
+
 /**
  * Edits of a trip with undo and redo. Every edit saves right away.
  * Read-only for trips shared with the user.
@@ -72,13 +75,18 @@ export function toHotel({
 export function useTripEditor(trip: Trip, readOnly = false) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
-  const { routing, lodging, snap } = useServices();
+  const { routing, lodging, snap, undo: undoStore } = useServices();
   const save = useSaveTrip();
   const client = useQueryClient();
   const errorText = useErrorText();
   const failedText = useFailedText();
-  const [past, setPast] = useState<Trip[]>([]);
-  const [future, setFuture] = useState<Trip[]>([]);
+  const [{ past, future }, showHistory] = useState(noHistory);
+  // Queued edits need the latest history, not the one they started with.
+  const history = useRef(noHistory);
+  const setHistory = useCallback((next: UndoHistory) => {
+    history.current = next;
+    showHistory(next);
+  }, []);
   const [note, setNote] = useState<EditorNote>();
   const [queue] = useState(createEditQueue);
   // Edits that run or wait.
@@ -86,8 +94,29 @@ export function useTripEditor(trip: Trip, readOnly = false) {
   // The latest saved trip. Edits start from it, so updatedAt always matches.
   const head = useRef(trip);
   useEffect(() => {
-    if (!waiting) head.current = trip;
-  }, [trip, waiting]);
+    // Right after a save, the trip can still be the one before it.
+    if (waiting || trip.updatedAt < head.current.updatedAt) return;
+    const changedElsewhere = trip.updatedAt > head.current.updatedAt;
+    head.current = trip;
+    // Undo would throw away the changes made elsewhere.
+    if (changedElsewhere) setHistory(noHistory);
+  }, [trip, waiting, setHistory]);
+
+  // The history from before a reload.
+  useEffect(() => {
+    if (readOnly) return;
+    const opened = head.current;
+    undoStore.get(opened).then(
+      (stored) => {
+        const untouched =
+          history.current === noHistory &&
+          head.current.updatedAt === opened.updatedAt;
+        if (stored && untouched) setHistory(stored);
+      },
+      // Without it, undo starts empty.
+      (error: unknown) => console.warn(error),
+    );
+  }, [undoStore, readOnly, setHistory]);
 
   const canEdit = !readOnly && !waiting;
   const saveState: SaveState = waiting
@@ -106,6 +135,9 @@ export function useTripEditor(trip: Trip, readOnly = false) {
   const store = async (next: Trip): Promise<boolean> => {
     try {
       head.current = await save.mutateAsync(next);
+      await undoStore
+        .set(head.current, history.current)
+        .catch((error: unknown) => console.warn(error));
       return true;
     } catch (error) {
       const text = errorText(error);
@@ -127,8 +159,10 @@ export function useTripEditor(trip: Trip, readOnly = false) {
 
   /** Notes an edit for undo, before it is saved. */
   const record = (before: Trip, message?: string) => {
-    setPast((p) => [...p.slice(-49), before]);
-    setFuture([]);
+    setHistory({
+      past: [...history.current.past.slice(-49), before],
+      future: [],
+    });
     if (message) {
       setNote({
         id: Date.now(),
@@ -151,16 +185,14 @@ export function useTripEditor(trip: Trip, readOnly = false) {
   const undo = () => {
     const prev = past.at(-1);
     if (!prev || !canEdit) return;
-    setPast(past.slice(0, -1));
-    setFuture([...future, trip]);
+    setHistory({ past: past.slice(0, -1), future: [...future, trip] });
     setNote(undefined);
     restore(prev);
   };
 
   /** Loads the saved trip again and drops the undo history. */
   const reload = () => {
-    setPast([]);
-    setFuture([]);
+    setHistory(noHistory);
     save.reset();
     void client.invalidateQueries({ queryKey: queryKeys.trip(trip.id) });
   };
@@ -272,8 +304,7 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     redo() {
       const next = future.at(-1);
       if (!next || !canEdit) return;
-      setFuture(future.slice(0, -1));
-      setPast([...past, trip]);
+      setHistory({ past: [...past, trip], future: future.slice(0, -1) });
       restore(next);
     },
     rename(name: string) {
