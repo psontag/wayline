@@ -182,7 +182,16 @@ export function ProposalList({
       icon={<SearchX aria-hidden />}
       title={t("others.none")}
       text={t("others.noneText", { start: request.startStation?.name ?? "" })}
-      actions={back}
+      actions={
+        <>
+          {relaxOptions(request, "avoid").map((o) => (
+            <Button key={o.change} onClick={() => onRelax(o.request)}>
+              {t("failed.relax.anyDirection")}
+            </Button>
+          ))}
+          {back}
+        </>
+      }
     />
   ) : limit ? (
     <NoResult request={request} onRelax={onRelax} limit={limit} />
@@ -702,6 +711,8 @@ function NoResult({
         return t("failed.relax.days", { count: o.value });
       case "anyBudget":
         return t("failed.relax.anyBudget");
+      case "anyDirection":
+        return t("failed.relax.anyDirection");
     }
   };
 

@@ -51,6 +51,7 @@ import {
 import { linePoints, loopsBack } from "./loops";
 import { fitRank } from "./order";
 import { Stops } from "./stops";
+import { Aim } from "./aim";
 import { Avoided } from "./avoided";
 import { corridorShare } from "./corridor";
 import { NATIONAL, REGIONAL, RouteCatalog } from "./routeCatalog";
@@ -305,6 +306,8 @@ export class Planner {
   private most = MAX_PROPOSALS;
   /** Routes this run stays away from. */
   private avoided: Avoided;
+  /** The direction this run rides in. */
+  private aim?: Aim;
   /** ms for the time limits. Stands still without time limits. */
   private clock: () => number = Date.now;
 
@@ -377,6 +380,13 @@ export class Planner {
     if (endStation === null || endStation === start) {
       return { ok: false, failedLimit: "area" };
     }
+
+    const aim = new Aim(
+      graph,
+      start,
+      endStation === undefined ? request.heading : undefined,
+    );
+    this.aim = aim;
 
     // One day from A to B: the direct path first, then longer ones.
     let totalKm = targetKm(request);
@@ -451,7 +461,9 @@ export class Planner {
               endStation === undefined ? undefined : 0,
             )
           : loopCandidates(graph, c, start, via, km);
-      const fresh = list.filter((o) => !avoided.covers(o.nodes));
+      const fresh = list.filter(
+        (o) => aim.fits(o.nodes) && !avoided.covers(o.nodes),
+      );
       return ride ? windRanked(graph, fresh, km, ride, open) : fresh;
     };
     const progress = (done: number) => {
@@ -579,7 +591,11 @@ export class Planner {
     if (!proposals.length) {
       return {
         ok: false,
-        failedLimit: avoided.hit ? "avoid" : found.failedLimit,
+        failedLimit: avoided.hit
+          ? "avoid"
+          : aim.hit
+            ? "heading"
+            : found.failedLimit,
       };
     }
     const n = proposals.length;
@@ -1320,7 +1336,7 @@ export class Planner {
         route,
         vias,
         SIGNED.vias,
-      );
+      ).filter((c) => this.aim?.fits(c.nodes) ?? true);
       // Keeps the path with the most km on the route. The asked route may
       // climb more when nothing fits the limit.
       let found: Pick | undefined;
@@ -1385,6 +1401,7 @@ export class Planner {
           Math.abs((fromStart.km[n] ?? Infinity) - half) <=
           OUT_AND_BACK.tolerance * half,
       )
+      .filter((n) => this.aim?.fits([n]) ?? true)
       .sort((a, b) => perKm(a) - perKm(b));
     const headings: number[] = [];
     for (const town of towns) {

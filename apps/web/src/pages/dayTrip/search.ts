@@ -1,5 +1,6 @@
 import { IsoDate, Place, TimeOfDay } from "@wayline/domain";
 import { z } from "zod";
+import { directions } from "../proposals/direction";
 import { trainChoices } from "./dayTrip";
 
 const DayTripSearch = z.object({
@@ -16,6 +17,8 @@ const DayTripSearch = z.object({
   start: Place.optional().catch(undefined),
   /** Default: anywhere. */
   end: Place.optional().catch(undefined),
+  /** Default: any direction. */
+  toward: z.enum(directions).optional().catch(undefined),
   /** Selected proposal id. */
   selected: z.string().optional().catch(undefined),
 });

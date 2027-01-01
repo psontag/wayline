@@ -19,7 +19,7 @@ import { useDayWind } from "../../data/queries";
 import { useFailedText } from "../../errors";
 import { useAreaShape } from "../newTrip/useAreas";
 import { type CardTag, ProposalList } from "./ProposalList";
-import { ProposalsMap } from "./ProposalsMap";
+import { type DirectionChoice, ProposalsMap } from "./ProposalsMap";
 import { useDiscarded } from "./useDiscarded";
 import { useGeneration } from "./useGeneration";
 import { useOpenProposal } from "./useOpenProposal";
@@ -41,6 +41,7 @@ export function ProposalsView({
   onRelax,
   startOf,
   wayOf,
+  direction,
   settings,
 }: {
   request: GenerateRequest;
@@ -54,6 +55,8 @@ export function ProposalsView({
   startOf?: (proposal: Proposal) => string | undefined;
   /** First tag of a card: how the train comes in on a day trip. */
   wayOf?: (proposal: Proposal) => CardTag;
+  /** Lets the user pick a direction on the map. */
+  direction?: DirectionChoice;
   /** Header and search inputs, on top of the panel. */
   settings: ReactNode;
 }) {
@@ -219,6 +222,8 @@ export function ProposalsView({
           onSelect={select}
           compact={isPhone}
           {...(middle && home && { wind: { ...middle, at: home } })}
+          {...(direction &&
+            home && { direction: { ...direction, from: home } })}
         />
       </div>
       <aside className="flex min-h-0 flex-1 flex-col border-t border-border bg-surface lg:w-panel lg:flex-none lg:border-t-0 lg:border-l">

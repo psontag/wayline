@@ -120,6 +120,16 @@ describe("relaxOptions", () => {
     expect(first?.request.hotelBudget).toBeUndefined();
   });
 
+  it("drops the direction when nothing goes there", () => {
+    const south = { ...request, heading: 180 };
+    for (const limit of ["heading", "avoid"] as const) {
+      const [first] = relaxOptions(south, limit);
+      expect(first?.change).toBe("anyDirection");
+      expect(first?.request.heading).toBeUndefined();
+      expect(relaxOptions(request, limit)).toEqual([]);
+    }
+  });
+
   it("offers nothing for a start outside the network", () => {
     expect(relaxOptions(request, "area")).toEqual([]);
   });

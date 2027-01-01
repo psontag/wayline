@@ -299,6 +299,11 @@ export const GenerateRequest = z
     /** Routes to stay away from, as encoded lines. See routeOutline(). */
     avoid: z.array(z.string()).optional(),
     /**
+     * Without an end: the ride goes this way from the start, in degrees.
+     * 0 = north, 90 = east.
+     */
+    heading: z.number().min(0).max(360).optional(),
+    /**
      * Start and end on the network at the given places, not at a station
      * nearby, e.g. to plan one day of a trip again.
      */
@@ -409,6 +414,8 @@ export type GenerateProgress = z.infer<typeof GenerateProgress>;
 export const FailedLimit = z.enum([
   /** Routes fit, but all are close to one in `avoid`. */
   "avoid",
+  /** Nothing fits in the direction of `heading`. */
+  "heading",
   "area",
   "days",
   "kmPerDay",
