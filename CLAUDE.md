@@ -47,7 +47,7 @@ Follow `docs/07-design-system.md`. Mockups are in `design/`.
 
 ## GitHub
 
-Private repo `psontag/wayline`. Use the `gh` CLI for issues, PRs and other GitHub actions.
+Public repo `psontag/wayline`, MIT license. Use the `gh` CLI for issues, PRs and other GitHub actions.
 
 Work is tracked in issues, milestones and the project board. Issues and PRs start with a plain-language summary: what was wrong or missing, how it worked, what works now. Free text, as long as needed. Technical details come after, for agents. Follow the agent workflow in `docs/11-tracking.md`: claim the issue, ask and record decisions in comments, open a PR with `Closes #<n>`. The `ship` skill has the commands.
 
