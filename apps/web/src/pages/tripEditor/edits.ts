@@ -155,10 +155,52 @@ export function withLegs(stage: Stage, legs: Leg[]): Stage {
   return { ...stage, legs, stats: statsFromLegs(legs) };
 }
 
+const sameSpot = (a: LonLat, b: LonLat) => distanceKm(a, b) < 0.001;
+
+/** Proposed legs from one point on. */
+function proposedFrom(trip: Trip, index: number, from: LonLat): Leg[] {
+  for (const stage of trip.proposed?.slice(index, index + 2) ?? []) {
+    const i = stage.legs.findIndex((leg) => sameSpot(leg.from, from));
+    if (i >= 0) return stage.legs.slice(i);
+  }
+  return [];
+}
+
+/**
+ * The legs of a stage and the next one. A stop that is not the proposed one
+ * is left out, else the route would still ride there after the stop moves
+ * on. The proposed legs come back in its place, or a new one.
+ */
+async function legsWithoutMovedStop(
+  trip: Trip,
+  index: number,
+  route: RouteFn,
+): Promise<Leg[]> {
+  const stage = trip.stages[index];
+  const proposed = trip.proposed?.[index];
+  const after = trip.stages[index + 1]?.legs ?? [];
+  const legs = [...(stage?.legs ?? []), ...after];
+  const last = stage?.legs.at(-1);
+  if (!stage || !last || !proposed) return legs;
+  if (sameSpot(stage.end.coord, proposed.end.coord)) return legs;
+  const before = stage.legs.slice(0, -1);
+  const planned = proposedFrom(trip, index, last.from);
+  const first = after[0];
+  if (!first) return planned.length ? [...before, ...planned] : legs;
+  const leg = planned[0];
+  const joined =
+    leg && sameSpot(leg.to, first.to)
+      ? [leg]
+      : await route([last.from, first.to]);
+  return [...before, ...joined, ...after.slice(1)];
+}
+
 /**
  * Moves the end of a stage to another place. The old stop becomes an
- * alternative. The route of this and the next stage is
- * kept: only the leg that passes the new place is routed again, split at it.
+ * alternative. The route of this and the next stage is kept: only the leg
+ * that passes the new place is routed again, split at it. A stop the day was
+ * moved to before leaves the route, so a place gives the same route whatever
+ * the stop was.
  */
 export async function moveStop(
   trip: Trip,
@@ -177,16 +219,20 @@ export async function moveStop(
       ...stage.end.alternatives.filter((a) => !samePlace(a, place)),
     ],
   };
-  const legs = [...stage.legs, ...(next?.legs ?? [])];
-  const points = [
-    ...legPoints(stage),
-    ...(next ? legPoints(next).slice(1) : []),
-  ];
-  const k = nearestLeg(legs, place.coord);
+  const legs = await legsWithoutMovedStop(trip, index, route);
+  const points = [stage.start.coord, ...legs.map((leg) => leg.to)];
+  // Already between two legs, e.g. the proposed stop: nothing to route.
+  const join = points.findIndex(
+    (p, i) =>
+      i > 0 && i < points.length - (next ? 1 : 0) && sameSpot(p, place.coord),
+  );
+  const k = join > 0 ? join - 1 : nearestLeg(legs, place.coord);
   const from = points[k] ?? stage.start.coord;
   const to = points[k + 1];
   const [split, hotel] = await Promise.all([
-    route(to ? [from, place.coord, to] : [from, place.coord]),
+    join > 0
+      ? legs.slice(k, k + 1)
+      : route(to ? [from, place.coord, to] : [from, place.coord]),
     next ? nearestHotel(place.coord) : undefined,
   ]);
   const [before, after] = split;

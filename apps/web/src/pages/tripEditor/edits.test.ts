@@ -160,6 +160,47 @@ describe("moveStop on a planned route", () => {
       );
     expect(Math.abs(km(next) - km(planned))).toBeLessThan(10);
   });
+
+  describe("after the stop moved before", () => {
+    const proposed: Trip = { ...planned, proposed: planned.stages };
+    const town = (name: string, coord: LonLat) => ({
+      name,
+      kind: "town" as const,
+      coord,
+    });
+    const middle = town("Mitte", at(10.6));
+    // Off the route, so a ride there and back would show in the km.
+    const north = town("Nord", [10.5, 49.2]);
+    const south = town("Süd", [10.9, 48.8]);
+    const move = (from: Trip, day: number, place: typeof north) =>
+      moveStop(from, day, place, { route, nearestHotel: async () => hotel });
+    const legsOf = (t: Trip) => t.stages.map((s) => s.legs);
+
+    it("gives the proposed route back at the proposed stop", async () => {
+      const back = await move(await move(proposed, 0, north), 0, middle);
+      expect(legsOf(back)).toEqual(legsOf(proposed));
+    });
+
+    it("gives a place the same route whatever the stop was", async () => {
+      const direct = await move(proposed, 0, south);
+      const after = await move(await move(proposed, 0, north), 0, south);
+      expect(legsOf(after)).toEqual(legsOf(direct));
+      const shown = await routedStageIfEnding(
+        await move(proposed, 0, north),
+        0,
+        south,
+        route,
+      );
+      expect(shown.distance).toBe(direct.stages[0]!.stats.distance);
+      expect(shown.nextDistance).toBe(direct.stages[1]!.stats.distance);
+    });
+
+    it("does the same on the last day", async () => {
+      const end = town("Ende", at(11.2));
+      const moved = await move(proposed, 1, south);
+      expect(legsOf(await move(moved, 1, end))).toEqual(legsOf(proposed));
+    });
+  });
 });
 
 describe("stageIfEndingAt", () => {
