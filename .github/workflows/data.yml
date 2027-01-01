@@ -1,0 +1,60 @@
+# Builds the route data next to the deploys. See "Route data" in docs/12-deploy.md.
+name: Route data
+
+on:
+  # Started by CI when a commit on main has no data yet.
+  workflow_dispatch:
+  # Builds once a month, so OSM updates come in. The other runs only read the
+  # cache: GitHub drops it after 7 days without use.
+  schedule:
+    - cron: "0 3 */3 * *"
+
+permissions:
+  contents: read
+  # Starts the deploy.
+  actions: write
+
+concurrency:
+  group: route-data
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: data
+        uses: ./.github/actions/route-data
+
+      - if: steps.data.outputs.current != 'true'
+        uses: astral-sh/setup-uv@v10.2.0
+      # osmium-tool filters the OSM file. The tippecanoe package (2.49) drops most route lines, so it is built here.
+      - if: steps.data.outputs.current != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libsqlite3-dev zlib1g-dev osmium-tool
+          git clone -q --depth 1 --branch 2.79.0 https://github.com/felt/tippecanoe.git "$RUNNER_TEMP/tippecanoe"
+          make -C "$RUNNER_TEMP/tippecanoe" -j"$(nproc)" tippecanoe
+          sudo install "$RUNNER_TEMP/tippecanoe/tippecanoe" /usr/local/bin/
+      # The downloads (8 GB) are not cached: too big for the cache and the
+      # runner disk together. Older data is removed, so only the new one is saved.
+      - if: steps.data.outputs.current != 'true'
+        run: |
+          rm -rf apps/web/public/data/latest.json apps/web/public/data/de-*
+          pipeline/build.sh
+      - if: steps.data.outputs.current != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ steps.data.outputs.path }}
+          key: ${{ steps.data.outputs.key }}
+
+      # A failed save is only a warning. Without this check, CI and this
+      # workflow would start each other forever.
+      - if: steps.data.outputs.current != 'true'
+        uses: ./.github/actions/route-data
+        with:
+          lookup-only: true
+          required: true
+      - if: steps.data.outputs.current != 'true'
+        run: gh workflow run ci.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

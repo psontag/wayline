@@ -20,12 +20,15 @@ export function Label({
   );
 }
 
-export const fieldBase = cn(
-  "h-10 w-full rounded-sm border border-border bg-surface px-3 text-base text-text tabular-nums",
+/** A field without height, side padding and font size. */
+export const fieldLook = cn(
+  "w-full rounded-sm border border-border bg-surface text-text tabular-nums",
   "transition-colors hover:border-text-muted disabled:opacity-50",
   focusRing,
   "focus-visible:outline-offset-0",
 );
+
+export const fieldBase = cn("h-10 px-3 text-base", fieldLook);
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   /** Shown above the input. */

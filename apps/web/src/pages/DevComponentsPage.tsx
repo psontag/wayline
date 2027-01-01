@@ -481,6 +481,8 @@ function Column({ theme, title }: { theme: ResolvedTheme; title: string }) {
 
       <FormDemos />
       <TripDemos />
+
+      <SortFilterDemo />
       <TripEditorParts />
       <ProposalDemos />
 
@@ -1169,6 +1171,147 @@ function TripDemos() {
       >
         <Input label={t("demo.email")} type="email" />
       </Dialog>
+    </Section>
+  );
+}
+
+/** Last changed first. */
+const filterTrips = [
+  { name: "Bamberg – Kulmbach", group: "Planned", days: 3, km: 200, up: 1900 },
+  { name: "Loop from Pforzheim", group: "Wanted", days: 1, km: 64, up: 820 },
+  { name: "Karlsruhe – Speyer", group: "Planned", days: 1, km: 58, up: 140 },
+  { name: "Würzburg – Bamberg", group: "Wanted", days: 2, km: 142, up: 760 },
+  { name: "Loop from Heidelberg", group: "Wanted", days: 1, km: 81, up: 1050 },
+] as const;
+const filterGroups = ["Planned", "Wanted"] as const;
+const filterLengths = ["Any", "One", "Several"] as const;
+const sortOrders = ["Changed", "Short", "Flat"] as const;
+
+/** The pattern from "Sort and filter" in the design system. */
+function SortFilterDemo() {
+  const { t } = useTranslation("devComponents");
+  const format = useFormat();
+  const [q, setQ] = useState("");
+  const [length, setLength] = useState<string>("Any");
+  const [group, setGroup] = useState<string>();
+  const [sort, setSort] = useState<string>("Changed");
+
+  const found = filterTrips.filter(
+    (trip) =>
+      trip.name.toLowerCase().includes(q.trim().toLowerCase()) &&
+      (length === "Any" || (length === "One") === (trip.days === 1)),
+  );
+  const inGroup = (name?: string) =>
+    found.filter((trip) => !name || trip.group === name);
+  const shown = inGroup(group);
+  if (sort !== "Changed") {
+    const value = (trip: (typeof shown)[number]) =>
+      sort === "Short" ? trip.km : trip.up;
+    shown.sort((a, b) => value(a) - value(b) || a.name.localeCompare(b.name));
+  }
+
+  return (
+    <Section title={t("section.sortFilter")}>
+      <div className="max-w-panel overflow-hidden rounded-lg border border-border bg-surface">
+        <PanelHeader
+          title={t("demo.filterTitle")}
+          notice={
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    type="search"
+                    aria-label={t("demo.filterSearch")}
+                    placeholder={t("demo.filterSearch")}
+                    value={q}
+                    onChange={(event) => setQ(event.target.value)}
+                  />
+                </div>
+                <div className="shrink-0">
+                  <Select
+                    aria-label={t("demo.filterLength")}
+                    value={length}
+                    onValueChange={setLength}
+                    options={filterLengths.map((value) => ({
+                      value,
+                      label: t(`demo.filterLength${value}`),
+                    }))}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <Chip selected={!group} onClick={() => setGroup(undefined)}>
+                  {t("demo.filterCount", {
+                    name: t("demo.filterAll"),
+                    count: found.length,
+                  })}
+                </Chip>
+                {filterGroups.map((name) => (
+                  <Chip
+                    key={name}
+                    selected={group === name}
+                    onClick={() => setGroup(name)}
+                  >
+                    {t("demo.filterCount", {
+                      name: t(`demo.filter${name}`),
+                      count: inGroup(name).length,
+                    })}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+          }
+        />
+        {shown.length > 0 ? (
+          <PanelSection
+            icon="days"
+            title={t("demo.filterTitle")}
+            summary={t("demo.filterTrips", { count: shown.length })}
+          >
+            <div className="self-end">
+              <Select
+                size="sm"
+                aria-label={t("demo.sortLabel")}
+                value={sort}
+                onValueChange={setSort}
+                options={sortOrders.map((value) => ({
+                  value,
+                  label: t(`demo.sort${value}`),
+                }))}
+              />
+            </div>
+            <PickList
+              aria-label={t("demo.filterTitle")}
+              onPick={() => undefined}
+              options={shown.map((trip) => ({
+                id: trip.name,
+                title: trip.name,
+                detail: [
+                  t("demo.filterDays", { count: trip.days }),
+                  format.distance(trip.km * 1000),
+                  format.elevation(trip.up),
+                ].join(" · "),
+              }))}
+            />
+          </PanelSection>
+        ) : (
+          <div className="flex flex-col items-start gap-3 p-4">
+            <p className="text-sm text-text-muted" role="status">
+              {t("demo.filterNothing")}
+            </p>
+            <Button
+              size="sm"
+              onClick={() => {
+                setQ("");
+                setLength("Any");
+                setGroup(undefined);
+              }}
+            >
+              {t("demo.filterClear")}
+            </Button>
+          </div>
+        )}
+      </div>
     </Section>
   );
 }
