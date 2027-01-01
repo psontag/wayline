@@ -4,11 +4,12 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { queryKeys, useDeleteTrip, useSaveTrip } from "../../data/queries";
 import { useServices } from "../../data/ServicesProvider";
-import { downloadTripGpx } from "../../data/gpx";
+import { exportGpx } from "../../data/gpx";
 import { useFailedText } from "../../errors";
 import { today as localToday } from "../../today";
 
-type Note = { id: number; message: string; onUndo?: () => void };
+type NoteAction = { label: string; onClick: () => void };
+type Note = { id: number; message: string; action?: NoteAction };
 
 /**
  * Actions on one or more trips, each with Undo. Deleting hides the trips at
@@ -27,8 +28,13 @@ export function useTripActionsState() {
   const [busy, setBusy] = useState(false);
   const pending = useRef<string[]>([]);
 
-  const show = (message: string, onUndo?: () => void) =>
-    setNote({ id: Date.now(), message, ...(onUndo && { onUndo }) });
+  const show = (message: string, action?: NoteAction) =>
+    setNote({ id: Date.now(), message, ...(action && { action }) });
+
+  const undoAction = (onClick: () => void): NoteAction => ({
+    label: t("note.undo"),
+    onClick,
+  });
 
   const unhide = (ids: string[]) =>
     setHidden((old) => new Set([...old].filter((id) => !ids.includes(id))));
@@ -46,8 +52,11 @@ export function useTripActionsState() {
     show(failedText(t("note.deleteFailed", { count: failed.length }), reason));
   };
 
-  /** Loads, changes and saves trips one by one. */
-  const run = async (jobs: (() => Promise<unknown>)[]) => {
+  /** Runs jobs on trips one by one. */
+  const run = async (
+    jobs: (() => Promise<unknown>)[],
+    failedKey: "note.changeFailed" | "note.exportFailed" = "note.changeFailed",
+  ) => {
     setBusy(true);
     let error: unknown;
     let failed = 0;
@@ -61,7 +70,7 @@ export function useTripActionsState() {
     }
     setBusy(false);
     if (failed) {
-      show(failedText(t("note.changeFailed", { count: failed }), error));
+      show(failedText(t(failedKey, { count: failed }), error));
     }
     return failed === 0;
   };
@@ -95,7 +104,7 @@ export function useTripActionsState() {
         changes.push({ before, after });
       }),
     );
-    if (ok) show(message, undo);
+    if (ok) show(message, undoAction(undo));
   };
 
   return {
@@ -137,13 +146,28 @@ export function useTripActionsState() {
       void flush();
       pending.current = ids;
       setHidden((old) => new Set([...old, ...ids]));
-      show(t("note.deleted", { count: ids.length }), () => {
-        pending.current = [];
-        unhide(ids);
-      });
+      show(
+        t("note.deleted", { count: ids.length }),
+        undoAction(() => {
+          pending.current = [];
+          unhide(ids);
+        }),
+      );
     },
-    exportGpx: (ids: string[]) =>
-      run(ids.map((id) => async () => downloadTripGpx(await load(id)))),
+    async exportGpx(ids: string[]) {
+      const loaded: Trip[] = [];
+      const ok = await run(
+        ids.map((id) => async () => loaded.push(await load(id))),
+        "note.exportFailed",
+      );
+      if (!ok) return;
+      await exportGpx(loaded, (retry) =>
+        show(t("note.gpxReady", { count: ids.length }), {
+          label: t("note.share"),
+          onClick: retry,
+        }),
+      );
+    },
   };
 }
 

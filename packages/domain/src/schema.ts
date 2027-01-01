@@ -224,6 +224,22 @@ export const Shares = z.object({
 });
 export type Shares = z.infer<typeof Shares>;
 
+/** A proposal the user doesn't want to see again. */
+export const Discarded = z.object({
+  id: z.string().min(1).max(100),
+  /** Title of its card, e.g. "Via Baunach". */
+  name: z.string().max(200),
+  /** Towns on the way. */
+  via: z.array(z.string().max(200)).max(20),
+  /** Meters */
+  distance: z.number().nonnegative(),
+  /** Its course, see routeOutline. */
+  line: z.string().min(1).max(50_000),
+  /** ISO timestamp */
+  createdAt: z.iso.datetime(),
+});
+export type Discarded = z.infer<typeof Discarded>;
+
 export const WeatherSample = z.object({
   /** Local time "YYYY-MM-DDTHH:MM" */
   time: z.string(),
@@ -280,6 +296,13 @@ export const GenerateRequest = z
     route: z.string().optional(),
     /** Fewer proposals than usual, e.g. when several requests share one list. */
     maxProposals: z.number().int().min(1).optional(),
+    /** Routes to stay away from, as encoded lines. See routeOutline(). */
+    avoid: z.array(z.string()).optional(),
+    /**
+     * Without an end: the ride goes this way from the start, in degrees.
+     * 0 = north, 90 = east.
+     */
+    heading: z.number().min(0).max(360).optional(),
     /**
      * Start and end on the network at the given places, not at a station
      * nearby, e.g. to plan one day of a trip again.
@@ -389,6 +412,10 @@ export type GenerateProgress = z.infer<typeof GenerateProgress>;
 
 /** The limit to relax when nothing fits. */
 export const FailedLimit = z.enum([
+  /** Routes fit, but all are close to one in `avoid`. */
+  "avoid",
+  /** Nothing fits in the direction of `heading`. */
+  "heading",
   "area",
   "days",
   "kmPerDay",

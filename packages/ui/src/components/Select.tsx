@@ -50,7 +50,12 @@ export function Select({
         <SelectPrimitive.Content
           position="popper"
           sideOffset={4}
-          style={{ minWidth: "var(--radix-select-trigger-width)" }}
+          collisionPadding={8}
+          // Long lists scroll instead of leaving the screen.
+          style={{
+            minWidth: "var(--radix-select-trigger-width)",
+            maxHeight: "var(--radix-select-content-available-height)",
+          }}
           className="z-popover overflow-hidden rounded-md border border-border bg-surface-raised text-text shadow-md"
         >
           <SelectPrimitive.Viewport className="p-1">

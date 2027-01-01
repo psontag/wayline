@@ -115,26 +115,17 @@ Geodata:
 
 ### Browser tests
 
-`pnpm e2e` starts Vite on port 5188 with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
+`pnpm e2e` starts Vite on a port of its own per worktree (`E2E_PORT` sets another) with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
 
-| Test | Checks |
-|---|---|
-| Plan a trip from A to B | Multi-day trip with start and end, Show trips, Open trip |
-| Plan a day trip | Start page, Tomorrow, proposals without and with train, Open trip, back to the proposals. Also on phone. |
-| Plan a multi-day trip | Home as the start, Show trips, loops and trips with a train home, At start, Open trip. Also on phone. |
-| Start at the home address | Pick an address in Settings, loops from "Home". Also on phone. |
-| Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |
-| Move a stop | Day 1 gets another stop, still there after a reload |
-| Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Opened proposals are drafts. Also on phone. |
-| Small phone | At 375 px no label on the trip forms is cut off, and the main button is in view. |
-| Next day | The app stays open overnight: Today and Tomorrow move on. Also on phone. |
-| Real map | The map service answers and the map draws. Desktop only. |
-
-- The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
-- Projects: `desktop` (1280×800) and `phone` (Pixel 7). The new trip and stop flows run on desktop only.
+- One file per flow in `apps/web/e2e/`, named after it. Put a new test in its own file, so parallel work doesn't conflict. `pnpm e2e --list` lists them all.
+- `real-map.spec.ts` checks that the map service answers and the map draws. The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
+- Projects: `desktop` (1280×800) and `phone` (Pixel 7). A test that fits only one of them skips the other.
+- `pnpm e2e:safari` runs the tests on a phone (iPhone 15) in WebKit, the engine of Safari. Claude's cloud container can't download it.
+- Import `test` and `expect` from `./helpers`. That `test` fails when the app throws or logs an error, even if the flow goes on. Messages that are fine are in `helpers.ts`.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
-- First time: `pnpm exec playwright install chromium`.
+- `pnpm e2e` downloads the browser that fits the Playwright version when it is missing. `E2E_CHROMIUM` sets the path of another one. Claude's cloud container uses its own.
+- `--headed` and `--ui` need the full browser: `pnpm exec playwright install chromium`.
 
 ## Search benchmark
 
@@ -193,6 +184,6 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
 | Trigger | Steps |
 |---|---|
-| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
-| Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
+| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines and in WebKit on a third (screenshots as the `e2e-1`, `e2e-2` and `e2e-safari` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
+| Push to `main` | Lint, typecheck, test, format check. In parallel: the browser tests. Then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |

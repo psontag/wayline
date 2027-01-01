@@ -14,12 +14,14 @@ import { moveStop } from "./edits";
 import {
   insertVia,
   isChanged,
+  legNow,
   moveVia,
   nearestLeg,
   previewVia,
   removeVia,
   revertStage,
-  spurStart,
+  viaDistances,
+  viaNow,
 } from "./routeEdits";
 
 const meta = { provider: "test", profileHash: "touring" };
@@ -38,6 +40,19 @@ function legAlong(line: LonLat[]): Leg {
 }
 
 const same = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1];
+
+/** Points every 0.01°, as on a real route. */
+const dense = (line: LonLat[]): LonLat[] =>
+  line.flatMap((b, i) => {
+    const a = line[i - 1];
+    if (!a) return [b];
+    const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.01) || 1;
+    return Array.from({ length: n }, (_, k): LonLat => {
+      if (k === n - 1) return b;
+      const part = (k + 1) / n;
+      return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+    });
+  });
 
 /**
  * Records calls. Routes are straight, or follow one of `lines` that
@@ -67,7 +82,7 @@ const stage = (id: string, lons: number[], end: string): Stage => ({
     alternatives: [],
   },
   via: [],
-  legs: lons.slice(1).map((lon, i) => straightLeg(at(lons[i]!), at(lon), meta)),
+  legs: lons.slice(1).map((lon, i) => legAlong(dense([at(lons[i]!), at(lon)]))),
   stats: parseTrip(sample).stages[0]!.stats,
 });
 
@@ -78,19 +93,22 @@ const stages = [
 const trip: Trip = { ...parseTrip(sample), stages, proposed: stages };
 
 describe("insertVia", () => {
-  it("routes only the leg it is on", async () => {
-    const tools = recorder();
-    const next = await insertVia(trip, 0, 1, at(10.3, 49.05), tools);
-    expect(tools.calls).toEqual([[at(10.2), at(10.3, 49.05), at(10.4)]]);
-    const [first] = next.stages;
-    expect(first!.legs).toHaveLength(4);
-    expect(first!.legs[0]).toBe(trip.stages[0]!.legs[0]);
-    expect(first!.legs[3]).toBe(trip.stages[0]!.legs[2]);
-    expect(first!.via.map((v) => v.coord)).toEqual([at(10.3, 49.05)]);
+  it("routes only around the point", async () => {
+    const lons = [10, 10.2, 10.4, 10.6, 10.8, 11, 11.2, 11.4];
+    const long = { ...trip, stages: [stage("a", lons, "E"), stages[1]!] };
+    const next = await insertVia(long, 0, 3, at(10.7, 49.05), recorder());
+    const [old, first] = [long.stages[0]!, next.stages[0]!];
+    // One join on each side goes. The ones after it are out of reach.
+    expect(first.legs.map((l) => l.to[0])).toEqual([
+      10.2, 10.4, 10.7, 11, 11.2, 11.4,
+    ]);
+    expect(first.legs.slice(0, 2)).toEqual(old.legs.slice(0, 2));
+    expect(first.legs.slice(-2)).toEqual(old.legs.slice(-2));
+    expect(first.via.map((v) => v.coord)).toEqual([at(10.7, 49.05)]);
     const km = (legs: Leg[]) => legs.reduce((sum, l) => sum + l.distance, 0);
-    expect(first!.stats.distance).toBeCloseTo(km(first!.legs));
-    expect(km(first!.legs)).toBeGreaterThan(km(stages[0]!.legs));
-    expect(next.stages[1]).toBe(trip.stages[1]);
+    expect(first.stats.distance).toBeCloseTo(km(first.legs));
+    expect(km(first.legs)).toBeGreaterThan(km(old.legs));
+    expect(next.stages[1]).toBe(long.stages[1]);
   });
 
   // The old route rides S → J → W → E, with W north of E. A via point V
@@ -106,21 +124,21 @@ describe("insertVia", () => {
   ];
   const loopStage: Stage = {
     ...stage("a", [10, 10.4], "E"),
-    legs: [legAlong([s, j]), legAlong([j, w]), legAlong([w, m, e])],
+    legs: [
+      [s, j],
+      [j, w],
+      [w, m, e],
+    ].map((l) => legAlong(dense(l))),
   };
   const loop: Trip = { ...trip, stages: [loopStage] };
-  const viaE = [v, e, m, w];
+  const viaE = dense([v, e, m, w]);
 
   it("drops a join the route would ride out to and back", async () => {
     const tools = recorder([viaE]);
     const next = await insertVia(loop, 0, 1, v, tools);
-    expect(tools.calls).toEqual([
-      [j, v, w],
-      [j, v, e],
-    ]);
-    const legs = next.stages[0]!.legs;
-    expect(legs[0]).toBe(loopStage.legs[0]);
-    expect(legs.map((l) => l.to)).toEqual([j, v, e]);
+    const ends = next.stages[0]!.legs.map((l) => l.to);
+    expect(ends.slice(-2)).toEqual([v, e]);
+    expect(ends).not.toContain(w);
   });
 
   it("keeps a via point the route rides out to and back", async () => {
@@ -130,8 +148,53 @@ describe("insertVia", () => {
       stages: [{ ...loopStage, via: [{ name: "", kind: "custom", coord: w }] }],
     };
     const next = await insertVia(kept, 0, 1, v, tools);
-    expect(tools.calls).toEqual([[j, v, w]]);
-    expect(next.stages[0]!.legs.map((l) => l.to)).toEqual([j, v, w, e]);
+    const ends = next.stages[0]!.legs.map((l) => l.to);
+    expect(ends.slice(-3)).toEqual([v, w, e]);
+    const preview = await previewVia(
+      kept.stages[0]!,
+      { leg: 1, from: j },
+      v,
+      tools,
+    );
+    expect(preview!.twice).toBeGreaterThan(10_000);
+  });
+
+  // The point is at the end of a dead end. A road passes 400 m before it.
+  const deadEnd = at(10.3, 49.05);
+  const road = at(10.3, 49.0464);
+  const rideBack = {
+    ...recorder(),
+    route: async (points: LonLat[]) => {
+      const [a, b] = [points[0]!, points[1]!];
+      const viaRoad = same(a, deadEnd) || same(b, deadEnd);
+      return [legAlong(dense(viaRoad ? [a, road, b] : [a, b]))];
+    },
+    snap: async (c: LonLat) => (distanceKm(c, deadEnd) < 0.1 ? deadEnd : road),
+  };
+
+  it("takes a road close by instead of riding out and back", async () => {
+    const next = await insertVia(trip, 0, 1, deadEnd, rideBack);
+    expect(next.stages[0]!.via.map((v) => v.coord)).toEqual([road]);
+  });
+
+  it("does not give up when one way has no route", async () => {
+    const tools = recorder();
+    const route = async (points: LonLat[]) => {
+      if (same(points[0]!, at(10.2))) throw new Error("No route");
+      return tools.route(points);
+    };
+    // Close to a join, so the joins next to it may go.
+    const next = await insertVia(trip, 0, 1, at(10.21, 49.1), {
+      ...tools,
+      route,
+    });
+    expect(next.stages[0]!.via).toHaveLength(1);
+    await expect(
+      insertVia(trip, 0, 1, at(10.3, 49.05), {
+        ...tools,
+        route: () => Promise.reject(new Error("No route")),
+      }),
+    ).rejects.toThrow("No route");
   });
 
   it("snaps the via point to the network", async () => {
@@ -149,34 +212,15 @@ describe("moveVia and removeVia", () => {
       added,
       0,
       at(10.3, 49.05),
-      at(10.3, 48.95),
+      at(10.3, 49.02),
       tools,
     );
-    expect(moved.stages[0]!.via.map((v) => v.coord)).toEqual([at(10.3, 48.95)]);
-    expect(moved.stages[0]!.legs).toHaveLength(4);
-    const removed = await removeVia(moved, 0, at(10.3, 48.95), tools);
+    expect(moved.stages[0]!.via.map((v) => v.coord)).toEqual([at(10.3, 49.02)]);
+    expect(moved.stages[0]!.legs).toHaveLength(2);
+    const removed = await removeVia(moved, 0, at(10.3, 49.02), tools);
     expect(removed.stages[0]!.via).toEqual([]);
-    expect(removed.stages[0]!.legs).toHaveLength(3);
-    expect(tools.calls.at(-1)).toEqual([at(10.2), at(10.4)]);
-  });
-});
-
-describe("spurStart", () => {
-  const leg = (coords: LonLat[]): Leg => ({
-    ...straightLeg(coords[0]!, coords.at(-1)!, meta),
-    geometry: encodeLine(coords),
-  });
-
-  it("finds where a route rides out and back to a via point", () => {
-    const before = leg([at(10), at(10.1), at(10.1, 49.01)]);
-    const after = leg([at(10.1, 49.01), at(10.1), at(10.2)]);
-    expect(spurStart(before, after)).toEqual(at(10.1));
-  });
-
-  it("is undefined when the route goes on", () => {
-    const before = leg([at(10), at(10.1)]);
-    const after = leg([at(10.1), at(10.2)]);
-    expect(spurStart(before, after)).toBeUndefined();
+    expect(removed.stages[0]!.legs).toHaveLength(1);
+    expect(tools.calls.at(-1)).toEqual([at(10), at(10.6)]);
   });
 });
 
@@ -218,13 +262,14 @@ describe("previewVia", () => {
     const tools = recorder();
     const preview = await previewVia(
       stages[0]!,
-      { leg: 1 },
+      { leg: 1, from: at(10.3) },
       at(10.3, 49.05),
       tools,
     );
-    expect(tools.calls.at(-1)).toEqual([at(10.2), at(10.3, 49.05), at(10.4)]);
-    expect(preview?.line[0]).toEqual(at(10.2));
-    expect(preview?.line.at(-1)).toEqual(at(10.4));
+    expect(tools.calls).toContainEqual([at(10.2), at(10.3, 49.05)]);
+    expect(preview?.twice).toBe(0);
+    expect(preview?.line[0]).toEqual(at(10));
+    expect(preview?.line.at(-1)).toEqual(at(10.6));
     expect(preview?.distance).toBeGreaterThan(0);
   });
 
@@ -238,7 +283,10 @@ describe("previewVia", () => {
       at(10.3, 49),
       tools,
     );
-    expect(tools.calls.at(-1)).toEqual([at(10.2), at(10.3, 49), at(10.4)]);
+    expect(tools.calls).toEqual([
+      [at(10), at(10.3, 49)],
+      [at(10.3, 49), at(10.6)],
+    ]);
     // Back on the straight line: shorter than the detour it replaces.
     expect(preview?.distance).toBeLessThan(0);
   });
@@ -267,5 +315,39 @@ describe("nearestLeg", () => {
 
   it("gives nothing without lines", () => {
     expect(nearestLeg([], at(10))).toBeUndefined();
+  });
+});
+
+describe("viaDistances", () => {
+  it("counts all legs up to a via point, not one per via point", async () => {
+    const added = await insertVia(trip, 0, 2, at(10.5, 49.05), recorder());
+    const s = added.stages[0]!;
+    expect(s.via).toHaveLength(1);
+    const [first, second] = s.legs;
+    expect(viaDistances(s)).toEqual([first!.distance + second!.distance]);
+  });
+});
+
+describe("edits behind another edit", () => {
+  const tools = recorder();
+
+  it("find the leg that was dragged", async () => {
+    const one = await insertVia(trip, 0, 0, at(10.1, 49.05), tools);
+    const two = await insertVia(one, 0, 0, at(10.05, 49.05), tools);
+    const [before, now] = [one.stages[0]!, two.stages[0]!];
+    // Leg 0 became two, so leg 2 is leg 3 now.
+    expect(now.legs).toHaveLength(4);
+    expect(legNow(before, now, { leg: 2, from: at(10.5) })).toBe(3);
+    expect(legNow(before, now, { leg: 0, from: at(10.01) })).toBe(0);
+    expect(legNow(before, now, { leg: 0, from: at(10.09, 49.05) })).toBe(1);
+    expect(legNow(before, before, { leg: 1, from: at(10.3) })).toBe(1);
+  });
+
+  it("find a via point that moved", async () => {
+    const one = await insertVia(trip, 0, 1, at(10.3, 49.05), tools);
+    const two = await moveVia(one, 0, at(10.3, 49.05), at(10.3, 48.95), tools);
+    const [a, b] = [one.stages[0]!, two.stages[0]!];
+    expect(viaNow(a, b, at(10.3, 49.05))).toEqual(at(10.3, 48.95));
+    expect(viaNow(a, a, at(10.3, 49.05))).toEqual(at(10.3, 49.05));
   });
 });

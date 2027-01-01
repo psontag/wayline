@@ -64,12 +64,14 @@
   },
   "profile": {
     "title": "Day {{day}} · {{from}} → {{to}}",
+    "title_oneDay": "{{from}} → {{to}}",
     "tripTitle": "Whole trip · {{from}} → {{to}}",
     "tripLabel": "Elevation of the whole trip. Highest point {{elevation}} at {{distance}}.",
     "totals": "{{distance}} · {{ascent}}",
     "at": "{{distance}} · {{elevation}}",
     "atWithTime": "{{distance}} · {{elevation}} · {{time}}",
     "label": "Elevation of day {{day}}. Highest point {{elevation}} at {{distance}}.",
+    "label_oneDay": "Elevation of the ride. Highest point {{elevation}} at {{distance}}.",
     "noStartDate": "Set a start date to see the weather.",
     "forecastFrom": "Forecast from {{date}}",
     "past": "The date has passed, so there is no forecast.",
@@ -81,6 +83,7 @@
   },
   "map": {
     "label": "Map of the trip. Day {{day}} is selected.",
+    "label_oneDay": "Map of the trip",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "selectStage": "Day {{day}}: {{place}}",
@@ -103,6 +106,7 @@
     "routeHere": "Route via here",
     "off": "{{distance}} off the route",
     "endDay": "End day {{day}} here",
+    "endDay_oneDay": "End the ride here",
     "startDay": "Start day {{day}} here",
     "townDetail_zero": "{{distance}} away · no hotels",
     "townDetail_one": "{{distance}} away · {{count}} hotel",
@@ -114,6 +118,7 @@
     "title_one": "{{name}} · {{count}} hotel",
     "title_other": "{{name}} · {{count}} hotels",
     "day": "Day {{day}}: {{delta}}",
+    "day_oneDay": "{{delta}}",
     "routing": "Finding the route…",
     "failed": "No route found",
     "click": "Click to stop here",
@@ -129,13 +134,17 @@
     "done": "Done",
     "delta": "{{distance}} · {{ascent}}",
     "more": "+{{value}}",
-    "less": "−{{value}}"
+    "less": "−{{value}}",
+    "twice": "Rides {{distance}} twice"
   },
   "note": {
     "nextStage": "Day {{day}} now starts in {{place}} and is {{distance}}.",
     "lastStage": "Day {{day}} now ends in {{place}}.",
+    "lastStage_oneDay": "The ride now ends in {{place}}.",
     "routeChanged": "Day {{day}} is now {{distance}}. Arrival, weather and alternatives are updated.",
+    "routeChanged_oneDay": "The ride is now {{distance}}. Arrival, weather and alternatives are updated.",
     "reverted": "Day {{day}} is back as proposed.",
+    "reverted_oneDay": "The ride is back as proposed.",
     "reversed": "The trip now runs the other way round.",
     "startMoved": "The trip now starts at {{time}}.",
     "dateMoved": "The trip now starts on {{date}}.",
@@ -229,7 +238,6 @@
     "pause": "Pause"
   },
   "tripWeather": {
-    "rain": "Rain",
     "rainDays_one": "Rain on day {{days}}",
     "rainDays_other": "Rain on days {{days}}",
     "at": "Day {{day}} · {{time}} · {{distance}}"
@@ -298,6 +306,9 @@
     "noForecast": "No forecast",
     "leastHeadwind": "Least headwind",
     "other": "Other date",
+    "change": "{{date}}, change the date",
+    "start": "Start",
+    "startTime": "Start time",
     "ridden": "Did you ride it?",
     "riddenYes": "Yes",
     "riddenNo": "No"

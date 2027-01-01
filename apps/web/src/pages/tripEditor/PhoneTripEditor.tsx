@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { downloadTripGpx } from "../../data/gpx";
+import { exportGpx } from "../../data/gpx";
 import {
   type MapAlternative,
   type MapPadding,
@@ -56,6 +56,7 @@ export type PhoneTripEditorProps = {
   /** Layers the user can turn on and off, and the weather. */
   mapLayers: Pick<
     TripMapProps,
+    | "findingStops"
     | "stations"
     | "network"
     | "weather"
@@ -240,7 +241,7 @@ function PhoneHeader({
         )}
         <MenuItem
           icon={<Download aria-hidden />}
-          onSelect={() => downloadTripGpx(trip)}
+          onSelect={() => void exportGpx([trip])}
         >
           {t("header.exportGpx")}
         </MenuItem>

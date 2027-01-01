@@ -6,6 +6,7 @@ import {
   ridingHours,
   routePoints,
   type Stage,
+  stageStartTime,
   type Trip,
 } from "@wayline/domain";
 import {
@@ -25,8 +26,10 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useWeather } from "../../data/queries";
 import { BookingLink } from "./BookingLink";
+import { DayTripHeader } from "./DayTripHeader";
 import { DestinationSection } from "./DestinationSection";
 import { HotelChoices } from "./HotelChoices";
+import { viaDistances } from "./routeEdits";
 import { StageChange } from "./StageChange";
 import { dayWarnings, stageWind } from "./stageWeather";
 import { hasMovableDestination } from "./stopChoices";
@@ -41,6 +44,7 @@ export function DayPanel({
   editor,
   onSelect,
   onBack,
+  onProposals,
   onHoverClimb,
   highlightedClimb,
   onHighlightProposed,
@@ -58,6 +62,8 @@ export function DayPanel({
   editor: TripEditorState;
   onSelect: (index: number) => void;
   onBack: () => void;
+  /** One-day trips: back to the proposals the trip was opened from. */
+  onProposals?: (() => void) | undefined;
   /** Climb of the day under the pointer. */
   onHoverClimb?: (index: number | undefined) => void;
   /** Climb to show stronger, e.g. the one under the chart crosshair. */
@@ -87,81 +93,95 @@ export function DayPanel({
     format.date(localTimeToDate(addDays(trip.startDate, index)));
   const { surface } = stage.stats;
 
+  const stats = (
+    <>
+      <Stat
+        icon="distance"
+        label={t("summary.distance")}
+        value={format.distance(stage.stats.distance)}
+      />
+      <Stat
+        icon="ascent"
+        label={t("summary.ascent")}
+        value={format.elevation(stage.stats.ascent)}
+      />
+      <Stat
+        icon="ridingTime"
+        label={t("summary.ridingTime")}
+        value={format.duration(
+          ridingHours(stage.stats, trip.settings.avgSpeed),
+        )}
+      />
+    </>
+  );
+
   return (
     <>
-      <PanelHeader
-        nav={
-          <>
-            <Button variant="ghost" size="sm" onClick={onBack}>
-              <ChevronLeft aria-hidden />
-              {t("panel.allDays")}
-            </Button>
-            <div className="flex-1" />
-            <div
-              role="group"
-              aria-label={t("panel.days")}
-              className="flex gap-1"
-            >
-              {trip.stages.map((s, i) => (
-                <Chip
-                  key={s.id}
-                  selected={i === index}
-                  aria-label={t("panel.day", { day: i + 1 })}
-                  onClick={() => onSelect(i)}
-                >
-                  {i + 1}
-                </Chip>
-              ))}
-            </div>
-          </>
-        }
-        color={index % 2 ? "stage-b" : "stage-a"}
-        eyebrow={
-          date
-            ? t("day.eyebrowDate", {
-                day: index + 1,
-                date,
-                from: stage.start.name,
-              })
-            : t("day.eyebrow", { day: index + 1, from: stage.start.name })
-        }
-        title={t("day.title", { place: stage.end.name })}
-        stats={
-          <>
-            <Stat
-              icon="distance"
-              label={t("summary.distance")}
-              value={format.distance(stage.stats.distance)}
+      {trip.stages.length === 1 ? (
+        <DayTripHeader
+          trip={trip}
+          editor={editor}
+          stats={stats}
+          onHighlightProposed={onHighlightProposed}
+          onProposals={onProposals}
+        />
+      ) : (
+        <PanelHeader
+          nav={
+            <>
+              <Button variant="ghost" size="sm" onClick={onBack}>
+                <ChevronLeft aria-hidden />
+                {t("panel.allDays")}
+              </Button>
+              <div className="flex-1" />
+              <div
+                role="group"
+                aria-label={t("panel.days")}
+                className="flex gap-1"
+              >
+                {trip.stages.map((s, i) => (
+                  <Chip
+                    key={s.id}
+                    selected={i === index}
+                    aria-label={t("panel.day", { day: i + 1 })}
+                    onClick={() => onSelect(i)}
+                  >
+                    {i + 1}
+                  </Chip>
+                ))}
+              </div>
+            </>
+          }
+          color={index % 2 ? "stage-b" : "stage-a"}
+          eyebrow={
+            date
+              ? t("day.eyebrowDate", {
+                  day: index + 1,
+                  date,
+                  from: stage.start.name,
+                })
+              : t("day.eyebrow", { day: index + 1, from: stage.start.name })
+          }
+          title={t("day.title", { place: stage.end.name })}
+          stats={stats}
+          notice={
+            <StageChange
+              trip={trip}
+              index={index}
+              editor={editor}
+              onHighlight={onHighlightProposed}
             />
-            <Stat
-              icon="ascent"
-              label={t("summary.ascent")}
-              value={format.elevation(stage.stats.ascent)}
-            />
-            <Stat
-              icon="ridingTime"
-              label={t("summary.ridingTime")}
-              value={format.duration(
-                ridingHours(stage.stats, trip.settings.avgSpeed),
-              )}
-            />
-          </>
-        }
-        notice={
-          <StageChange
-            trip={trip}
-            index={index}
-            editor={editor}
-            onHighlight={onHighlightProposed}
-          />
-        }
-      />
+          }
+        />
+      )}
       {chart && <div className="border-b border-border p-4">{chart}</div>}
       {isFirst && there.shown && (
         <PanelSection
           icon="trains"
           title={t("section.gettingThere")}
-          summary={t("trains.arriveBy", { time: trip.settings.startTime })}
+          summary={t("trains.arriveBy", {
+            time: stageStartTime(trip.settings, 0),
+          })}
           collapsible
         >
           <TrainOptions
@@ -277,10 +297,7 @@ function ViaList({
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
-  // Via point i is where leg i ends.
-  const at = stage.via.map((_, i) =>
-    stage.legs.slice(0, i + 1).reduce((sum, leg) => sum + leg.distance, 0),
-  );
+  const at = viaDistances(stage);
   return (
     <ul aria-label={t("via.list")} className="flex flex-col gap-1">
       {stage.via.map((via, i) => {

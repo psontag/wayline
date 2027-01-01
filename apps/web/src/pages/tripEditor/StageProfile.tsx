@@ -29,6 +29,7 @@ import { useTranslation } from "react-i18next";
 import { dayBreaks } from "../proposals/proposalView";
 import { isChanged } from "./routeEdits";
 import { proposedSection } from "./proposedSection";
+import { dayContext } from "./stageWeather";
 import { profilePoints } from "./surfaceProfile";
 
 export type StageProfileProps = {
@@ -163,7 +164,11 @@ export function StageProfile({
   };
   const label = overview
     ? t("profile.tripLabel", highestAt)
-    : t("profile.label", { day: index + 1, ...highestAt });
+    : t("profile.label", {
+        context: dayContext(trip),
+        day: index + 1,
+        ...highestAt,
+      });
   const last = trip.stages.at(-1) ?? stage;
   const title = overview
     ? t("profile.tripTitle", {
@@ -171,6 +176,7 @@ export function StageProfile({
         to: last.end.name,
       })
     : t("profile.title", {
+        context: dayContext(trip),
         day: index + 1,
         from: stage.start.name,
         to: stage.end.name,

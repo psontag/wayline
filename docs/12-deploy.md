@@ -4,7 +4,7 @@ Every push to `main` deploys the app to `https://wayline-api.<subdomain>.workers
 
 ## What the pipeline does
 
-1. Lint, typecheck, test.
+1. Lint, typecheck, test, format check. In parallel: the browser tests. If anything fails, nothing deploys.
 2. Restores the route data of this pipeline version from the cache. If there is none, it starts the data workflow and skips the deploy.
 3. Runs `apps/api/scripts/setup-cloudflare.ts`. It finds or creates, by name:
    - the D1 database `wayline`

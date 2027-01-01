@@ -12,12 +12,14 @@ import {
 import type { HotelOption } from "@wayline/providers";
 import { type SaveState, useFormat } from "@wayline/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { queryKeys, useSaveTrip } from "../../data/queries";
 import { type ErrorAction, useErrorText, useFailedText } from "../../errors";
 import { useServices } from "../../data/ServicesProvider";
+import type { UndoHistory } from "../../data/UndoStore";
 import { today as localToday } from "../../today";
+import { createEditQueue } from "./editQueue";
 import {
   type ChoiceStages,
   type HotelFn,
@@ -29,14 +31,17 @@ import {
 } from "./edits";
 import {
   insertVia,
+  legNow,
   moveVia,
+  type NewVia,
   previewVia,
   type ViaTarget,
   removeVia,
   revertStage,
-  type RouteTools,
+  viaNow,
 } from "./routeEdits";
-import { withRideStart } from "./stageWeather";
+import type { RouteTools } from "./routeThrough";
+import { dayContext, withRideStart } from "./stageWeather";
 
 /** Message after an edit or a failed save, with an optional action. */
 export type EditorNote = {
@@ -61,6 +66,8 @@ export function toHotel({
   return hotel;
 }
 
+const noHistory: UndoHistory = { past: [], future: [] };
+
 /**
  * Edits of a trip with undo and redo. Every edit saves right away.
  * Read-only for trips shared with the user.
@@ -68,44 +75,94 @@ export function toHotel({
 export function useTripEditor(trip: Trip, readOnly = false) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
-  const { routing, lodging, snap } = useServices();
+  const { routing, lodging, snap, undo: undoStore } = useServices();
   const save = useSaveTrip();
   const client = useQueryClient();
   const errorText = useErrorText();
   const failedText = useFailedText();
-  const [past, setPast] = useState<Trip[]>([]);
-  const [future, setFuture] = useState<Trip[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [{ past, future }, showHistory] = useState(noHistory);
+  // Queued edits need the latest history, not the one they started with.
+  const history = useRef(noHistory);
+  const setHistory = useCallback((next: UndoHistory) => {
+    history.current = next;
+    showHistory(next);
+  }, []);
   const [note, setNote] = useState<EditorNote>();
+  const [queue] = useState(createEditQueue);
+  // Edits that run or wait.
+  const [waiting, setWaiting] = useState(0);
+  // The latest saved trip. Edits start from it, so updatedAt always matches.
+  const head = useRef(trip);
+  useEffect(() => {
+    // Right after a save, the trip can still be the one before it.
+    if (waiting || trip.updatedAt < head.current.updatedAt) return;
+    const changedElsewhere = trip.updatedAt > head.current.updatedAt;
+    head.current = trip;
+    // Undo would throw away the changes made elsewhere.
+    if (changedElsewhere) setHistory(noHistory);
+  }, [trip, waiting, setHistory]);
 
-  const canEdit = !readOnly && !busy && !save.isPending;
-  const saveState: SaveState =
-    save.isPending || busy ? "saving" : save.isError ? "error" : "saved";
+  // The history from before a reload.
+  useEffect(() => {
+    if (readOnly) return;
+    const opened = head.current;
+    undoStore.get(opened).then(
+      (stored) => {
+        const untouched =
+          history.current === noHistory &&
+          head.current.updatedAt === opened.updatedAt;
+        if (stored && untouched) setHistory(stored);
+      },
+      // Without it, undo starts empty.
+      (error: unknown) => console.warn(error),
+    );
+  }, [undoStore, readOnly, setHistory]);
+
+  const canEdit = !readOnly && !waiting;
+  const saveState: SaveState = waiting
+    ? "saving"
+    : save.isError
+      ? "error"
+      : "saved";
+
+  /** Queues a job. Resolves when it is done. */
+  const enqueue = (job: () => Promise<boolean>) => {
+    setWaiting((n) => n + 1);
+    return queue.add(job).finally(() => setWaiting((n) => n - 1));
+  };
 
   /** Saves a trip. A failed save keeps a note open until it is handled. */
-  const send = (next: Trip) =>
-    save.mutate(next, {
-      onError(error) {
-        const text = errorText(error);
-        setNote({
-          id: Date.now(),
-          message:
-            text.kind === "CONFLICT"
-              ? `${text.title}. ${text.text}`
-              : failedText(t("note.saveFailed"), error, true),
-          action: text.action === "back" ? "retry" : text.action,
-          actionLabel: text.actionLabel,
-          sticky: true,
-        });
-      },
-    });
+  const store = async (next: Trip): Promise<boolean> => {
+    try {
+      head.current = await save.mutateAsync(next);
+      await undoStore
+        .set(head.current, history.current)
+        .catch((error: unknown) => console.warn(error));
+      return true;
+    } catch (error) {
+      const text = errorText(error);
+      setNote({
+        id: Date.now(),
+        message:
+          text.kind === "CONFLICT"
+            ? `${text.title}. ${text.text}`
+            : failedText(t("note.saveFailed"), error, true),
+        action: text.action === "back" ? "retry" : text.action,
+        actionLabel: text.actionLabel,
+        sticky: true,
+      });
+      return false;
+    }
+  };
 
-  // Edits start from the latest saved trip, so updatedAt always matches.
-  // Every edit keeps a draft.
-  const commit = (next: Trip, message?: string) => {
-    setPast((p) => [...p.slice(-49), trip]);
-    setFuture([]);
-    send(keepTrip(next));
+  const send = (next: Trip) => void enqueue(() => store(next));
+
+  /** Notes an edit for undo, before it is saved. */
+  const record = (before: Trip, message?: string) => {
+    setHistory({
+      past: [...history.current.past.slice(-49), before],
+      future: [],
+    });
     if (message) {
       setNote({
         id: Date.now(),
@@ -116,22 +173,26 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     }
   };
 
+  // Every edit keeps a draft.
+  const commit = (next: Trip, message?: string) => {
+    record(trip, message);
+    send(keepTrip(next));
+  };
+
   const restore = (target: Trip) =>
     send({ ...target, updatedAt: trip.updatedAt });
 
   const undo = () => {
     const prev = past.at(-1);
     if (!prev || !canEdit) return;
-    setPast(past.slice(0, -1));
-    setFuture([...future, trip]);
+    setHistory({ past: past.slice(0, -1), future: [...future, trip] });
     setNote(undefined);
     restore(prev);
   };
 
   /** Loads the saved trip again and drops the undo history. */
   const reload = () => {
-    setPast([]);
-    setFuture([]);
+    setHistory(noHistory);
     save.reset();
     void client.invalidateQueries({ queryKey: queryKeys.trip(trip.id) });
   };
@@ -142,7 +203,6 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     snap,
   };
 
-  /** Runs an edit that routes, then saves it with a note. */
   // Routing can fail, e.g. when the router is down. Nothing changes then.
   // INTERNAL is a setup problem or a bug, such as route data without
   // routing tiles: trying again won't help.
@@ -157,20 +217,31 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     });
   };
 
-  const run = async (edit: () => Promise<Trip>, note: (t: Trip) => string) => {
-    if (!canEdit) return;
-    setBusy(true);
-    try {
-      const next = await edit();
-      if (next !== trip) commit(next, note(next));
-      else {
-        setNote({ id: Date.now(), message: t("note.sameRoute") });
+  /**
+   * Runs an edit that routes, then saves it with a note. While another edit
+   * runs, it waits and then starts from the result.
+   */
+  const run = async (
+    edit: (trip: Trip) => Promise<Trip>,
+    note: (t: Trip) => string,
+  ) => {
+    if (readOnly) return;
+    await enqueue(async () => {
+      const before = head.current;
+      let next: Trip;
+      try {
+        next = await edit(before);
+      } catch (error) {
+        failed(error);
+        return true;
       }
-    } catch (error) {
-      failed(error);
-    } finally {
-      setBusy(false);
-    }
+      if (next === before) {
+        setNote({ id: Date.now(), message: t("note.sameRoute") });
+        return true;
+      }
+      record(before, note(next));
+      return store(keepTrip(next));
+    });
   };
 
   const nearestHotel: HotelFn = async (coord) => {
@@ -191,12 +262,17 @@ export function useTripEditor(trip: Trip, readOnly = false) {
           place,
           distance: format.distance(after.stats.distance),
         })
-      : t("note.lastStage", { day: index + 1, place });
+      : t("note.lastStage", {
+          context: dayContext(next),
+          day: index + 1,
+          place,
+        });
   };
 
   /** Note after a route change of one stage. */
   const routeNote = (index: number) => (next: Trip) =>
     t("note.routeChanged", {
+      context: dayContext(next),
       day: index + 1,
       distance: format.distance(next.stages[index]?.stats.distance ?? 0),
     });
@@ -228,8 +304,7 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     redo() {
       const next = future.at(-1);
       if (!next || !canEdit) return;
-      setFuture(future.slice(0, -1));
-      setPast([...past, trip]);
+      setHistory({ past: [...past, trip], future: future.slice(0, -1) });
       restore(next);
     },
     rename(name: string) {
@@ -297,14 +372,17 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     },
     /** Rides the stage another way, e.g. one of its other ways. */
     /** Takes a stop or way choice as it was previewed. */
-    takeChoice: (index: number, choice: ChoiceStages) =>
-      run(
-        () => takeChoice(trip, index, choice, nearestHotel),
+    async takeChoice(index: number, choice: ChoiceStages) {
+      // The choice was made for the trip as it is now.
+      if (!canEdit) return;
+      await run(
+        (trip) => takeChoice(trip, index, choice, nearestHotel),
         (next) =>
           next.stages[index]?.end.name === trip.stages[index]?.end.name
             ? routeNote(index)(next)
             : stopNote(index, next),
-      ),
+      );
+    },
     toggleTrain(train: Connection) {
       if (canEdit) commit(toggleTrain(trip, train));
     },
@@ -318,33 +396,54 @@ export function useTripEditor(trip: Trip, readOnly = false) {
         ? previewVia(stage, target, at, tools)
         : Promise.resolve(undefined);
     },
-    insertVia: (index: number, leg: number, at: LonLat) =>
-      run(() => insertVia(trip, index, leg, at, tools), routeNote(index)),
+    // The leg and the via point are the ones on screen. By the time the edit
+    // runs, an edit before it may have changed them.
+    insertVia: (index: number, target: NewVia, at: LonLat) =>
+      run(
+        (now) =>
+          insertVia(
+            now,
+            index,
+            legNow(trip.stages[index], now.stages[index], target),
+            at,
+            tools,
+          ),
+        routeNote(index),
+      ),
     moveVia: (index: number, coord: LonLat, at: LonLat) =>
-      run(() => moveVia(trip, index, coord, at, tools), routeNote(index)),
+      run(
+        (now) =>
+          moveVia(
+            now,
+            index,
+            viaNow(trip.stages[index], now.stages[index], coord),
+            at,
+            tools,
+          ),
+        routeNote(index),
+      ),
     removeVia: (index: number, coord: LonLat) =>
-      run(() => removeVia(trip, index, coord, tools), routeNote(index)),
+      run(
+        (now) =>
+          removeVia(
+            now,
+            index,
+            viaNow(trip.stages[index], now.stages[index], coord),
+            tools,
+          ),
+        routeNote(index),
+      ),
     revert: (index: number) =>
       run(
-        () => revertStage(trip, index, tools),
-        () => t("note.reverted", { day: index + 1 }),
+        (now) => revertStage(now, index, tools),
+        () => t("note.reverted", { context: dayContext(trip), day: index + 1 }),
       ),
-    async moveStop(index: number, place: Place) {
-      if (!canEdit) return;
-      setBusy(true);
-      try {
-        const next = await moveStop(trip, index, place, {
-          route: (points: LonLat[]) =>
-            routing.route(points, { profile: trip.settings.profile }),
-          nearestHotel,
-        });
-        commit(next, stopNote(index, next));
-      } catch (error) {
-        failed(error);
-      } finally {
-        setBusy(false);
-      }
-    },
+    moveStop: (index: number, place: Place) =>
+      run(
+        (now) =>
+          moveStop(now, index, place, { route: tools.route, nearestHotel }),
+        (next) => stopNote(index, next),
+      ),
   };
 }
 

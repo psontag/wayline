@@ -410,10 +410,18 @@ export function PlacePin() {
 }
 
 /** Short figures next to a dragged point, e.g. the change in distance. */
-export function PreviewLabel({ children }: { children: ReactNode }) {
+export function PreviewLabel({
+  children,
+  warning,
+}: {
+  children: ReactNode;
+  /** Second line, e.g. "Rides 2 km twice". */
+  warning?: string;
+}) {
   return (
-    <span className="pointer-events-none rounded-sm bg-inverse px-2 py-1 text-xs font-bold whitespace-nowrap text-on-inverse tabular-nums shadow-md">
+    <span className="pointer-events-none block rounded-sm bg-inverse px-2 py-1 text-xs font-bold whitespace-nowrap text-on-inverse tabular-nums shadow-md">
       {children}
+      {warning && <span className="block text-inverse-accent">{warning}</span>}
     </span>
   );
 }

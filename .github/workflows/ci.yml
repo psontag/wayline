@@ -38,9 +38,8 @@ jobs:
         run: pnpm build
 
   # Browser tests on the mock data, split over two machines. Screenshots are
-  # workflow artifacts.
+  # workflow artifacts. They run on main too: two green PRs can break each other.
   e2e:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -54,14 +53,33 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # No --with-deps: the runner has the libraries. The rest are fonts from a
-      # mirror that sometimes takes minutes.
-      - run: pnpm exec playwright install --only-shell chromium
+      # Downloads the browser first.
       - run: pnpm e2e --shard=${{ matrix.shard }}/2
       - if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: e2e-${{ matrix.shard }}
+          path: apps/web/e2e/out/
+          retention-days: 14
+
+  # The same tests on a phone in WebKit, the engine of Safari.
+  safari:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The runner lacks libraries that WebKit needs.
+      - run: pnpm exec playwright install --with-deps webkit
+      - run: pnpm e2e:safari
+      - if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: e2e-safari
           path: apps/web/e2e/out/
           retention-days: 14
 
@@ -113,7 +131,7 @@ jobs:
 
   # Sets up Cloudflare and deploys with the route data. See docs/12-deploy.md.
   deploy:
-    needs: [check, data]
+    needs: [check, e2e, safari, data]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.data.outputs.found == 'true'
     runs-on: ubuntu-latest
     environment: production

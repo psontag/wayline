@@ -1,9 +1,11 @@
 import {
+  bearing,
   decodeLine,
   distanceKm,
   type GenerateRequest,
   type Leg,
   type LonLat,
+  routeOutline,
   routePoints,
 } from "@wayline/domain";
 import {
@@ -15,6 +17,7 @@ import { readDataFile } from "@wayline/providers/testing";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { resetSearchCounts, searchCounts } from "../graph/dijkstra";
 import { straightLeg } from "../graph/leg";
+import { corridorShare } from "./corridor";
 import { Planners, requestBBox } from "./generate";
 
 // Frozen, so time limits never stop the search and results do not depend on
@@ -292,4 +295,80 @@ describe("Planner on the Heidelberg tiles", () => {
     expect(second.km).toEqual(first.km);
     expect(second.searches).toBeLessThan(first.searches);
   });
+
+  it.each(["day-loop", "one-way"] as const)(
+    "finds other routes until none are left: %s",
+    async (kind) => {
+      const ride: GenerateRequest = {
+        ...request,
+        kind,
+        days: 1,
+        kmPerDay: 60,
+      };
+      const planner = await new Planners(source()).for(ride);
+      const shown: string[] = [];
+      let rounds = 0;
+      for (; rounds < 20; rounds++) {
+        const result = await planner.generate({ ...ride, avoid: shown });
+        if (!result.ok) {
+          expect(result.failedLimit).toBe("avoid");
+          break;
+        }
+        const lines = result.proposals.map((p) =>
+          routeOutline(p.trip.stages.flatMap((s) => s.legs)),
+        );
+        for (const line of lines.map(decodeLine)) {
+          const ends = [line[0]!, line.at(-1)!];
+          for (const old of shown) {
+            // A bit over the limit: the planner compares straight lines
+            // between junctions.
+            expect(
+              corridorShare(line, decodeLine(old), 2, ends, 5),
+            ).toBeLessThan(0.75);
+          }
+        }
+        shown.push(...lines);
+      }
+      console.log(`${kind}: ${shown.length} routes in ${rounds} rounds`);
+      expect(rounds).toBeGreaterThan(1);
+      expect(rounds).toBeLessThan(20);
+    },
+    30_000,
+  );
+
+  it.each(["day-loop", "one-way"] as const)(
+    "rides in the asked direction: %s",
+    async (kind) => {
+      const ride: GenerateRequest = {
+        ...request,
+        kind,
+        days: 1,
+        kmPerDay: 60,
+      };
+      const planner = await new Planners(source()).for(ride);
+      const home = request.startStation!.coord;
+      const counts: Record<number, number> = {};
+      for (const heading of [0, 90, 180, 270]) {
+        const result = await planner.generate({ ...ride, heading });
+        if (!result.ok) {
+          expect(result.failedLimit).toBe("heading");
+          counts[heading] = 0;
+          continue;
+        }
+        counts[heading] = result.proposals.length;
+        for (const p of result.proposals) {
+          const line = routePoints(p.trip.stages.flatMap((s) => s.legs));
+          const far = line.reduce((a, b) =>
+            distanceKm(home, b.coord) > distanceKm(home, a.coord) ? b : a,
+          );
+          const off = Math.abs(bearing(home, far.coord) - heading);
+          expect(Math.min(off, 360 - off)).toBeLessThan(90);
+        }
+      }
+      console.log(`${kind} by heading: ${JSON.stringify(counts)}`);
+      const found = Object.values(counts).filter((n) => n > 0);
+      expect(found.length).toBeGreaterThanOrEqual(3);
+    },
+    30_000,
+  );
 });

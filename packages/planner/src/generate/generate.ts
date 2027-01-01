@@ -51,6 +51,8 @@ import {
 import { linePoints, loopsBack } from "./loops";
 import { fitRank } from "./order";
 import { Stops } from "./stops";
+import { Aim } from "./aim";
+import { Avoided } from "./avoided";
 import { corridorShare } from "./corridor";
 import { NATIONAL, REGIONAL, RouteCatalog } from "./routeCatalog";
 import {
@@ -100,6 +102,8 @@ const FILL_TIME_MS = 1500;
 const FILL_TRIES = 60;
 /** Width of a corridor cell in km. See corridorShare. */
 const CORRIDOR_KM = 2;
+/** Share of a route that may run near one to avoid. */
+const MAX_NEAR_AVOIDED = 0.6;
 /** Near both ends of a route, all routes share a corridor. */
 const CORRIDOR_ENDS = { share: 0.08, minKm: 5 };
 /** Via gap as a share of the trip, for short trips. */
@@ -300,6 +304,10 @@ export class Planner {
   /** Proposals this run looks for at least, and at most. */
   private few = PROPOSALS;
   private most = MAX_PROPOSALS;
+  /** Routes this run stays away from. */
+  private avoided: Avoided;
+  /** The direction this run rides in. */
+  private aim?: Aim;
   /** ms for the time limits. Stands still without time limits. */
   private clock: () => number = Date.now;
 
@@ -310,6 +318,11 @@ export class Planner {
   ) {
     this.stops = new Stops(graph, places);
     this.catalog = new RouteCatalog(graph.edges, routes);
+    this.avoided = this.avoidedOf([]);
+  }
+
+  private avoidedOf(lines: string[]) {
+    return new Avoided(this.graph, lines, CORRIDOR_KM, MAX_NEAR_AVOIDED);
   }
 
   /**
@@ -358,6 +371,8 @@ export class Planner {
     };
 
     const graph = this.graph;
+    const avoided = this.avoidedOf(request.avoid ?? []);
+    this.avoided = avoided;
     const costs = new Costs(graph, request);
     const start = this.startNode(request);
     if (start === undefined) return { ok: false, failedLimit: "area" };
@@ -365,6 +380,13 @@ export class Planner {
     if (endStation === null || endStation === start) {
       return { ok: false, failedLimit: "area" };
     }
+
+    const aim = new Aim(
+      graph,
+      start,
+      endStation === undefined ? request.heading : undefined,
+    );
+    this.aim = aim;
 
     // One day from A to B: the direct path first, then longer ones.
     let totalKm = targetKm(request);
@@ -395,6 +417,8 @@ export class Planner {
       const steps = chainPath(graph, [start, endStation], costs);
       if (steps) directKm = pathKm(graph, steps);
     }
+
+    avoided.penalize(costs);
 
     const total =
       MAX_TRIES + FILL_INPUTS.length * FILL_STEPS.length * FILL_TRIES;
@@ -438,7 +462,10 @@ export class Planner {
               (end) => this.stops.stationCost(end),
             )
           : loopCandidates(graph, c, start, via, km);
-      return ride ? windRanked(graph, list, km, ride, open) : list;
+      const fresh = list.filter(
+        (o) => aim.fits(o.nodes) && !avoided.covers(o.nodes),
+      );
+      return ride ? windRanked(graph, fresh, km, ride, open) : fresh;
     };
     const progress = (done: number) => {
       check();
@@ -496,7 +523,8 @@ export class Planner {
     let found: { picks: Pick[]; failedLimit: FailedLimit };
     let picks: Pick[];
     if (direct) {
-      await keep(direct);
+      const line = pathLine(graph, start, direct.steps);
+      if (!avoided.matches(line, endsKmOf(direct.km))) await keep(direct);
       found = await step("pick", () =>
         this.pick(candidates(costs), costs, request, totalKm, progress),
       );
@@ -561,7 +589,16 @@ export class Planner {
         this.outAndBack(picks, start, request, totalKm, keep),
       );
     }
-    if (!proposals.length) return { ok: false, failedLimit: found.failedLimit };
+    if (!proposals.length) {
+      return {
+        ok: false,
+        failedLimit: avoided.hit
+          ? "avoid"
+          : aim.hit
+            ? "heading"
+            : found.failedLimit,
+      };
+    }
     const n = proposals.length;
     onProgress?.({ phase: "routing", done: n, total: n });
     return {
@@ -623,7 +660,10 @@ export class Planner {
         splitSteps(parts.steps, parts.stops),
       );
       try {
-        trip = await routeTrip(trip, waypoints, ctx.routing, ctx.signal);
+        trip = await routeTrip(trip, waypoints, ctx.routing, {
+          ...(ctx.signal ? { signal: ctx.signal } : {}),
+          turns: p.turn !== undefined,
+        });
       } catch {
         // Keeps the graph path.
       }
@@ -827,6 +867,8 @@ export class Planner {
     }
     const start = c.nodes[0] ?? 0;
     const points = pathPoints(graph, start, steps);
+    const line = points.map((p) => graph.coord(p.node));
+    if (this.avoided.matches(line, endsKmOf(ck.totalKm))) return null;
     if (
       (ck.isLoop && comesBack(graph, points, ck.totalKm)) ||
       doublesBack(graph, points, ck.isLoop)
@@ -1130,6 +1172,7 @@ export class Planner {
       if (picks.length && startedAt - flavoursStart > FLAVOURS_TIME_MS) break;
       const climbing = flavour === "hilly" || (seek && flavour !== "flat");
       const costs = new Costs(graph, request, flavour, climbing);
+      this.avoided.penalize(costs);
       // Once per edge: compounding pushes late flavours into detours.
       for (const p of others()) {
         for (const s of p.steps) costs.penalty[s.edge] = VARIETY_PENALTY;
@@ -1236,7 +1279,7 @@ export class Planner {
       ? SIGNED.sizes.map((size) => sizeOf(size, SIGNED.askedAscent))
       : [];
     const line = routeLine(graph, start);
-    const endsKm = Math.max(CORRIDOR_ENDS.minKm, CORRIDOR_ENDS.share * totalKm);
+    const endsKm = endsKmOf(totalKm);
     const startedAt = this.clock();
     const inTime = () => this.clock() - startedAt < SIGNED.timeMs;
     const used = new Set(picks.flatMap((p) => p.steps.map((s) => s.edge)));
@@ -1281,6 +1324,7 @@ export class Planner {
         kmOnRoute(graph, p.steps, route) >= SIGNED.share * p.km;
       if (picks.some(rides)) continue;
       costs.penalty.fill(1);
+      this.avoided.penalize(costs);
       for (const p of picks) {
         for (const s of p.steps) costs.penalty[s.edge] = VARIETY_PENALTY;
       }
@@ -1293,7 +1337,7 @@ export class Planner {
         route,
         vias,
         SIGNED.vias,
-      );
+      ).filter((c) => this.aim?.fits(c.nodes) ?? true);
       // Keeps the path with the most km on the route. The asked route may
       // climb more when nothing fits the limit.
       let found: Pick | undefined;
@@ -1358,6 +1402,7 @@ export class Planner {
           Math.abs((fromStart.km[n] ?? Infinity) - half) <=
           OUT_AND_BACK.tolerance * half,
       )
+      .filter((n) => this.aim?.fits([n]) ?? true)
       .sort((a, b) => perKm(a) - perKm(b));
     const headings: number[] = [];
     for (const town of towns) {
@@ -1372,6 +1417,8 @@ export class Planner {
       const steps = [...out, ...back];
       const ascent = pathAscent(graph, start, steps);
       if (ascent > request.maxAscentPerDay) continue;
+      const line = pathLine(graph, start, steps);
+      if (this.avoided.matches(line, endsKmOf(totalKm))) continue;
       headings.push(heading);
       const p: Pick = {
         nodes: [start, town, start],
@@ -1408,7 +1455,7 @@ export class Planner {
     const line = routeLine(graph, start);
     const heading = (p: Path) => bearing(home, farthest(home, line(p)));
     const gapKm = Math.min(MIN_VIA_GAP_KM, VIA_GAP_SHARE * totalKm);
-    const endsKm = Math.max(CORRIDOR_ENDS.minKm, CORRIDOR_ENDS.share * totalKm);
+    const endsKm = endsKmOf(totalKm);
     const mids = (nodes: number[]) => nodes.slice(1, -1);
     let tries = 0;
 
@@ -1421,6 +1468,7 @@ export class Planner {
         maxAscentPerDay: request.maxAscentPerDay * input.ascent,
       };
       const costs = new Costs(graph, asked, undefined, seek);
+      this.avoided.penalize(costs);
       const listStart = this.clock();
       const list = candidates(costs, km);
       if (input !== FILL_INPUTS[0]) left -= this.clock() - listStart;
@@ -1490,6 +1538,15 @@ export class Planner {
       }
     }
   }
+}
+
+/** Km near both ends of a route that don't count when comparing routes. */
+function endsKmOf(totalKm: number): number {
+  return Math.max(CORRIDOR_ENDS.minKm, CORRIDOR_ENDS.share * totalKm);
+}
+
+function pathLine(graph: Graph, start: number, steps: PathStep[]): LonLat[] {
+  return pathPoints(graph, start, steps).map((p) => graph.coord(p.node));
 }
 
 /** Compares two lists of numbers, first number first. */

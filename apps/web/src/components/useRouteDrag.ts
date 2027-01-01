@@ -5,6 +5,8 @@ import type { MapLayerMouseEvent, MapRef } from "react-map-gl/maplibre";
 export type RouteDrag = {
   /** Leg that gets the new via point. */
   leg: number;
+  /** Where the line was grabbed. */
+  from: LonLat;
   at: LonLat;
 };
 
@@ -64,7 +66,7 @@ export function useRouteDrag({
    * must not show the ghost or start a drag.
    */
   pointer: RefObject<"mouse" | "touch">;
-  onDrop: (leg: number, at: LonLat) => void;
+  onDrop: (drag: RouteDrag) => void;
 }) {
   const [ghost, setGhost] = useState<LonLat>();
   const [drag, setDrag] = useState<RouteDrag>();
@@ -91,7 +93,8 @@ export function useRouteDrag({
     // Keeps the map from panning.
     event.preventDefault();
     const start = event.point;
-    let at: LonLat = [event.lngLat.lng, event.lngLat.lat];
+    const from: LonLat = [event.lngLat.lng, event.lngLat.lat];
+    let at = from;
     let moved = false;
     setGhost(undefined);
 
@@ -102,12 +105,12 @@ export function useRouteDrag({
       if (!moved) return;
       const ll = map.unproject([p.x, p.y]);
       at = [ll.lng, ll.lat];
-      setDrag({ leg, at });
+      setDrag({ leg, from, at });
     };
     const up = () => {
       stop.current?.();
       setDrag(undefined);
-      if (moved) onDrop(leg, at);
+      if (moved) onDrop({ leg, from, at });
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;

@@ -239,7 +239,7 @@ export function useGeneration(
 
   const generation =
     state?.id === id ? state.generation : (key && finished.get(key)) || start;
-  return { ...generation, cancel, retry };
+  return { ...generation, key, cancel, retry };
 }
 
 function remember(key: string, generation: Generation) {

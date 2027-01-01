@@ -1,6 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import {
   type ApiErrorBody,
+  Discarded,
   type ErrorCode,
   SCHEMA_VERSION,
   Shares,
@@ -12,6 +13,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { ZodType } from "zod";
 import { auth, type AuthBindings, type AuthVariables } from "./auth";
 import type { Db } from "./db";
+import { addDiscarded, listDiscarded, removeDiscarded } from "./discarded";
 import { cachedSiteInfo } from "./site";
 import {
   deleteTrip,
@@ -56,6 +58,8 @@ const app = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>()
   .use("/api/me", auth)
   .use("/api/trips", auth)
   .use("/api/trips/*", auth)
+  .use("/api/discarded", auth)
+  .use("/api/discarded/*", auth)
   .use("/api/site", auth)
   .get("/api/health", (c) =>
     c.json({ status: "ok", schemaVersion: SCHEMA_VERSION }),
@@ -90,6 +94,21 @@ const app = new Hono<{ Bindings: Bindings; Variables: AuthVariables }>()
       c.req.valid("json").emails,
     );
     return c.json({ emails } satisfies Shares);
+  })
+  .get("/api/discarded", async (c) =>
+    c.json(await listDiscarded(c.env.DB, c.var.email)),
+  )
+  .put("/api/discarded/:id", json(Discarded), async (c) => {
+    const route = c.req.valid("json");
+    if (route.id !== c.req.param("id")) {
+      throw new WaylineError("INVALID", "id: does not match the URL");
+    }
+    await addDiscarded(c.env.DB, c.var.email, route);
+    return c.body(null, 204);
+  })
+  .delete("/api/discarded/:id", async (c) => {
+    await removeDiscarded(c.env.DB, c.var.email, c.req.param("id"));
+    return c.body(null, 204);
   })
   .get("/api/site", async (c) => {
     const url = c.req.query("url") ?? "";

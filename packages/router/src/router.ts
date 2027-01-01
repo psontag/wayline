@@ -85,6 +85,10 @@ const NEAR_M = 100;
 /** Snap grid cells per tile side. */
 const GRID = 128;
 const M_PER_DEG = 111_195;
+/** Nodes a search takes before it checks that the target can be reached. */
+const CHECK_AFTER = 20_000;
+/** More nodes than any part of the network that one-way ways only lead out of. */
+const POCKET_NODES = 1000;
 
 const meters = (lon1: number, lat1: number, lon2: number, lat2: number) =>
   Math.hypot(
@@ -496,6 +500,57 @@ export class Router {
     return (await this.onEdge(point, maxM))?.point;
   }
 
+  /**
+   * Whether no way leads to the target from outside. One-way ways cut off
+   * small parts of the network like this. Follows the ways backwards.
+   * reached: nodes the search has seen.
+   */
+  private async cutOff(
+    target: OnEdge,
+    reached: ReadonlyMap<number, number>,
+  ): Promise<boolean> {
+    const seen = new Set<number>();
+    let next: { tile: Tile; local: number }[] = [];
+    /** False when the target is not cut off. */
+    const add = (tile: Tile, local: number) => {
+      const id = at(tile.s.ids, local);
+      if (seen.has(id)) return true;
+      seen.add(id);
+      next.push({ tile, local });
+      return !reached.has(id) && seen.size <= POCKET_NODES;
+    };
+    const { s } = target.tile;
+    if (
+      (Router.open(s, target.e, true) &&
+        !add(target.tile, at(s.from, target.e))) ||
+      (Router.open(s, target.e, false) && !add(target.tile, at(s.to, target.e)))
+    )
+      return false;
+    while (next.length) {
+      // The tile that owns a node has all its edges.
+      const heads = new Map<Tile, Set<number>>();
+      for (const node of next) {
+        const found = await this.owner(node.tile, node.local);
+        if (!found) continue;
+        const locals = heads.get(found.tile) ?? new Set();
+        heads.set(found.tile, locals.add(found.local));
+      }
+      next = [];
+      for (const [tile, locals] of heads) {
+        const { s } = tile;
+        for (let e = 0; e < s.from.length; e++) {
+          const from = at(s.from, e);
+          const to = at(s.to, e);
+          if (locals.has(to) && Router.open(s, e, true) && !add(tile, from))
+            return false;
+          if (locals.has(from) && Router.open(s, e, false) && !add(tile, to))
+            return false;
+        }
+      }
+    }
+    return true;
+  }
+
   /** Cheapest route between two points, or undefined if there is none. */
   async route(
     from: LonLat,
@@ -562,6 +617,12 @@ export class Router {
       const u = queue.pop();
       if (u === undefined || done.has(u)) continue;
       done.add(u);
+      if (
+        done.size === CHECK_AFTER &&
+        best === Infinity &&
+        (await this.cutOff(b, cost))
+      )
+        break;
       const cu = cost.get(u) ?? 0;
       const x = extra.get(u);
       if (x !== undefined && cu + x < best) {

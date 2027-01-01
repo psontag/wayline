@@ -32,6 +32,7 @@ import { useServices } from "./ServicesProvider";
 export const queryKeys = {
   me: ["me"] as const,
   trips: ["trips"] as const,
+  discarded: ["discarded"] as const,
   shares: (id: string) => ["shares", id] as const,
   trip: (id: string) => ["trip", id] as const,
   forecast: (cell: LonLat) => ["forecast", ...cell] as const,
@@ -95,11 +96,12 @@ export function useSaveTrip() {
 }
 
 export function useDeleteTrip() {
-  const { trips } = useServices();
+  const { trips, undo } = useServices();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => trips.delete(id),
     onSuccess: (_, id) => {
+      undo.delete(id).catch(console.warn);
       client.removeQueries({ queryKey: queryKeys.trip(id) });
       void client.invalidateQueries({ queryKey: queryKeys.trips });
     },

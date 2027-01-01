@@ -207,6 +207,7 @@
     "noForecast": "No forecast"
   },
   "proposalCard": {
-    "moreTags": "+{{count}}"
+    "moreTags": "+{{count}}",
+    "discard": "Discard proposal {{letter}}"
   }
 }

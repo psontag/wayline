@@ -5,23 +5,23 @@ export type PlaceBarProps = {
   title: string;
   /** The change so far, e.g. "+6 km · +120 m". Empty while routing. */
   detail?: string;
+  /** What to know before Done, e.g. "Rides 2 km twice". */
+  warning?: string;
   cancelLabel: string;
   doneLabel: string;
   onCancel: () => void;
   onDone: () => void;
-  /** Done waits, e.g. while an edit saves. */
-  busy?: boolean;
 };
 
 /** Floating bar on the map while a point is placed: what changes, Cancel, Done. */
 export function PlaceBar({
   title,
   detail,
+  warning,
   cancelLabel,
   doneLabel,
   onCancel,
   onDone,
-  busy,
 }: PlaceBarProps) {
   return (
     <div
@@ -37,11 +37,14 @@ export function PlaceBar({
         >
           {detail}
         </span>
+        <span aria-live="polite" className="text-xs text-warning tabular-nums">
+          {warning}
+        </span>
       </div>
       <Button size="sm" variant="ghost" onClick={onCancel}>
         {cancelLabel}
       </Button>
-      <Button size="sm" variant="primary" disabled={busy} onClick={onDone}>
+      <Button size="sm" variant="primary" onClick={onDone}>
         {doneLabel}
       </Button>
     </div>

@@ -354,13 +354,14 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `completed` | `CircleCheck` | Completed trips |
 | `drafts` | `FilePen` | Drafts |
 | `shared` | `Users` | Trips of friends |
+| `discarded` | `EyeOff` | Discarded routes |
 | `more` | `SlidersHorizontal` | Settings that rarely change |
 
 ### Components
 
 | Component | Use |
 |---|---|
-| `PanelHeader` | Top of the panel. Title with menu, or a sticky row with back and sibling switch above the title. Optional line above the title, stats and a notice. |
+| `PanelHeader` | Top of the panel. Title with menu, or a sticky row with back and sibling switch above the title. Optional line above the title, stats, small controls (date and start time of a day trip) and a notice. |
 | `PanelSection` | Header, notice and body. `icon` is required. |
 | `StatTile`, `ChoiceList`, `StopChoices`, `DayCard`, `LinkRow` | Content patterns above |
 | `PickList` | Framed rows that each act on click, e.g. open an area. `ChoiceList` is for picking one of several. |
@@ -499,6 +500,8 @@ The same thing always has the same name in the UI. Translations use one fixed te
 | Completed | A trip that was ridden |
 | Draft, Keep | A trip opened from a proposal, and the action that saves it for good |
 | Proposal | A generated trip before it is saved |
+| Ride this way | Search for routes in the direction of a click on the map |
+| Discard, Bring back | Hide a proposal and routes close to it from now on, and undo that later |
 | Stop | Place where a stage ends |
 | Via point | Point the user adds to change a route |
 | Day loop | A one-day ride that ends where it starts |

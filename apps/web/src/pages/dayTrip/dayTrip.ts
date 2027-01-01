@@ -1,5 +1,6 @@
 import { GenerateRequest, type Place } from "@wayline/domain";
 import { times } from "../newTrip/choices";
+import { type Direction, headingOf } from "../proposals/direction";
 
 /** any: loops and rides with a train one way. */
 export const trainChoices = ["none", "oneWay", "any"] as const;
@@ -54,6 +55,8 @@ export function dayRequests(trip: {
   ascent: number;
   train: TrainChoice;
   wind: boolean;
+  /** Counts only without an end. */
+  toward?: Direction | undefined;
 }): GenerateRequest[] {
   const train = trip.end ? "oneWay" : trip.train;
   const any = train === "any";
@@ -68,6 +71,7 @@ export function dayRequests(trip: {
       startDate: trip.date,
       startTime: trip.time,
       withWind: trip.wind,
+      ...(trip.toward && !trip.end && { heading: headingOf(trip.toward) }),
       ...(any && { maxProposals: max }),
     });
   return [

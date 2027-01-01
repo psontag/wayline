@@ -1,4 +1,5 @@
 import {
+  type Discarded,
   type GenerateRequest,
   headwindShare,
   type Proposal,
@@ -20,7 +21,14 @@ import {
   Suggestion,
   useFormat,
 } from "@wayline/ui";
-import { ArrowRight, Mountain, RotateCcw, SearchX } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Mountain,
+  RefreshCw,
+  RotateCcw,
+  SearchX,
+} from "lucide-react";
 import {
   type ReactNode,
   useLayoutEffect,
@@ -33,6 +41,7 @@ import { useTripsWeather } from "../../data/queries";
 import { stageWind } from "../tripEditor/stageWeather";
 import { useWindStart } from "../tripEditor/useWindStart";
 import { bedsNear, useTripPlaces } from "../tripEditor/stopChoices";
+import { DiscardedRoutes } from "./DiscardedRoutes";
 import { proposalLetter, routeColorAt } from "./routeColor";
 import {
   type ComparisonTag,
@@ -71,6 +80,17 @@ export type ProposalListProps = {
   /** Why saving the selected proposal failed. */
   openError?: string;
   onRelax: (request: GenerateRequest) => void;
+  /** Searches for other routes than all shown so far. */
+  onShowOthers: () => void;
+  /** Back to the list before "Show others". */
+  onBack?: () => void;
+  /** name: title of the card. */
+  onDiscard: (proposal: Proposal, name: string) => void;
+  /** A search for others in place of discarded ones runs. */
+  replacing: boolean;
+  /** All discarded routes, also from other searches. */
+  discarded: Discarded[];
+  onBringBack: (route: Discarded) => void;
   /** With several starts: where a proposal starts, and the train there. */
   startOf?: (proposal: Proposal) => string | undefined;
   /** First tag of a card: how the train comes in on a day trip. */
@@ -94,6 +114,12 @@ export function ProposalList({
   opening,
   openError,
   onRelax,
+  onShowOthers,
+  onBack,
+  onDiscard,
+  replacing,
+  discarded,
+  onBringBack,
   startOf,
   wayOf,
   also,
@@ -134,23 +160,52 @@ export function ProposalList({
     picked ? selected : undefined,
   );
 
-  const message =
-    status === "failed" && generation.failedLimit ? (
-      <NoResult
-        request={request}
-        onRelax={onRelax}
-        limit={generation.failedLimit}
-      />
-    ) : status === "error" ? (
-      <Failure retry={generation.retry} />
-    ) : status === "cancelled" && proposals.length === 0 ? (
-      <Cancelled retry={generation.retry} />
-    ) : undefined;
+  const back = onBack && (
+    <Button variant="ghost" onClick={onBack}>
+      <ArrowLeft aria-hidden />
+      {t("others.back")}
+    </Button>
+  );
+  const discardedRoutes = (open: boolean) => (
+    <DiscardedRoutes
+      routes={discarded}
+      defaultOpen={open}
+      onBringBack={onBringBack}
+    />
+  );
+  const limit = status === "failed" ? generation.failedLimit : undefined;
+  const nothingLeft =
+    limit === "avoid" ||
+    (status === "done" && proposals.length === 0 && !replacing);
+  const message = nothingLeft ? (
+    <MessagePanel
+      icon={<SearchX aria-hidden />}
+      title={t("others.none")}
+      text={t("others.noneText", { start: request.startStation?.name ?? "" })}
+      actions={
+        <>
+          {relaxOptions(request, "avoid").map((o) => (
+            <Button key={o.change} onClick={() => onRelax(o.request)}>
+              {t("failed.relax.anyDirection")}
+            </Button>
+          ))}
+          {back}
+        </>
+      }
+    />
+  ) : limit ? (
+    <NoResult request={request} onRelax={onRelax} limit={limit} />
+  ) : status === "error" ? (
+    <Failure retry={generation.retry} />
+  ) : status === "cancelled" && proposals.length === 0 ? (
+    <Cancelled retry={generation.retry} />
+  ) : undefined;
   if (message) {
     return (
       <div className="flex min-h-0 flex-1 flex-col overflow-auto">
         {settings}
         {message}
+        {nothingLeft && discardedRoutes(true)}
       </div>
     );
   }
@@ -207,6 +262,7 @@ export function ProposalList({
             onSelect={() => onSelect(p.id)}
             onHover={(hover) => onHover(hover ? p.id : undefined)}
             onHoverDay={onHoverDay}
+            onDiscard={(name) => onDiscard(p, name)}
             onOpen={() => onOpen(p)}
             opening={opening === p.id}
             openError={p.id === selected ? openError : undefined}
@@ -214,8 +270,20 @@ export function ProposalList({
             way={wayOf?.(p)}
           />
         ))}
-        {status === "running" && <ProposalCardSkeleton />}
+        {(status === "running" || replacing) && <ProposalCardSkeleton />}
+        {(status === "done" || back) && (
+          <div className="flex flex-col gap-1">
+            {status === "done" && (
+              <Button onClick={onShowOthers}>
+                <RefreshCw aria-hidden />
+                {t("others.show")}
+              </Button>
+            )}
+            {back}
+          </div>
+        )}
       </PanelSection>
+      {discardedRoutes(false)}
     </div>
   );
 }
@@ -367,6 +435,7 @@ function ProposalItem({
   onSelect,
   onHover,
   onHoverDay,
+  onDiscard,
   onOpen,
   opening,
   openError,
@@ -396,6 +465,7 @@ function ProposalItem({
   onSelect: () => void;
   onHover: (hover: boolean) => void;
   onHoverDay: (day: number | undefined) => void;
+  onDiscard: (name: string) => void;
   onOpen: () => void;
   opening: boolean;
   openError: string | undefined;
@@ -586,6 +656,7 @@ function ProposalItem({
       })}
       selected={selected}
       onSelect={onSelect}
+      onDiscard={() => onDiscard(name)}
       onHover={onHover}
       onHoverDay={onHoverDay}
     >
@@ -620,7 +691,7 @@ function NoResult({
   onRelax,
 }: {
   request: GenerateRequest;
-  limit: NonNullable<Generation["failedLimit"]>;
+  limit: Exclude<NonNullable<Generation["failedLimit"]>, "avoid">;
   onRelax: (request: GenerateRequest) => void;
 }) {
   const { t } = useTranslation("proposals");
@@ -640,6 +711,8 @@ function NoResult({
         return t("failed.relax.days", { count: o.value });
       case "anyBudget":
         return t("failed.relax.anyBudget");
+      case "anyDirection":
+        return t("failed.relax.anyDirection");
     }
   };
 

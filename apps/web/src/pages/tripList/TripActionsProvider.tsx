@@ -1,6 +1,5 @@
 import { Toast, ToastProvider, ToastViewport } from "@wayline/ui";
 import { createContext, type ReactNode, useContext } from "react";
-import { useTranslation } from "react-i18next";
 import { type TripActionsState, useTripActionsState } from "./useTripActions";
 
 const TripActionsContext = createContext<TripActionsState | null>(null);
@@ -10,7 +9,6 @@ const TripActionsContext = createContext<TripActionsState | null>(null);
  * user opens another one.
  */
 export function TripActionsProvider({ children }: { children: ReactNode }) {
-  const { t } = useTranslation("tripList");
   const actions = useTripActionsState();
   const { note } = actions;
   return (
@@ -24,9 +22,7 @@ export function TripActionsProvider({ children }: { children: ReactNode }) {
             onOpenChange={(on) => !on && actions.closeNote()}
             duration={8000}
             message={note.message}
-            {...(note.onUndo && {
-              action: { label: t("note.undo"), onClick: note.onUndo },
-            })}
+            {...(note.action && { action: note.action })}
           />
         )}
         <ToastViewport />

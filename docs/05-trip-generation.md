@@ -76,7 +76,7 @@ Search, filtering, stage cutting and ranking run on the graph, without the route
    2. Days close to their km: the day furthest off its target (km per day × day share), in bands of 25 %.
    3. Fewer stops with few hotels.
    4. Route quality: mean edge score × (1 − 0.5 × reused share).
-8. **Route** the chosen proposals on the routing tiles. Waypoints are the graph nodes between the pieces. Pieces cut at bends, so the router can't take a shortcut and follows the graph path. If routing fails, the proposal keeps the graph path.
+8. **Route** the chosen proposals on the routing tiles. Waypoints are the graph nodes between the pieces. Pieces cut at bends, so the router can't take a shortcut and follows the graph path. Where the router takes another road, it can ride to a waypoint and back on the same road. Such dead ends are cut (`spurs.ts`): up to 12 km each way, when at least 60 % of the cut is the same road there and back. Stage ends and the turn of an out and back ride stay. If routing fails, the proposal keeps the graph path.
 9. **Find hotels** at each stop from the OSM hotel data.
 10. **Tag** each proposal. See below.
 11. **Add weather** if the start date is within the forecast range.
@@ -230,6 +230,24 @@ Routes for one day of a trip, to the same stop or to another town. The editor's 
 - One route per slot, each sharing at most 40 % with the earlier ones: as long as asked, 80 %, 120 %, flattest, hilliest, through nature. A slot without a fit stays empty.
 - Flattest and hilliest keep the least or most climbing of up to 40 fitting paths.
 - Each proposal has two stages: the day, and the best path on to `nextStop`. No fill, no signed routes.
+
+## Routes to avoid
+
+A request can have `avoid`: routes shown before or discarded, as encoded lines with a point about every 500 m. The search then looks for others.
+
+- A route is dropped when more than 60 % of its km are in the corridor of one of them, in either direction. The parts near both ends don't count. See `avoided.ts`.
+- Candidates whose nodes all lie along one of them are not tried.
+- Their edges cost × 2, as those of earlier proposals.
+- Day loops: when no other loop is left, out and back rides follow.
+- When nothing is left, the failed limit is `avoid`.
+
+## Direction
+
+A request without an end can have `heading`: the way to ride from the start, in degrees from north.
+
+- A candidate fits when the middle of its nodes, without the start, lies within 45° of the heading. See `aim.ts`.
+- The wind only orders the candidates that fit.
+- When nothing fits, the failed limit is `heading`, or `avoid` when routes to avoid were dropped too.
 
 ## Open day ride
 

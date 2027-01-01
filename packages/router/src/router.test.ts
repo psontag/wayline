@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { RoutingTiles } from "@wayline/domain";
 import { describe, expect, it } from "vitest";
 import { COST_PROFILES } from "./cost";
-import { Router } from "./router";
+import { routeCounts, Router } from "./router";
 import { decodeSearch, gunzip } from "./tiles";
 
 // Two tiles of Hessen around Marburg (8.75–9.25° E, 50.75–51° N).
@@ -70,6 +70,23 @@ describe("Router", () => {
   it("returns nothing for points outside the tiles", async () => {
     const router = new Router(await index(), read);
     expect(await router.route(marburg, [7, 50])).toBeUndefined();
+  });
+
+  it("gives up early when one-way ways only lead away from the target", async () => {
+    const router = new Router(await index(), read);
+    const pocket: [number, number] = [8.7725475, 50.8149625];
+    expect(await router.route(pocket, marburg)).toBeDefined();
+    routeCounts.settled = 0;
+    expect(await router.route(marburg, pocket)).toBeUndefined();
+    // The tiles have 45,000 nodes.
+    expect(routeCounts.settled).toBeLessThan(25_000);
+  });
+
+  it("keeps searching for a target far away", async () => {
+    const router = new Router(await index(), read);
+    routeCounts.settled = 0;
+    expect(await router.route([8.77, 50.76], [9.22, 50.98])).toBeDefined();
+    expect(routeCounts.settled).toBeGreaterThan(20_000);
   });
 
   it("stops when aborted", async () => {
