@@ -322,7 +322,7 @@ export function acceptable(graph: Graph, steps: PathStep[], totalKm: number) {
 /**
  * One-way: start → via town → end station. The via town stretches the
  * trip to the target length. Best candidates first. Ends closer than
- * minKm in a straight line are skipped.
+ * minKm in a straight line are skipped. endCost: cost factor per end.
  */
 export function oneWayCandidates(
   graph: Graph,
@@ -333,6 +333,7 @@ export function oneWayCandidates(
   vias: number[],
   totalKm: number,
   minKm = Math.min(40, totalKm / 4),
+  endCost: (end: number) => number = () => 1,
 ): Candidate[] {
   // The start with the costs of this search. The ends come from the shared
   // trees, so every search picks the same ends and reuses their trees.
@@ -346,7 +347,12 @@ export function oneWayCandidates(
     const cost = shared.cost[end] ?? Infinity;
     if (cost === Infinity) continue;
     const turn = bearing(startCoord, graph.coord(end));
-    picked.push({ end, straight, bearing: turn, rate: cost / straight });
+    picked.push({
+      end,
+      straight,
+      bearing: turn,
+      rate: (cost / straight) * endCost(end),
+    });
   }
   if (picked.length * graph.nodes.length > END_WORK) {
     picked = spreadEnds(picked, totalKm);
@@ -365,7 +371,8 @@ export function oneWayCandidates(
       const quality =
         (cost / est) *
         (1 + Math.abs(est - totalKm) / totalKm) *
-        (1.5 - 0.5 * far);
+        (1.5 - 0.5 * far) *
+        endCost(end);
       out.push({ quality, nodes: [start, v, end] });
     }
   }

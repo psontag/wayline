@@ -215,12 +215,16 @@ def main():
     unpacked_mib = sum(len(b) for b in packed.values()) / 2**20
     sizes = {k: R.write_gz(os.path.join(out, "tiles", f"{k}.bin"), b) for k, b in packed.items()}
     del packed
+    gtfs = RE.gtfs_paths(args.cache)
+    reach_files, trains = RE.build(gtfs, places["stations"], version) if gtfs else ({}, {})
+    for s in places["stations"]:
+        if s["id"] in trains:
+            s["trains"] = trains[s["id"]]
+    t.step("reach")
     place_tiles = X.split_places(places, network["nodes"], tile_key)
     place_sizes = [write(os.path.join(out, "places", f"{k}.json"), p) for k, p in place_tiles.items()]
     search_size = write(os.path.join(out, "search.json"), X.search_index(places))
-    gtfs = RE.gtfs_paths(args.cache)
-    reach = RE.write_into(out, RE.build(gtfs, places["stations"], version)) if gtfs else []
-    t.step("reach")
+    reach = RE.write_into(out, reach_files)
     lons = [n["lon"] for n in network["nodes"]]
     lats = [n["lat"] for n in network["nodes"]]
     manifest = {

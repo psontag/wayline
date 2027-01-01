@@ -158,6 +158,7 @@ The live API answers one trip at a time. Train times from home to every station 
 - Some regional lines are missing, for example RB 27 at Königswinter.
 - No bike data. Long-distance trains count as "bike reservation needed".
 - The app loads `reach/<station>.json` from the manifest for the home station. The Where step uses the out times of the first day's day type. The credit shows in the map attribution while the layer is on.
+- The feeds also give the trains a day per station (`trains` in the place tiles): departures on the day type with the fewest. A station missing in the feeds has no number and counts as 20.
 - Journeys up to 12 hours, so every area of Germany has a time with at most 2 changes. Only the Ostfriesische Inseln (ferry) have none.
 
 ## Areas: BKG Reisegebiete
