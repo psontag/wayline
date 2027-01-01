@@ -160,8 +160,8 @@ BENCH_TIME_LIMITS=0 BENCH_BASE=before.json pnpm bench
 
 In CI, `.github/workflows/bench.yml` runs on PRs that change the search or the routing:
 
-- It runs the benchmark without time limits on the base and the PR and writes the table to the job summary.
-- It fails when the trip search or the router needs over 20 % more work, summed over all trips. Times don't count.
+- It runs each trip once, without time limits, on the base and the PR and writes the table to the job summary.
+- It fails when the trip search or the router needs over 20 % more work per trip on average. Times don't count.
 - It uses the route data cached on main and fails when there is none. A PR that changes `pipeline/` skips it with a warning, because its data doesn't exist yet.
 
 ## Environments

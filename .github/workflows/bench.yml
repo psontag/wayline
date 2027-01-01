@@ -62,6 +62,7 @@ jobs:
         if: steps.changed.outputs.data == 'false'
         env:
           BENCH_TIME_LIMITS: "0"
+          BENCH_RUNS: "1"
           BENCH_OUT: ${{ runner.temp }}/base.json
         run: |
           git worktree add -q "$RUNNER_TEMP/base" FETCH_HEAD
@@ -74,6 +75,7 @@ jobs:
         if: steps.changed.outputs.data == 'false'
         env:
           BENCH_TIME_LIMITS: "0"
+          BENCH_RUNS: "1"
           BENCH_BASE: ${{ runner.temp }}/base.json
           BENCH_MAX_MORE: "20"
         # With pipefail, so a failed benchmark fails the step.

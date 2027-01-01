@@ -157,21 +157,22 @@ function table(results: TripResult[], before?: BenchResult): string {
   );
 }
 
-/** Fails when the trips in both runs together need much more work than before. */
+/** Fails when a trip needs much more work than before, on average. */
 function checkWork(results: TripResult[], before: BenchResult) {
-  const sum = (trips: TripResult[], of: (t: TripResult) => number) =>
-    trips.reduce((n, t) => n + of(t), 0);
+  const old = new Map(before.trips.map((t) => [t.name, t]));
+  const pairs = results.flatMap((now) => {
+    const was = old.get(now.name);
+    return was ? [{ now, was }] : [];
+  });
+  if (!pairs.length) throw new Error("No trips to compare with.");
   const work = {
     "trip search": (t: TripResult) => t.counts.settled,
     router: (t: TripResult) => t.routed,
   };
-  const names = new Set(before.trips.map((t) => t.name));
-  const now = results.filter((t) => names.has(t.name));
-  const nowNames = new Set(now.map((t) => t.name));
-  const was = before.trips.filter((t) => nowNames.has(t.name));
-  if (!was.length) throw new Error("No trips to compare with.");
   for (const [name, of] of Object.entries(work)) {
-    const more = (sum(now, of) / sum(was, of) - 1) * 100;
+    // Not the sum: one big trip would hide the others.
+    const ratios = pairs.map(({ now, was }) => of(now) / of(was));
+    const more = (ratios.reduce((a, b) => a + b) / ratios.length - 1) * 100;
     if (more > options.maxMore)
       throw new Error(
         `The ${name} does ${more.toFixed(0)} % more work. The limit is ${options.maxMore} %.`,
