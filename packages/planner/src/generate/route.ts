@@ -7,6 +7,7 @@ import {
 import type { AbortSignalLike, RoutingProvider } from "@wayline/providers";
 import type { Graph, PathStep } from "../graph/Graph";
 import { PLAN_PROFILE } from "./search";
+import { cutSpurs } from "./spurs";
 
 /** Max gap between router waypoints on graph nodes. */
 const WAYPOINT_KM = 10;
@@ -77,12 +78,15 @@ export function stageWaypoints(
   });
 }
 
-/** Step 7: routes all stages of a trip with the router, in one call. */
+/**
+ * Step 8: routes all stages of a trip with the router, in one call. turns:
+ * the ride turns around on purpose, so dead ends stay.
+ */
 export async function routeTrip(
   trip: Trip,
   waypoints: LonLat[][],
   routing: RoutingProvider,
-  signal?: AbortSignalLike,
+  { signal, turns }: { signal?: AbortSignalLike; turns?: boolean } = {},
 ): Promise<Trip> {
   // Stage ends are shared, so the stage lists join into one.
   const points = waypoints.flatMap((w, i) => (i === 0 ? w : w.slice(1)));
@@ -95,7 +99,8 @@ export async function routeTrip(
     ...trip,
     stages: trip.stages.map((stage, i) => {
       const count = (waypoints[i]?.length ?? 1) - 1;
-      const own = legs.slice(next, (next += count));
+      const routed = legs.slice(next, (next += count));
+      const own = turns ? routed : cutSpurs(routed);
       return { ...stage, legs: own, stats: statsFromLegs(own) };
     }),
   };

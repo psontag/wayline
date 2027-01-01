@@ -643,7 +643,10 @@ export class Planner {
         splitSteps(parts.steps, parts.stops),
       );
       try {
-        trip = await routeTrip(trip, waypoints, ctx.routing, ctx.signal);
+        trip = await routeTrip(trip, waypoints, ctx.routing, {
+          ...(ctx.signal ? { signal: ctx.signal } : {}),
+          turns: p.turn !== undefined,
+        });
       } catch {
         // Keeps the graph path.
       }

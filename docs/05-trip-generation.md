@@ -76,7 +76,7 @@ Search, filtering, stage cutting and ranking run on the graph, without the route
    2. Days close to their km: the day furthest off its target (km per day × day share), in bands of 25 %.
    3. Fewer stops with few hotels.
    4. Route quality: mean edge score × (1 − 0.5 × reused share).
-8. **Route** the chosen proposals on the routing tiles. Waypoints are the graph nodes between the pieces. Pieces cut at bends, so the router can't take a shortcut and follows the graph path. If routing fails, the proposal keeps the graph path.
+8. **Route** the chosen proposals on the routing tiles. Waypoints are the graph nodes between the pieces. Pieces cut at bends, so the router can't take a shortcut and follows the graph path. Where the router takes another road, it can ride to a waypoint and back on the same road. Such dead ends are cut (`spurs.ts`): up to 12 km each way, when at least 60 % of the cut is the same road there and back. Stage ends and the turn of an out and back ride stay. If routing fails, the proposal keeps the graph path.
 9. **Find hotels** at each stop from the OSM hotel data.
 10. **Tag** each proposal. See below.
 11. **Add weather** if the start date is within the forecast range.
