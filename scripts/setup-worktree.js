@@ -66,7 +66,7 @@ if (dataOnly) process.exit(0);
 for (const path of [
   "apps/api/.dev.vars",
   "apps/web/.env.local",
-  "apps/api/.wrangler/state",
+  "apps/api/.cloudflare/state",
 ]) {
   if (!existsSync(join(main, path))) {
     console.log(`skip ${path} (missing in main checkout)`);
