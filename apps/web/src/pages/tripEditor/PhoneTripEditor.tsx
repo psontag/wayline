@@ -56,6 +56,7 @@ export type PhoneTripEditorProps = {
   /** Layers the user can turn on and off, and the weather. */
   mapLayers: Pick<
     TripMapProps,
+    | "findingStops"
     | "stations"
     | "network"
     | "weather"

@@ -12,12 +12,13 @@ import {
 import type { HotelOption } from "@wayline/providers";
 import { type SaveState, useFormat } from "@wayline/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { queryKeys, useSaveTrip } from "../../data/queries";
 import { type ErrorAction, useErrorText, useFailedText } from "../../errors";
 import { useServices } from "../../data/ServicesProvider";
 import { today as localToday } from "../../today";
+import { createEditQueue } from "./editQueue";
 import {
   type ChoiceStages,
   type HotelFn,
@@ -29,12 +30,15 @@ import {
 } from "./edits";
 import {
   insertVia,
+  legNow,
   moveVia,
+  type NewVia,
   previewVia,
   type ViaTarget,
   removeVia,
   revertStage,
   type RouteTools,
+  viaNow,
 } from "./routeEdits";
 import { dayContext, withRideStart } from "./stageWeather";
 
@@ -75,37 +79,56 @@ export function useTripEditor(trip: Trip, readOnly = false) {
   const failedText = useFailedText();
   const [past, setPast] = useState<Trip[]>([]);
   const [future, setFuture] = useState<Trip[]>([]);
-  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<EditorNote>();
+  const [queue] = useState(createEditQueue);
+  // Edits that run or wait.
+  const [waiting, setWaiting] = useState(0);
+  // The latest saved trip. Edits start from it, so updatedAt always matches.
+  const head = useRef(trip);
+  useEffect(() => {
+    if (!waiting) head.current = trip;
+  }, [trip, waiting]);
 
-  const canEdit = !readOnly && !busy && !save.isPending;
-  const saveState: SaveState =
-    save.isPending || busy ? "saving" : save.isError ? "error" : "saved";
+  const canEdit = !readOnly && !waiting;
+  const saveState: SaveState = waiting
+    ? "saving"
+    : save.isError
+      ? "error"
+      : "saved";
+
+  /** Queues a job. Resolves when it is done. */
+  const enqueue = (job: () => Promise<boolean>) => {
+    setWaiting((n) => n + 1);
+    return queue.add(job).finally(() => setWaiting((n) => n - 1));
+  };
 
   /** Saves a trip. A failed save keeps a note open until it is handled. */
-  const send = (next: Trip) =>
-    save.mutate(next, {
-      onError(error) {
-        const text = errorText(error);
-        setNote({
-          id: Date.now(),
-          message:
-            text.kind === "CONFLICT"
-              ? `${text.title}. ${text.text}`
-              : failedText(t("note.saveFailed"), error, true),
-          action: text.action === "back" ? "retry" : text.action,
-          actionLabel: text.actionLabel,
-          sticky: true,
-        });
-      },
-    });
+  const store = async (next: Trip): Promise<boolean> => {
+    try {
+      head.current = await save.mutateAsync(next);
+      return true;
+    } catch (error) {
+      const text = errorText(error);
+      setNote({
+        id: Date.now(),
+        message:
+          text.kind === "CONFLICT"
+            ? `${text.title}. ${text.text}`
+            : failedText(t("note.saveFailed"), error, true),
+        action: text.action === "back" ? "retry" : text.action,
+        actionLabel: text.actionLabel,
+        sticky: true,
+      });
+      return false;
+    }
+  };
 
-  // Edits start from the latest saved trip, so updatedAt always matches.
-  // Every edit keeps a draft.
-  const commit = (next: Trip, message?: string) => {
-    setPast((p) => [...p.slice(-49), trip]);
+  const send = (next: Trip) => void enqueue(() => store(next));
+
+  /** Notes an edit for undo, before it is saved. */
+  const record = (before: Trip, message?: string) => {
+    setPast((p) => [...p.slice(-49), before]);
     setFuture([]);
-    send(keepTrip(next));
     if (message) {
       setNote({
         id: Date.now(),
@@ -114,6 +137,12 @@ export function useTripEditor(trip: Trip, readOnly = false) {
         actionLabel: t("note.undo"),
       });
     }
+  };
+
+  // Every edit keeps a draft.
+  const commit = (next: Trip, message?: string) => {
+    record(trip, message);
+    send(keepTrip(next));
   };
 
   const restore = (target: Trip) =>
@@ -142,7 +171,6 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     snap,
   };
 
-  /** Runs an edit that routes, then saves it with a note. */
   // Routing can fail, e.g. when the router is down. Nothing changes then.
   // INTERNAL is a setup problem or a bug, such as route data without
   // routing tiles: trying again won't help.
@@ -157,20 +185,31 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     });
   };
 
-  const run = async (edit: () => Promise<Trip>, note: (t: Trip) => string) => {
-    if (!canEdit) return;
-    setBusy(true);
-    try {
-      const next = await edit();
-      if (next !== trip) commit(next, note(next));
-      else {
-        setNote({ id: Date.now(), message: t("note.sameRoute") });
+  /**
+   * Runs an edit that routes, then saves it with a note. While another edit
+   * runs, it waits and then starts from the result.
+   */
+  const run = async (
+    edit: (trip: Trip) => Promise<Trip>,
+    note: (t: Trip) => string,
+  ) => {
+    if (readOnly) return;
+    await enqueue(async () => {
+      const before = head.current;
+      let next: Trip;
+      try {
+        next = await edit(before);
+      } catch (error) {
+        failed(error);
+        return true;
       }
-    } catch (error) {
-      failed(error);
-    } finally {
-      setBusy(false);
-    }
+      if (next === before) {
+        setNote({ id: Date.now(), message: t("note.sameRoute") });
+        return true;
+      }
+      record(before, note(next));
+      return store(keepTrip(next));
+    });
   };
 
   const nearestHotel: HotelFn = async (coord) => {
@@ -302,14 +341,17 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     },
     /** Rides the stage another way, e.g. one of its other ways. */
     /** Takes a stop or way choice as it was previewed. */
-    takeChoice: (index: number, choice: ChoiceStages) =>
-      run(
-        () => takeChoice(trip, index, choice, nearestHotel),
+    async takeChoice(index: number, choice: ChoiceStages) {
+      // The choice was made for the trip as it is now.
+      if (!canEdit) return;
+      await run(
+        (trip) => takeChoice(trip, index, choice, nearestHotel),
         (next) =>
           next.stages[index]?.end.name === trip.stages[index]?.end.name
             ? routeNote(index)(next)
             : stopNote(index, next),
-      ),
+      );
+    },
     toggleTrain(train: Connection) {
       if (canEdit) commit(toggleTrain(trip, train));
     },
@@ -323,33 +365,54 @@ export function useTripEditor(trip: Trip, readOnly = false) {
         ? previewVia(stage, target, at, tools)
         : Promise.resolve(undefined);
     },
-    insertVia: (index: number, leg: number, at: LonLat) =>
-      run(() => insertVia(trip, index, leg, at, tools), routeNote(index)),
+    // The leg and the via point are the ones on screen. By the time the edit
+    // runs, an edit before it may have changed them.
+    insertVia: (index: number, target: NewVia, at: LonLat) =>
+      run(
+        (now) =>
+          insertVia(
+            now,
+            index,
+            legNow(trip.stages[index], now.stages[index], target),
+            at,
+            tools,
+          ),
+        routeNote(index),
+      ),
     moveVia: (index: number, coord: LonLat, at: LonLat) =>
-      run(() => moveVia(trip, index, coord, at, tools), routeNote(index)),
+      run(
+        (now) =>
+          moveVia(
+            now,
+            index,
+            viaNow(trip.stages[index], now.stages[index], coord),
+            at,
+            tools,
+          ),
+        routeNote(index),
+      ),
     removeVia: (index: number, coord: LonLat) =>
-      run(() => removeVia(trip, index, coord, tools), routeNote(index)),
+      run(
+        (now) =>
+          removeVia(
+            now,
+            index,
+            viaNow(trip.stages[index], now.stages[index], coord),
+            tools,
+          ),
+        routeNote(index),
+      ),
     revert: (index: number) =>
       run(
-        () => revertStage(trip, index, tools),
+        (now) => revertStage(now, index, tools),
         () => t("note.reverted", { context: dayContext(trip), day: index + 1 }),
       ),
-    async moveStop(index: number, place: Place) {
-      if (!canEdit) return;
-      setBusy(true);
-      try {
-        const next = await moveStop(trip, index, place, {
-          route: (points: LonLat[]) =>
-            routing.route(points, { profile: trip.settings.profile }),
-          nearestHotel,
-        });
-        commit(next, stopNote(index, next));
-      } catch (error) {
-        failed(error);
-      } finally {
-        setBusy(false);
-      }
-    },
+    moveStop: (index: number, place: Place) =>
+      run(
+        (now) =>
+          moveStop(now, index, place, { route: tools.route, nearestHotel }),
+        (next) => stopNote(index, next),
+      ),
   };
 }
 
