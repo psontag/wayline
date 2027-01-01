@@ -1,3 +1,4 @@
+import type { GenerateRequest } from "@wayline/domain";
 import { useEffect } from "react";
 import { useServices } from "../../data/ServicesProvider";
 import { missingPlaces, type NewTripValues, toRequest } from "./form";
@@ -7,8 +8,12 @@ const DELAY_MS = 600;
 
 /** Loads the network for the trip in the form, while the user fills it in. */
 export function usePrepare(values: NewTripValues) {
+  usePrepareRequest(missingPlaces(values) ? undefined : tryRequest(values));
+}
+
+/** Loads the network for a request. */
+export function usePrepareRequest(request: GenerateRequest | undefined) {
   const { generator } = useServices();
-  const request = missingPlaces(values) ? undefined : tryRequest(values);
   // Only what decides the area: places and length.
   const key = request
     ? JSON.stringify([

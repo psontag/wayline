@@ -58,11 +58,7 @@ export function StartPage() {
           </TripKindCard>
           <TripKindCard
             kind="multi"
-            title={
-              <Link to="/plan" search={{ step: "trip" }}>
-                {t("startWith.multi.title")}
-              </Link>
-            }
+            title={<Link to="/multi">{t("startWith.multi.title")}</Link>}
             text={t("startWith.multi.text")}
           />
           <TripKindCard
