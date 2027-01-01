@@ -34,7 +34,7 @@ Env files, region data and the local D1 are git-ignored, so a new worktree has n
 pnpm setup:worktree
 ```
 
-- Symlinks `apps/api/.dev.vars`, `apps/web/.env.local` and `apps/api/.wrangler/state` from the main checkout. Then applies migrations.
+- Symlinks `apps/api/.dev.vars`, `apps/web/.env.local` and `apps/api/.cloudflare/state` from the main checkout. Then applies migrations.
 - All worktrees share one D1 and one set of env files. A change in one applies to all.
 - Route data and the pipeline cache live in the main checkout. The script links each dataset and `pipeline/cache`. Datasets or a cache found in the worktree move to the main checkout first.
 - `latest.json` is copied, not linked. Each checkout picks its own dataset.
@@ -172,7 +172,7 @@ In CI: add the `perf` label to a PR. `.github/workflows/bench.yml` runs the benc
 
 D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
-- Locally, `pnpm --filter @wayline/api db:migrate` applies them to the D1 that `cf dev` uses (`apps/api/.wrangler/state`). API tests apply them to an in-memory D1.
+- Locally, `pnpm --filter @wayline/api db:migrate` applies them to the D1 that `cf dev` uses (`apps/api/.cloudflare/state`). API tests apply them to an in-memory D1.
 - `cf d1 migrations apply --local` works too, but hangs after it is done (cf beta). Hence the script.
 
 - Within one deploy, migrations are additive only. Destructive changes go in a later deploy.
