@@ -354,6 +354,7 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `completed` | `CircleCheck` | Completed trips |
 | `drafts` | `FilePen` | Drafts |
 | `shared` | `Users` | Trips of friends |
+| `discarded` | `EyeOff` | Discarded routes |
 | `more` | `SlidersHorizontal` | Settings that rarely change |
 
 ### Components
@@ -499,6 +500,7 @@ The same thing always has the same name in the UI. Translations use one fixed te
 | Completed | A trip that was ridden |
 | Draft, Keep | A trip opened from a proposal, and the action that saves it for good |
 | Proposal | A generated trip before it is saved |
+| Discard, Bring back | Hide a proposal and routes close to it from now on, and undo that later |
 | Stop | Place where a stage ends |
 | Via point | Point the user adds to change a route |
 | Day loop | A one-day ride that ends where it starts |

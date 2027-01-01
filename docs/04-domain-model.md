@@ -137,6 +137,8 @@ D1 table `trips`: `id`, `owner` (email), `name`, `data` (trip as JSON), `summary
 
 D1 table `shares`: `trip_id`, `email`, `created_at`. It holds `sharedWith`: the server fills `sharedWith` from it for the owner and stores the trip with an empty list.
 
+D1 table `discarded`: `owner`, `id`, `data` (`Discarded` as JSON), `created_at`. One row per proposal the user doesn't want to see again: card title, towns, distance and its course as a line with a point about every 500 m. Only the user sees them.
+
 Schema versions:
 
 - `domain` has a zod schema per version and migration functions between them.

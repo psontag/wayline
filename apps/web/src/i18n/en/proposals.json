@@ -25,7 +25,20 @@
     "show": "Show others",
     "back": "Previous proposals",
     "none": "No other routes left",
-    "noneText": "You have seen every route from {{start}} that fits. Other settings, like the distance, find new ones."
+    "noneText": "You have seen or discarded every route from {{start}} that fits. Other settings, like the distance, find new ones."
+  },
+  "discarded": {
+    "title": "Discarded",
+    "hint": "These routes and ones close to them don't show up in new searches.",
+    "list": "Discarded routes",
+    "back": "Bring back",
+    "via": "{{distance}} · via {{towns}}",
+    "more": "Show all {{count}}",
+    "less": "Show fewer",
+    "note": "Proposal discarded",
+    "undo": "Undo",
+    "saveFailed": "Could not discard the proposal",
+    "backFailed": "Could not bring the route back"
   },
   "short": {
     "text": "{{from}} to {{to}} is about {{distance}} by bike, but you plan {{total}}. The routes make detours to fill the days.",

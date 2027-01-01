@@ -32,6 +32,7 @@ import { useServices } from "./ServicesProvider";
 export const queryKeys = {
   me: ["me"] as const,
   trips: ["trips"] as const,
+  discarded: ["discarded"] as const,
   shares: (id: string) => ["shares", id] as const,
   trip: (id: string) => ["trip", id] as const,
   forecast: (cell: LonLat) => ["forecast", ...cell] as const,

@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "../lib/cn";
@@ -5,6 +6,7 @@ import { focusRing } from "./Button";
 import type { StatIcon } from "../icons";
 import { Badge } from "./Chip";
 import { DayList, type DayListItem } from "./DayList";
+import { IconButton } from "./IconButton";
 import { type RouteColor, routeColorClasses } from "./RouteLabel";
 import { Stat } from "./Stat";
 import { SurfaceBar, type SurfaceShares } from "./SurfaceBar";
@@ -41,6 +43,8 @@ export type ProposalCardProps = {
   days?: ProposalDay[];
   selected?: boolean;
   onSelect?: () => void;
+  /** Shows a × that takes the card out of the list. */
+  onDiscard?: () => void;
   /** Called with true when the pointer enters, false when it leaves. */
   onHover?: (hover: boolean) => void;
   /** Called with the day number (from 1) under the pointer, or undefined. */
@@ -66,6 +70,7 @@ export function ProposalCard({
   days = [],
   selected = false,
   onSelect,
+  onDiscard,
   onHover,
   onHoverDay,
   children,
@@ -82,61 +87,77 @@ export function ProposalCard({
           : "border-border bg-surface hover:border-text-muted hover:bg-hover",
       )}
     >
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={onSelect}
-        className={cn(
-          "flex items-center gap-2.5 rounded-md p-3 text-left text-text",
-          focusRing,
-        )}
-      >
-        <LetterBadge letter={letter} color={color} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-md font-bold">
-              {title}
-            </span>
-            {dayKm.length > 1 && <DayKmBars days={dayKm} label={dayKmLabel} />}
-          </span>
-          {selected ? (
-            <span className="truncate text-xs text-text-muted">{subtitle}</span>
-          ) : (
-            <span className="flex min-w-0 items-center gap-3 overflow-hidden">
-              {stats.map((stat) => (
-                <Stat key={stat.icon} size="sm" {...stat} />
-              ))}
-            </span>
+      <div className="flex items-start">
+        <button
+          type="button"
+          aria-pressed={selected}
+          onClick={onSelect}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2.5 rounded-md p-3 text-left text-text",
+            onDiscard && "pr-1",
+            focusRing,
           )}
-          {tags.length > 0 && (
-            <span className="mt-1 flex flex-wrap gap-1">
-              {tags.slice(0, SHOWN_TAGS).map(({ label, hint }) => (
-                <Tooltip key={label} label={hint}>
-                  <span>
-                    <Badge>{label}</Badge>
-                  </span>
-                </Tooltip>
-              ))}
-              {tags.length > SHOWN_TAGS && (
-                <Tooltip
-                  label={tags
-                    .slice(SHOWN_TAGS)
-                    .map((tag) => tag.label)
-                    .join(" · ")}
-                >
-                  <span>
-                    <Badge>
-                      {t("proposalCard.moreTags", {
-                        count: tags.length - SHOWN_TAGS,
-                      })}
-                    </Badge>
-                  </span>
-                </Tooltip>
+        >
+          <LetterBadge letter={letter} color={color} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-md font-bold">
+                {title}
+              </span>
+              {dayKm.length > 1 && (
+                <DayKmBars days={dayKm} label={dayKmLabel} />
               )}
             </span>
-          )}
-        </span>
-      </button>
+            {selected ? (
+              <span className="truncate text-xs text-text-muted">
+                {subtitle}
+              </span>
+            ) : (
+              <span className="flex min-w-0 items-center gap-3 overflow-hidden">
+                {stats.map((stat) => (
+                  <Stat key={stat.icon} size="sm" {...stat} />
+                ))}
+              </span>
+            )}
+            {tags.length > 0 && (
+              <span className="mt-1 flex flex-wrap gap-1">
+                {tags.slice(0, SHOWN_TAGS).map(({ label, hint }) => (
+                  <Tooltip key={label} label={hint}>
+                    <span>
+                      <Badge>{label}</Badge>
+                    </span>
+                  </Tooltip>
+                ))}
+                {tags.length > SHOWN_TAGS && (
+                  <Tooltip
+                    label={tags
+                      .slice(SHOWN_TAGS)
+                      .map((tag) => tag.label)
+                      .join(" · ")}
+                  >
+                    <span>
+                      <Badge>
+                        {t("proposalCard.moreTags", {
+                          count: tags.length - SHOWN_TAGS,
+                        })}
+                      </Badge>
+                    </span>
+                  </Tooltip>
+                )}
+              </span>
+            )}
+          </span>
+        </button>
+        {onDiscard && (
+          <IconButton
+            label={t("proposalCard.discard", { letter })}
+            icon={<X aria-hidden />}
+            size="sm"
+            className="m-1.5 text-text-muted"
+            onClick={onDiscard}
+          />
+        )}
+      </div>
       {selected && (
         <div className="flex flex-col gap-3 px-3 pb-3">
           <div className="flex flex-col gap-2">

@@ -31,6 +31,11 @@ import { offlineAware } from "./apiClient";
 import { sameStation } from "./homeStation";
 import { dataUrl, MOCK_DATA } from "./dataUrl";
 import { ApiTripStore, fetchMe, withMovedTrips } from "./ApiTripStore";
+import {
+  ApiDiscardStore,
+  type DiscardStore,
+  LocalDiscardStore,
+} from "./DiscardStore";
 import { indexedDbForecastCache } from "./forecastCache";
 import { createTripGenerator } from "./generator";
 import { LINES_PROTOCOL } from "./linesProtocol";
@@ -44,6 +49,7 @@ export type Services = {
   /** Email of the logged-in user. Null without a server: all trips are mine. */
   me: () => Promise<string | null>;
   trips: TripStore;
+  discarded: DiscardStore;
   generator: TripGenerator;
   routing: RoutingProvider;
   weather: WeatherProvider;
@@ -114,6 +120,7 @@ export function createServices(): Services {
   return {
     me: async () => (onServer ? fetchMe() : null),
     trips,
+    discarded: onServer ? new ApiDiscardStore() : new LocalDiscardStore(),
     generator: createTripGenerator({ dataUrl: url }),
     routing,
     weather: createWeather(),
