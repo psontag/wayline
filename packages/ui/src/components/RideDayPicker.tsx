@@ -31,20 +31,20 @@ export type RideDayPickerProps = {
 };
 
 const tile =
-  "flex min-w-0 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left transition-colors";
+  "flex min-w-0 items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors sm:flex-col sm:items-start sm:gap-0.5";
 const look = (selected = false) =>
   selected
     ? "border-selected-border bg-selected"
     : "border-border bg-surface hover:bg-hover";
 
-/** A few days to ride, each with its weather. */
+/** A few days to ride, each with its weather. One per line on phones. */
 export function RideDayPicker({
   days,
   other,
   "aria-label": label,
 }: RideDayPickerProps) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-3 gap-2">
+    <div role="group" aria-label={label} className="grid gap-2 sm:grid-cols-3">
       {days.map(({ onPick, ...day }) => (
         <button
           key={day.label}
@@ -105,10 +105,10 @@ function Tile({ day, fallback }: { day: RideDay; fallback?: ReactNode }) {
         <span className="truncate">{day.label}</span>
       </span>
       {/* Keeps its height while the forecast loads. */}
-      <span className="h-5 max-w-full truncate text-xs text-text-muted">
+      <span className="h-5 max-w-full truncate text-xs text-text-muted max-sm:ml-auto">
         {day.weather ?? fallback}
       </span>
-      <span className="flex h-5 max-w-full items-center gap-1 text-xs text-text-muted tabular-nums">
+      <span className="flex h-5 max-w-full items-center gap-1 text-xs text-text-muted tabular-nums max-sm:w-16 max-sm:empty:hidden">
         {day.wind && (
           <>
             <ArrowUp

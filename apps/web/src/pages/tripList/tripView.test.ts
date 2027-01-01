@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { validateTripListSearch } from "./search";
 import { filterTrips, idRange, tripColor, tripSections } from "./tripView";
 
-const today = "2027-01-01";
 
 function trip(id: string, more: Partial<TripSummary> = {}): TripSummary {
   return {
@@ -50,24 +49,21 @@ describe("filterTrips", () => {
 
 describe("tripSections", () => {
   it("sorts trips into sections", () => {
-    const sections = tripSections(
-      [
-        trip("later", { startDate: "2027-06-01" }),
-        trip("next", { startDate: "2027-02-01" }),
-        trip("idea"),
-        trip("old", { startDate: "2025-05-01", status: "completed" }),
-        trip("a", { startDate: "2026-05-01", status: "completed" }),
-        trip("b", {
-          startDate: "2026-07-01",
-          status: "completed",
-          stageCount: 2,
-        }),
-        trip("undated", { status: "completed" }),
-        trip("draft", { status: "draft" }),
-        trip("friend", { shared: true, startDate: "2027-02-01" }),
-      ],
-      today,
-    );
+    const sections = tripSections([
+      trip("later", { startDate: "2027-06-01" }),
+      trip("next", { startDate: "2027-02-01" }),
+      trip("idea"),
+      trip("old", { startDate: "2025-05-01", status: "completed" }),
+      trip("a", { startDate: "2026-05-01", status: "completed" }),
+      trip("b", {
+        startDate: "2026-07-01",
+        status: "completed",
+        stageCount: 2,
+      }),
+      trip("undated", { status: "completed" }),
+      trip("draft", { status: "draft" }),
+      trip("friend", { shared: true, startDate: "2027-02-01" }),
+    ]);
     expect(ids(sections.planned)).toEqual(["next", "later"]);
     expect(ids(sections.wanted)).toEqual(["idea"]);
     expect(ids(sections.drafts)).toEqual(["draft"]);

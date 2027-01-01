@@ -8,6 +8,7 @@ import {
   MapLegend,
   type MapLegendItem,
   useTheme,
+  useThemeTokens,
 } from "@wayline/ui";
 import { Maximize2, Minimize2, Minus, Plus } from "lucide-react";
 import { type LngLatBoundsLike, setWorkerUrl } from "maplibre-gl";
@@ -33,6 +34,7 @@ import MapGL, {
 import { HillshadeLayer } from "../HillshadeLayer";
 import { NetworkLayer } from "../NetworkLayer";
 import { useHiddenPlaceLabels } from "../placeLabels";
+import { liftDarkBaseMap } from "./darkBaseMap";
 import { registerLineTiles } from "./lineTiles";
 
 // MapLibre finds its worker next to its own module. Vite moves both, so
@@ -184,6 +186,7 @@ export function AppMap({
 }: AppMapProps) {
   const { t } = useTranslation("map");
   const { resolvedTheme } = useTheme();
+  const tokens = useThemeTokens();
   const ownRef = useRef<MapRef>(null);
   const mapRef = outerRef ?? ownRef;
   const [labelLayerId, setLabelLayerId] = useState<string>();
@@ -200,6 +203,10 @@ export function AppMap({
         ?.id,
     );
     hideLabels();
+    const map = mapRef.current?.getMap();
+    if (map && layers.length && resolvedTheme === "dark") {
+      liftDarkBaseMap(map, tokens);
+    }
     // The compact attribution opens on load and covers the map on phones.
     const attrib = mapRef.current
       ?.getContainer()

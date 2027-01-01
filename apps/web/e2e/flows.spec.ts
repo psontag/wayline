@@ -47,7 +47,7 @@ test.describe("desktop flows", () => {
   });
 });
 
-test("plan a day trip for tomorrow", async ({ page }, info) => {
+test("plan a day trip for tomorrow", async ({ page, isMobile }, info) => {
   await page.addInitScript(() =>
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
@@ -69,16 +69,25 @@ test("plan a day trip for tomorrow", async ({ page }, info) => {
   });
   const byTrain = page.getByText(/^Train (back|out)/);
   await expect(page.getByText("Loop", { exact: true }).first()).toBeVisible();
-  await expect(byTrain.first()).toBeVisible();
+  await expect(byTrain).toHaveCount(0);
+  await expect(page.getByText(/wind · \d+ km\/h$/)).toBeVisible();
   await screenshots(page, info, "day-trip");
 
-  await page.getByRole("radio", { name: "No train" }).click();
-  await expect(byTrain).toHaveCount(0);
+  if (isMobile) await page.getByRole("button", { name: /^Ride/ }).click();
+  await page.getByRole("radio", { name: "Any" }).click();
+  await expect(byTrain.first()).toBeVisible({ timeout: 45_000 });
 
   await page.getByRole("button", { name: "Open trip" }).click({
     timeout: 45_000,
   });
   await expect(page).toHaveURL(/\/trips\//);
+
+  await page
+    .getByLabel(isMobile ? "Back to proposals" : "Proposals", { exact: true })
+    .or(page.getByText("Proposals", { exact: true }))
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/day\?.*train=any/);
 });
 
 test("start a day trip at the home address", async ({ page }, info) => {
@@ -220,8 +229,7 @@ test("an upcoming trip shows its trains", async ({ page, isMobile }, info) => {
   await page.addInitScript(() =>
     localStorage.setItem("wayline.homeStation", "Bamberg"),
   );
-  await open(page, "/day?date=2026-11-09");
-  await page.getByRole("radio", { name: "One way" }).click();
+  await open(page, "/day?date=2026-11-09&train=oneWay");
   await expect(page.getByRole("progressbar")).toHaveCount(0, {
     timeout: 45_000,
   });

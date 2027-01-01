@@ -39,7 +39,8 @@ export function SegmentedControl({
           key={option.value}
           value={option.value}
           className={cn(
-            "h-8 rounded-sm px-3 text-sm font-medium text-text-muted transition-colors",
+            "h-8 rounded-sm text-sm font-medium whitespace-nowrap text-text-muted transition-colors",
+            stretch ? "px-1" : "px-3",
             "hover:text-text",
             "data-[state=on]:bg-surface data-[state=on]:font-semibold data-[state=on]:text-text data-[state=on]:shadow-sm",
             focusRing,

@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { TextLink, TripKindCard } from "@wayline/ui";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useServices } from "../../data/ServicesProvider";
 import { dayRequests, dayDefaults, leaveAt } from "../dayTrip/dayTrip";
 import { RideDays } from "../dayTrip/RideDays";
-import { timeNow, today } from "../../today";
+import { useNow } from "../../components/useNow";
+import { NextTrip } from "./NextTrip";
 import { usePlaces } from "./usePlaces";
 
 /** Start page: what to ride. */
@@ -14,7 +15,7 @@ export function StartPage() {
   const navigate = useNavigate();
   const { generator } = useServices();
   const { home } = usePlaces();
-  const [now] = useState(() => ({ date: today(), time: timeNow() }));
+  const now = useNow();
 
   // A day trip is one click away, so its routes load while the user decides.
   useEffect(() => {
@@ -30,6 +31,7 @@ export function StartPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-choice flex-col gap-4 p-4 md:my-auto md:gap-5 md:p-6">
+      <NextTrip today={now.date} />
       <h1 className="text-xl font-extrabold tracking-tight md:text-2xl">
         {t("startWith.title")}
       </h1>

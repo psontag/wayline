@@ -14,7 +14,11 @@ import { useFormat } from "../format";
 import { cn } from "../lib/cn";
 import { Button, focusRing } from "./Button";
 import { SaveHotelButton } from "./HotelRow";
-import { type RouteColor, routeColorClasses } from "./RouteLabel";
+import {
+  type RouteColor,
+  routeBorderClasses,
+  routeColorClasses,
+} from "./RouteLabel";
 import { windSpeedColor } from "./MapLayerMenu";
 
 export type StopMarkerProps = Omit<
@@ -184,17 +188,6 @@ export type AlternativeMarkerProps = Omit<
   color?: RouteColor;
   /** Day number the stop would have. Shown inside a colored marker. */
   day?: number;
-};
-
-const routeBorderClasses: Record<RouteColor, string> = {
-  route1: "border-route-1",
-  route2: "border-route-2",
-  route3: "border-route-3",
-  route4: "border-route-4",
-  route5: "border-route-5",
-  route6: "border-route-6",
-  route7: "border-route-7",
-  route8: "border-route-8",
 };
 
 /**

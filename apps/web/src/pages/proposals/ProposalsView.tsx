@@ -126,7 +126,11 @@ export function ProposalsView({
   const onOpen = (proposal: Proposal) =>
     open.mutate(proposal, {
       onSuccess: (tripId) =>
-        void navigate({ to: "/trips/$tripId", params: { tripId } }),
+        void navigate({
+          to: "/trips/$tripId",
+          params: { tripId },
+          state: { fromProposals: true },
+        }),
     });
 
   return (

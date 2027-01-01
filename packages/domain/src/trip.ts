@@ -46,34 +46,60 @@ export function lastDay({ startDate, stageCount }: Omit<Dated, "status">) {
   return startDate && addDays(startDate, Math.max(0, stageCount - 1));
 }
 
-/**
- * Group of a trip. `today` is the local date. A draft that starts by
- * tomorrow is with the planned trips, so it is easy to find.
- */
-export function tripGroup(trip: Dated, today: string): TripGroup {
-  if (trip.status === "completed") return "completed";
-  const { startDate } = trip;
-  if (trip.status === "draft")
-    return startDate && startDate <= addDays(today, 1) ? "planned" : "draft";
-  return startDate ? "planned" : "wanted";
+/** Group of a trip. */
+export function tripGroup({ status, startDate }: Dated): TripGroup {
+  return status ?? (startDate ? "planned" : "wanted");
 }
 
-/** The dates are over and nobody said whether the trip was ridden. */
+/** The dates of a kept trip are over and nobody said whether it was ridden. */
 export function asksIfRidden(trip: Dated, today: string): boolean {
   const last = lastDay(trip);
-  return trip.status !== "completed" && !!last && last < today;
+  return !trip.status && !!last && last < today;
 }
 
-/** Days a draft stays after the last change or its last day. */
+/**
+ * The trip to show first: under way or starting by tomorrow. Kept trips go
+ * before drafts, then the next one, then the one changed last.
+ */
+export function nextTrip(
+  trips: TripSummary[],
+  today: string,
+): TripSummary | undefined {
+  const tomorrow = addDays(today, 1);
+  const order = (trip: TripSummary) =>
+    `${trip.status === "draft" ? 1 : 0}${trip.startDate}`;
+  return trips
+    .filter((trip) => {
+      const last = lastDay(trip);
+      return (
+        !trip.shared &&
+        trip.status !== "completed" &&
+        !!trip.startDate &&
+        trip.startDate <= tomorrow &&
+        !!last &&
+        last >= today
+      );
+    })
+    .sort(
+      (a, b) =>
+        order(a).localeCompare(order(b)) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    )[0];
+}
+
+/** Days a draft stays after the last change. */
 const DRAFT_DAYS = 30;
+/** Days a dated draft stays after its last day, in case it was ridden. */
+const DATED_DRAFT_DAYS = 7;
 
 /** Last date a draft stays, if nobody keeps it. */
 export function draftEnds(
   trip: Omit<Dated, "status"> & Pick<TripSummary, "updatedAt">,
 ): string {
   const changed = trip.updatedAt.slice(0, 10);
-  const last = lastDay(trip) ?? changed;
-  return addDays(last > changed ? last : changed, DRAFT_DAYS);
+  const last = lastDay(trip);
+  if (!last) return addDays(changed, DRAFT_DAYS);
+  return addDays(last > changed ? last : changed, DATED_DRAFT_DAYS);
 }
 
 export function isExpiredDraft(

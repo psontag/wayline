@@ -70,6 +70,8 @@ export type PhoneTripEditorProps = {
   toast: ReactNode;
   /** Opens the share dialog. Only for the owner of a trip on the server. */
   onShare?: () => void;
+  /** Back to the proposals the trip was opened from. */
+  onProposals?: (() => void) | undefined;
 };
 
 /** Phone layout: full-screen map, floating header and a bottom sheet. */
@@ -88,6 +90,7 @@ export function PhoneTripEditor({
   route,
   toast,
   onShare,
+  onProposals,
 }: PhoneTripEditorProps) {
   const { t } = useTranslation("tripEditor");
   const [snap, setSnap] = useState<SheetSnap>("half");
@@ -147,7 +150,12 @@ export function PhoneTripEditor({
           </div>
         </TripMap>
       </div>
-      <PhoneHeader trip={trip} editor={editor} onShare={onShare} />
+      <PhoneHeader
+        trip={trip}
+        editor={editor}
+        onShare={onShare}
+        onProposals={onProposals}
+      />
       <BottomSheet snap={snap} onSnapChange={setSnap} label={t("phone.sheet")}>
         {/* Bottom padding: at full height the lowest part of the sheet is
             off screen. */}
@@ -164,10 +172,12 @@ function PhoneHeader({
   trip,
   editor,
   onShare,
+  onProposals,
 }: {
   trip: Trip;
   editor: TripEditorState;
   onShare?: () => void;
+  onProposals?: (() => void) | undefined;
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
@@ -182,11 +192,17 @@ function PhoneHeader({
 
   return (
     <div className="absolute inset-x-3 top-3 z-panel flex items-center gap-2">
-      <FloatingButton asChild label={t("backToList")}>
-        <Link to="/trips">
+      {onProposals ? (
+        <FloatingButton label={t("backToProposals")} onClick={onProposals}>
           <ChevronLeft aria-hidden />
-        </Link>
-      </FloatingButton>
+        </FloatingButton>
+      ) : (
+        <FloatingButton asChild label={t("backToList")}>
+          <Link to="/trips">
+            <ChevronLeft aria-hidden />
+          </Link>
+        </FloatingButton>
+      )}
       <FloatingTitle
         title={trip.name}
         subtitle={

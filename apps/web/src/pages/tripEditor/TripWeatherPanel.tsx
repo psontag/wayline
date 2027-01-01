@@ -66,10 +66,12 @@ export function TripWeatherPanel({
           rain:
             summary.rainDays.length === 0
               ? t("timeline.rain.none")
-              : t("tripWeather.rainDays", {
-                  count: summary.rainDays.length,
-                  days: summary.rainDays.join(", "),
-                }),
+              : days.length === 1
+                ? t("tripWeather.rain")
+                : t("tripWeather.rainDays", {
+                    count: summary.rainDays.length,
+                    days: summary.rainDays.join(", "),
+                  }),
           wind: t(`timeline.mostly.${summary.wind}`),
         })}
         describe={(p) =>

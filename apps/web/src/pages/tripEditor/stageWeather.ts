@@ -39,6 +39,17 @@ export function forecastFrom(date: string): string {
   return addDays(date, -(FORECAST_DAYS - 1));
 }
 
+/** A one-day trip the forecast covers: its weather matters most. */
+export function ridesSoon(trip: Trip, today: string): boolean {
+  const { startDate, stages } = trip;
+  return (
+    stages.length === 1 &&
+    !!startDate &&
+    startDate >= today &&
+    today >= forecastFrom(startDate)
+  );
+}
+
 /** Main wind of a stage for the stage card. */
 export function stageWind(weather: StageWeather): Wind {
   const { wind } = weather;

@@ -9,10 +9,11 @@ import {
   Switch,
   useFormat,
 } from "@wayline/ui";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorScreen } from "../../components/ErrorPanel";
-import { timeNow, today } from "../../today";
+import { useIsPhone } from "../../components/useIsPhone";
+import { useNow } from "../../components/useNow";
 import { PlaceField } from "../newTrip/PlaceField";
 import { usePlaces } from "../newTrip/usePlaces";
 import { ProposalsView } from "../proposals/ProposalsView";
@@ -40,8 +41,8 @@ export function DayTripPage() {
   const search = useSearch({ from: "/day" });
   const navigate = useNavigate({ from: "/day" });
   const { places, home, error, refetch } = usePlaces();
-  // Fixed while the screen is open, so the search doesn't start over.
-  const [now] = useState(() => ({ date: today(), time: timeNow() }));
+  const now = useNow();
+  const isPhone = useIsPhone();
 
   // An old link, or too late for today: tomorrow.
   const tomorrow = addDays(now.date, 1);
@@ -106,12 +107,19 @@ export function DayTripPage() {
     <>
       <PanelHeader title={t("title")} />
       <PanelSection
+        // Folded on phones, so the proposals are in view.
+        key={String(isPhone)}
+        collapsible={isPhone}
+        defaultOpen={!isPhone}
         icon="ride"
         title={t("ride")}
-        summary={t("summary", {
-          date: format.date(localTimeToDate(date)),
-          distance: format.distance(km * 1000),
-        })}
+        summary={[
+          format.date(localTimeToDate(date)),
+          format.distance(km * 1000),
+          !end && t(`train.summary.${train}`),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
         <RideDays
           start={start}
