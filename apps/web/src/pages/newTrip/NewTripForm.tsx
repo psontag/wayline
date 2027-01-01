@@ -92,7 +92,6 @@ export function NewTripForm({
   request,
   step,
   areaId,
-  start: firstStart,
 }: {
   places: Place[];
   kind?: TripKind;
@@ -100,8 +99,6 @@ export function NewTripForm({
   step: NewTripStep;
   /** The area of the Area step. */
   areaId?: string | undefined;
-  /** Filled in as the start of a new trip. */
-  start?: Place | undefined;
 }) {
   const { t } = useTranslation("newTrip");
   const format = useFormat();
@@ -112,7 +109,7 @@ export function NewTripForm({
   const form = useForm({
     defaultValues: request
       ? fromRequest(request, defaultValues(now, kind))
-      : { ...defaultValues(now, kind), start: firstStart ?? null },
+      : defaultValues(now, kind),
     validators: { onChange: newTripSchema },
     onSubmit: ({ value }) =>
       navigate({ to: "/proposals", search: { request: toRequest(value) } }),
