@@ -126,7 +126,9 @@ Geodata:
 | Explore | An area and its trips, a signed route, its trips, Open trip. Also on phone. |
 | Move a stop | Day 1 gets another stop, still there after a reload |
 | Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Also on phone. |
+| Real map | The map service answers and the map draws. Desktop only. |
 
+- The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
 - Projects: `desktop` (1280×800) and `phone` (Pixel 7). The new trip and stop flows run on desktop only.
 - Each test saves light and dark screenshots to `apps/web/e2e/out/screenshots/<project>/`. Use them for PRs.
 - Traces of failed tests are in `apps/web/e2e/out/results/`: `pnpm exec playwright show-trace <trace.zip>`.
@@ -184,6 +186,6 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
 | Trigger | Steps |
 |---|---|
-| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests (screenshots as the `e2e` artifact), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. |
+| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines (screenshots as the `e2e-1` and `e2e-2` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. |
 | Push to `main` | Lint, typecheck, test, then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |
