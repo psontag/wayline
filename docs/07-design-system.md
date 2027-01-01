@@ -129,7 +129,7 @@ Other tokens:
 |---|---|
 | Spacing | 4 px steps, also for sizes: `0.5`–`3.5` in half steps, `4`–`12`, `14`, `16`, `20`, `24`, `px` |
 | Height | `chart` 168 px: the chart in the panel under the trip map, the same in every view |
-| Width | `sm` 384 px, `panel` 440 px, `page` 1120 px |
+| Width | `sm` 384 px, `panel` 440 px, `dialog` 800 px, `page` 1120 px |
 | Radius | `sm` 4 px, `md` 6 px, `lg` 8 px, `xl` 16 px (sheets), `full` |
 | Font size | `2xs` 11, `xs` 12, `sm` 13, `base` 14, `md` 15, `lg` 18, `xl` 22, `2xl` 28 px |
 | Font weight | `normal`, `medium`, `semibold`, `bold`, `extrabold` |
@@ -184,13 +184,24 @@ A screen has at most one primary button (`variant="primary"`, accent fill). Ever
 | Screen | Primary button |
 |---|---|
 | Trip list | New trip |
-| New trip | Show trips. On Where, Ride n days once a signed route is picked. |
+| New trip | None. The cards are the choices. |
+| Day trip | Open trip |
+| Plan | Show trips. On Where, Ride n days once a signed route is picked. |
 | Proposals | Open trip |
 | Import | Create trip |
 | Trip editor | None. Export GPX and Booking.com are secondary. |
 
 - A message panel that replaces the screen (empty, error) may have one primary button for its main action. Error states follow `13-errors.md`.
 - `FloatingButton` has no accent variant.
+
+## Dialogs
+
+`Dialog` is centered. `size="lg"` is 800 px wide, for a choice with pictures, and a sheet at the bottom on phones.
+
+| Component | Use |
+|---|---|
+| `TripKindCard` | A kind of trip: a drawn picture, title, one line. The whole card is a link, or it holds its own controls. |
+| `RideDayPicker` | Three tiles for the day of a ride: two days with weather and wind, and one that opens the date picker |
 
 ## Dark mode
 
@@ -285,7 +296,8 @@ Every side panel follows these rules: the trip editor, proposals, new trip, impo
 - A panel shows one level at a time. A list of items is one level, one item is the next.
 - The panel header names the level. On the top level: title and its menu. On a detail level: back button and switches to the items next to it (day chips, prev and next).
 - Below the header the panel is a stack of sections. Nothing else.
-- Forms are panels too (new trip, import). Their sections hold form fields and don't fold. The submit button sits in a footer under the sections.
+- Forms are panels too (plan, import). Their sections hold form fields and don't fold. The submit button sits in a footer under the sections.
+- Day trip: the settings sit above the Proposals section in the same panel. They apply at once, without a submit button. The rare ones are in More, folded.
 - Proposals: the header names the search (places and dates). One Proposals section holds the cards. Search progress is its notice.
 - Actions for the whole screen (save state, undo, share, export) sit in the top bar, not in the panel.
 - The map and the panel stay in sync: hovering an item highlights it on the map, clicking it on the map opens it in the panel.
@@ -341,6 +353,7 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `completed` | `CircleCheck` | Completed trips |
 | `drafts` | `FilePen` | Drafts |
 | `shared` | `Users` | Trips of friends |
+| `more` | `SlidersHorizontal` | Settings that rarely change |
 
 ### Components
 
@@ -366,9 +379,10 @@ Click a day card, a route on the map or a day chip to open a day.
 |---|---|---|
 | Trip list | Trips, Select, Import GPX, New trip, filters | Planned, Want to ride, Completed per year, Shared with you, Drafts |
 | Proposals | Places, dates | Proposals |
-| New trip, Where | Where to ride, tabs Areas · Signed routes · A place | Days, Train from home (folded), then the tab: Areas, Signed routes or Start |
-| New trip, Area | All areas, area name, train time, a line with weather and trains, the 16-day strip | Start, Signed routes. The footer holds shape, km a day, More settings and Show trips. |
-| New trip, Trip | Where, Trip settings | Trip, Start and end, When, Ride, Hotel (several days) |
+| Day trip | Day trip | Ride, More (folded), Proposals |
+| Plan, Where | Where to ride, tabs Areas · Signed routes · A place | Days, Train from home (folded), then the tab: Areas, Signed routes or Start |
+| Plan, Area | All areas, area name, train time, a line with weather and trains, the 16-day strip | Start, Signed routes. The footer holds shape, km a day, More settings and Show trips. |
+| Plan, Trip | Where, Trip settings | Trip, Start and end, When, Ride, Hotel (several days) |
 | Import | Import GPX | Days, then once files are added: Trip, Dates, Hotel (several days) |
 
 ## Enforcement

@@ -21,7 +21,13 @@ import {
   useFormat,
 } from "@wayline/ui";
 import { ArrowRight, Mountain, RotateCcw, SearchX } from "lucide-react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useTripsWeather } from "../../data/queries";
 import { bedsNear, useTripPlaces } from "../tripEditor/stopChoices";
@@ -45,7 +51,9 @@ import {
   withDays,
 } from "./proposalView";
 import { useRequestSummary } from "./ProposalsHeader";
-import type { Generation } from "./useGeneration";
+import { type Generation, requestOf } from "./useGeneration";
+
+export type CardTag = { label: string; hint: string };
 
 export type ProposalListProps = {
   request: GenerateRequest;
@@ -64,10 +72,14 @@ export type ProposalListProps = {
   onRelax: (request: GenerateRequest) => void;
   /** With several starts: where a proposal starts, and the train there. */
   startOf?: (proposal: Proposal) => string | undefined;
+  /** First tag of a card: how the train comes in on a day trip. */
+  wayOf?: (proposal: Proposal) => CardTag;
   /** More requests, run after request. */
   also?: GenerateRequest[];
   /** The search ran in this area. */
   areaName?: string | undefined;
+  /** The search inputs, instead of the header. */
+  settings?: ReactNode;
 };
 
 /** Side panel: progress or result line, then the proposal cards. */
@@ -84,8 +96,10 @@ export function ProposalList({
   openError,
   onRelax,
   startOf,
+  wayOf,
   also,
   areaName,
+  settings,
 }: ProposalListProps) {
   const { t } = useTranslation("proposals");
   const { places, dates } = useRequestSummary(request, also, areaName);
@@ -123,23 +137,35 @@ export function ProposalList({
     picked ? selected : undefined,
   );
 
-  if (status === "failed" && generation.failedLimit) {
-    return (
+  // With the settings on top, there is no other place to change the inputs.
+  const change = !settings && <ChangeInputs request={request} />;
+  const message =
+    status === "failed" && generation.failedLimit ? (
       <NoResult
         request={request}
         onRelax={onRelax}
         limit={generation.failedLimit}
+        change={change}
       />
+    ) : status === "error" ? (
+      <Failure retry={generation.retry} />
+    ) : status === "cancelled" && proposals.length === 0 ? (
+      <Cancelled retry={generation.retry} change={change} />
+    ) : undefined;
+  if (message) {
+    return settings ? (
+      <div className="flex min-h-0 flex-1 flex-col overflow-auto">
+        {settings}
+        {message}
+      </div>
+    ) : (
+      message
     );
-  }
-  if (status === "error") return <Failure retry={generation.retry} />;
-  if (status === "cancelled" && proposals.length === 0) {
-    return <Cancelled request={request} retry={generation.retry} />;
   }
 
   return (
     <div ref={list} className="flex min-h-0 flex-1 flex-col overflow-auto">
-      <PanelHeader eyebrow={dates} title={places ?? t("title")} />
+      {settings ?? <PanelHeader eyebrow={dates} title={places ?? t("title")} />}
       <PanelSection
         icon="days"
         title={t("title")}
@@ -176,7 +202,7 @@ export function ProposalList({
             proposal={p}
             index={i}
             windDays={windDays[i]}
-            toEnd={request.kind === "one-way" && !request.endStation}
+            toEnd={opensEnd(requestOf(p, request, also))}
             town={towns.get(p.id)}
             route={titled.get(p.id)}
             tags={tags.get(p.id) ?? []}
@@ -190,12 +216,18 @@ export function ProposalList({
             opening={opening === p.id}
             openError={p.id === selected ? openError : undefined}
             start={startOf?.(p)}
+            way={wayOf?.(p)}
           />
         ))}
         {status === "running" && <ProposalCardSkeleton />}
       </PanelSection>
     </div>
   );
+}
+
+/** One way without a chosen end. */
+function opensEnd(request: GenerateRequest) {
+  return request.kind === "one-way" && !request.endStation;
 }
 
 /**
@@ -350,12 +382,14 @@ function ProposalItem({
   opening,
   openError,
   start,
+  way,
 }: {
   proposal: Proposal;
   /** Place in the list. */
   index: number;
   /** Where it starts, e.g. "From Neustadt · 1 h 05 by train". */
   start: string | undefined;
+  way: CardTag | undefined;
   /** Undefined while loading or without a forecast. */
   windDays: WindDay[] | undefined;
   /** The trip has no chosen end: named after where it goes. */
@@ -436,6 +470,7 @@ function ProposalItem({
   });
   // Most useful first: a closed card shows only the first few.
   const cardTags = [
+    ...(way ? [way] : []),
     ...(firstWeak >= 0
       ? [
           {
@@ -506,7 +541,7 @@ function ProposalItem({
       subtitle={[
         start,
         via.length
-          ? proposal.homeward
+          ? proposal.homeward && !way
             ? t("card.trainOutVia", { stops: format.list(via) })
             : t("card.through", { towns: format.list(via) })
           : "",
@@ -574,10 +609,13 @@ function NoResult({
   request,
   limit,
   onRelax,
+  change,
 }: {
   request: GenerateRequest;
   limit: NonNullable<Generation["failedLimit"]>;
   onRelax: (request: GenerateRequest) => void;
+  /** Link back to the inputs. */
+  change: ReactNode;
 }) {
   const { t } = useTranslation("proposals");
   const format = useFormat();
@@ -626,7 +664,7 @@ function NoResult({
               {label(o)}
             </Button>
           ))}
-          <ChangeInputs request={request} />
+          {change}
         </>
       }
     />
@@ -634,11 +672,11 @@ function NoResult({
 }
 
 function Cancelled({
-  request,
   retry,
+  change,
 }: {
-  request: GenerateRequest;
   retry: () => void;
+  change: ReactNode;
 }) {
   const { t } = useTranslation("proposals");
   return (
@@ -651,7 +689,7 @@ function Cancelled({
           <Button variant="primary" onClick={retry}>
             {t("cancelled.again")}
           </Button>
-          <ChangeInputs request={request} />
+          {change}
         </>
       }
     />
@@ -678,7 +716,7 @@ function ChangeInputs({ request }: { request: GenerateRequest }) {
   const { t } = useTranslation("proposals");
   return (
     <Button asChild variant="ghost">
-      <Link to="/new" search={{ request }}>
+      <Link to="/plan" search={{ request }}>
         {t("failed.change")}
       </Link>
     </Button>

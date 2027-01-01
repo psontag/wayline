@@ -13,7 +13,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorPanel } from "../../components/ErrorPanel";
 import { useTrips } from "../../data/queries";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import { type TripListSearch, validateTripListSearch } from "./search";
 import { SelectionBar } from "./SelectionBar";
 import { TripFilters } from "./TripFilters";

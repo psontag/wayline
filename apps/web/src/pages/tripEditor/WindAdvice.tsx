@@ -11,7 +11,7 @@ import { ChangeNotice, useFormat, WindDateStrip } from "@wayline/ui";
 import { Wind } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useTripsWeather, useTripWeather } from "../../data/queries";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import type { TripEditorState } from "./useTripEditor";
 
 /** Start dates to compare, in days from the planned one. */

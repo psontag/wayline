@@ -14,7 +14,7 @@ import {
 } from "@wayline/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import {
   forecastFrom,
   type TripWeatherPoint,

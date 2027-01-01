@@ -17,7 +17,7 @@ import {
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { type StageForecast, useWeather } from "../../data/queries";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import {
   bestStartOf,
   describeRide,

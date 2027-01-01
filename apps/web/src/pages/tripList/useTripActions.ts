@@ -6,7 +6,7 @@ import { queryKeys, useDeleteTrip, useSaveTrip } from "../../data/queries";
 import { useServices } from "../../data/ServicesProvider";
 import { downloadTripGpx } from "../../data/gpx";
 import { useFailedText } from "../../errors";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 
 type Note = { id: number; message: string; onUndo?: () => void };
 

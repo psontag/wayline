@@ -120,6 +120,7 @@ Geodata:
 | Test | Checks |
 |---|---|
 | Plan a new trip | Start and end, Find routes, proposals, Open trip |
+| Plan a day trip | Start dialog, Tomorrow, proposals with and without train, Open trip. Also on phone. |
 | Move a stop | Day 1 gets another stop, still there after a reload |
 | Trip list | The sample trip opens. Groups, filters, "Did you ride it?", delete with undo, and Keep. Also on phone. |
 

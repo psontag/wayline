@@ -15,7 +15,7 @@ import {
 import { CalendarCheck, Wind } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import type { TripEditorState } from "./useTripEditor";
 import { SHIFTS, useWindOptions } from "./WindAdvice";
 

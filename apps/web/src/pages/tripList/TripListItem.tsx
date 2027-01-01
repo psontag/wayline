@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import { tripColor } from "./tripView";
 import type { TripActionsState } from "./useTripActions";
 

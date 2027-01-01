@@ -115,7 +115,7 @@ export function ProposalsHeader({
     <PageBar>
       <TextLink asChild className="font-semibold">
         <Link
-          to="/new"
+          to="/plan"
           search={{
             ...(request && { request }),
             ...(area && { step: "area" as const, area }),
@@ -146,7 +146,7 @@ export function ProposalsHeader({
       )}
       <Button asChild size="sm">
         <Link
-          to="/new"
+          to="/plan"
           search={
             request
               ? area

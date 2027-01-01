@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { queryKeys, useSaveTrip } from "../../data/queries";
 import { type ErrorAction, useErrorText, useFailedText } from "../../errors";
 import { useServices } from "../../data/ServicesProvider";
-import { localToday } from "../../localToday";
+import { today as localToday } from "../../today";
 import {
   type ChoiceStages,
   type HotelFn,

@@ -1,0 +1,48 @@
+{
+  "title": "Day trip",
+  "ride": "Ride",
+  "summary": "{{date}} · {{distance}}",
+  "loading": "Loading places",
+  "loadFailed": "Could not load the places",
+  "noHome": "Your home station is not on this map. Choose where to start.",
+  "days": {
+    "label": "Day",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "other": "Another day",
+    "otherHint": "Pick another day",
+    "weather": "{{rain}} · {{temperature}}",
+    "rain": {
+      "dry": "Dry",
+      "showers": "Showers",
+      "wet": "Wet"
+    }
+  },
+  "distance": "Distance",
+  "train": {
+    "label": "Train",
+    "any": "Any",
+    "none": "No train",
+    "oneWay": "One way"
+  },
+  "leave": "Leave at",
+  "more": "More",
+  "start": "Start",
+  "ascent": "Max ascent",
+  "maxAscent": "≤ {{ascent}}",
+  "withWind": "with the wind",
+  "wind": {
+    "label": "With the wind",
+    "hint": "Picks directions with a tailwind from the forecast for the hours you ride."
+  },
+  "way": {
+    "loop": "Loop",
+    "out": "Train out",
+    "outTime": "Train out {{time}}",
+    "back": "Train back",
+    "backTime": "Train back {{time}}",
+    "loopHint": "Ends where it starts",
+    "outHint": "Take the train out and ride home",
+    "backHint": "Ride out and take the train home"
+  }
+}

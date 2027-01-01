@@ -256,6 +256,7 @@ Each candidate gets a wind factor. Its parts are straight lines through its node
 - Loops: each loop is tried in the direction with the lower factor. Out against the wind, back with it, wins.
 - Open rides: each ride is also tried the other way round, from the station back to the start ("train out, ride home"), when that has a tailwind. It costs 10 % more and at most one such proposal is shown.
 - Open rides are shown with the wind first: by factor, rounded to 0.1, then search order.
+- Each proposal carries its factor as `windFactor`. The day trip screen uses it to sort loops and open rides into one list.
 
 ## Profiles
 

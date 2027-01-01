@@ -15,6 +15,7 @@ import {
   MoveHorizontal,
   Route,
   Signpost,
+  SlidersHorizontal,
   Star,
   Sunset,
   Thermometer,
@@ -61,6 +62,7 @@ export const sectionIcons = {
   completed: CircleCheck,
   drafts: FilePen,
   shared: Users,
+  more: SlidersHorizontal,
 };
 
 export type SectionIcon = keyof typeof sectionIcons;

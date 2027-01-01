@@ -1,0 +1,69 @@
+import type { Place } from "@wayline/domain";
+import { describe, expect, it } from "vitest";
+import {
+  dayDefaults,
+  dayRequests,
+  kmOptions,
+  leaveAt,
+  leaveTimes,
+} from "./dayTrip";
+
+const now = { date: "2027-01-01", time: "11:20" };
+const tomorrow = "2027-01-02";
+const start: Place = {
+  name: "Karlsruhe Hauptbahnhof",
+  kind: "station",
+  coord: [8.4, 48.99],
+};
+
+describe("leaveAt", () => {
+  it("leaves at 9:00 on another day", () => {
+    expect(leaveAt(tomorrow, now)).toBe("09:00");
+    expect(leaveAt(tomorrow, now, "11:00")).toBe("11:00");
+  });
+
+  it("leaves today at the next half hour", () => {
+    expect(leaveAt(now.date, now)).toBe("11:30");
+    expect(leaveAt(now.date, now, "11:00")).toBe("11:30");
+    expect(leaveAt(now.date, now, "14:00")).toBe("14:00");
+    expect(leaveAt(now.date, { ...now, time: "07:10" })).toBe("09:00");
+  });
+
+  it("has no time left late in the evening", () => {
+    const late = { ...now, time: "20:10" };
+    expect(leaveTimes(now.date, late)).toEqual([]);
+    expect(leaveAt(now.date, late)).toBeUndefined();
+  });
+});
+
+describe("kmOptions", () => {
+  it("keeps five choices with another distance", () => {
+    expect(kmOptions(60)).toEqual([40, 60, 80, 100, 120]);
+    expect(kmOptions(75)).toEqual([40, 60, 75, 100, 120]);
+    expect(kmOptions(150)).toEqual([40, 60, 80, 100, 150]);
+  });
+});
+
+describe("dayRequests", () => {
+  const trip = { ...dayDefaults, start, date: tomorrow, time: "09:00" };
+
+  it("mixes rides by train and loops", () => {
+    const requests = dayRequests(trip);
+    expect(requests.map((r) => [r.kind, r.maxProposals])).toEqual([
+      ["one-way", 3],
+      ["day-loop", 2],
+    ]);
+    expect(requests[0]).toMatchObject({
+      startStation: { name: start.name },
+      startDate: tomorrow,
+      withWind: true,
+    });
+  });
+
+  it("runs one search without a mix", () => {
+    const kinds = (train: "none" | "oneWay") =>
+      dayRequests({ ...trip, train }).map((r) => [r.kind, r.maxProposals]);
+    expect(kinds("none")).toEqual([["day-loop", undefined]]);
+    expect(kinds("oneWay")).toEqual([["one-way", undefined]]);
+  });
+});
