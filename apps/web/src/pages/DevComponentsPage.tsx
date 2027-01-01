@@ -336,6 +336,11 @@ function Column({ theme, title }: { theme: ResolvedTheme; title: string }) {
         <div className="flex max-w-panel flex-col rounded-md bg-surface">
           <PanelHeader
             title={t("demo.tripName")}
+            controls={
+              <DateButton value="2027-06-12" onChange={() => undefined}>
+                {format.date(new Date(2027, 5, 12))}
+              </DateButton>
+            }
             actions={
               <IconButton
                 size="sm"

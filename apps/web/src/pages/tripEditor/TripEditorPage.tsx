@@ -41,7 +41,7 @@ import {
   useTripWeather,
   useWeatherGrid,
 } from "../../data/queries";
-import { ridesSoon, tripWeatherPoints } from "./stageWeather";
+import { dayContext, ridesSoon, tripWeatherPoints } from "./stageWeather";
 import { TripWeatherPanel } from "./TripWeatherPanel";
 import { DayPanel } from "./DayPanel";
 import { StageProfile } from "./StageProfile";
@@ -190,11 +190,9 @@ function TripEditor({
   );
 
   const selected = Math.min(search.stage ?? 0, trip.stages.length - 1);
-  // Without a stage in the URL, the panel shows the whole trip.
-  const dayOpen = search.stage !== undefined;
-  // A one-day trip shows the same route either way, so it can always be
-  // edited.
-  const editsRoute = dayOpen || trip.stages.length === 1;
+  // Without a stage in the URL, the panel shows the whole trip. A one-day
+  // trip has no trip level: its day is always open.
+  const dayOpen = search.stage !== undefined || trip.stages.length === 1;
   // By coordinate, so it goes away when an edit moves or removes the point.
   const viaIndex = (trip.stages[selected]?.via ?? []).findIndex(
     ({ coord }) =>
@@ -509,6 +507,7 @@ function TripEditor({
   const townLine = (day: number, distance: number, ascent: number) => (
     <span className="block">
       {t("town.day", {
+        context: dayContext(trip),
         day,
         delta: formatDelta(t, format, { distance, ascent }),
       })}
@@ -759,6 +758,7 @@ function TripEditor({
       editor={editor}
       onSelect={select}
       onBack={showTrip}
+      onProposals={isPhone ? undefined : onProposals}
       onHoverClimb={setHoveredClimb}
       highlightedClimb={activeClimb}
       onHighlightProposed={setProposedHighlighted}
@@ -800,7 +800,7 @@ function TripEditor({
           // A day shows the chart under its header instead.
           chart={dayOpen ? undefined : chart}
           mapLayers={mapLayers}
-          route={editsRoute ? routeEditing : undefined}
+          route={dayOpen ? routeEditing : undefined}
           toast={<ToastViewport placement="inline" />}
         />
       </ToastProvider>
@@ -845,7 +845,7 @@ function TripEditor({
                 },
               })}
               hover={hover}
-              route={editsRoute ? routeEditing : undefined}
+              route={dayOpen ? routeEditing : undefined}
             >
               <ToastProvider>
                 {toast}

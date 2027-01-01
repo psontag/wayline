@@ -1,15 +1,24 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { Trip } from "@wayline/domain";
+import {
+  asksIfRidden,
+  draftEnds,
+  localTimeToDate,
+  type Trip,
+} from "@wayline/domain";
 import {
   Badge,
   Button,
+  ChangeNotice,
   IconButton,
+  InlineEdit,
   Menu,
   MenuItem,
   MenuSeparator,
   SaveStatus,
+  useFormat,
 } from "@wayline/ui";
 import {
+  CalendarCheck,
   Copy,
   Download,
   Ellipsis,
@@ -20,10 +29,12 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TopBarActions } from "../../components/TopBarSlot";
 import { useDeleteTrip, useDuplicateTrip } from "../../data/queries";
 import { downloadTripGpx } from "../../data/gpx";
+import { today } from "../../today";
 import type { TripEditorState } from "./useTripEditor";
 
 /** Save state and trip actions, in the app top bar. */
@@ -83,6 +94,84 @@ export function TripActions({
         {t("header.exportGpx")}
       </Button>
     </TopBarActions>
+  );
+}
+
+/** Trip name, editable on Rename, and the trip menu for a panel header. */
+export function useTripTitle(trip: Trip, editor: TripEditorState) {
+  const { t } = useTranslation("tripEditor");
+  const [renaming, setRenaming] = useState(false);
+  return {
+    title: renaming ? (
+      <InlineEdit
+        value={trip.name}
+        aria-label={t("header.renameLabel")}
+        onCommit={(name) => {
+          editor.rename(name);
+          setRenaming(false);
+        }}
+        onCancel={() => setRenaming(false)}
+      />
+    ) : (
+      trip.name
+    ),
+    actions: (
+      <TripMenu
+        trip={trip}
+        editor={editor}
+        onRename={() => setRenaming(true)}
+      />
+    ),
+  };
+}
+
+/** Says when a draft goes away. Keep saves it. */
+export function DraftNotice({
+  trip,
+  editor,
+}: {
+  trip: Trip;
+  editor: TripEditorState;
+}) {
+  const { t } = useTranslation("tripEditor");
+  const format = useFormat();
+  return (
+    <ChangeNotice
+      title={t("draft.title")}
+      detail={t("draft.detail", {
+        date: format.date(
+          localTimeToDate(
+            draftEnds({ ...trip, stageCount: trip.stages.length }),
+          ),
+        ),
+      })}
+      actionLabel={t("draft.keep")}
+      onAction={editor.keep}
+      disabled={!editor.canEdit}
+    />
+  );
+}
+
+/** The dates are over and nobody said yet if the trip was ridden. */
+export const asksNow = (trip: Trip, editor: TripEditorState) =>
+  !editor.readOnly &&
+  asksIfRidden({ ...trip, stageCount: trip.stages.length }, today());
+
+/** "Did you ride it?" */
+export function RiddenNotice({ editor }: { editor: TripEditorState }) {
+  const { t } = useTranslation("tripEditor");
+  return (
+    <ChangeNotice
+      icon={<CalendarCheck className="size-4 shrink-0" aria-hidden />}
+      title={t("dates.ridden")}
+      actionLabel={t("dates.riddenYes")}
+      onAction={() => editor.answerRidden(true)}
+      secondary={{
+        label: t("dates.riddenNo"),
+        onClick: () => editor.answerRidden(false),
+      }}
+      disabled={!editor.canEdit}
+    />
   );
 }
 

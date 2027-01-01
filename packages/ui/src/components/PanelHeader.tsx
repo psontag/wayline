@@ -12,6 +12,8 @@ export type PanelHeaderProps = {
   actions?: ReactNode;
   /** Key stats under the title. */
   stats?: ReactNode;
+  /** Small controls under the stats, e.g. date and start time. */
+  controls?: ReactNode;
   /** E.g. Changed with Revert. */
   notice?: ReactNode;
   /** Bar left of the title, e.g. the stage color. */
@@ -25,6 +27,7 @@ export function PanelHeader({
   title,
   actions,
   stats,
+  controls,
   notice,
   color,
 }: PanelHeaderProps) {
@@ -59,6 +62,9 @@ export function PanelHeader({
           {actions}
         </div>
         {stats && <div className="flex flex-wrap gap-x-5 gap-y-1">{stats}</div>}
+        {controls && (
+          <div className="flex flex-wrap items-center gap-2">{controls}</div>
+        )}
         {notice}
       </header>
     </>
