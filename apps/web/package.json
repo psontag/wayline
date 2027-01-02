@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@tanstack/react-form": "1.33.6",
-    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
     "@wayline/domain": "workspace:*",
     "@wayline/planner": "workspace:*",
@@ -19,11 +19,11 @@
     "@wayline/router": "workspace:*",
     "@wayline/ui": "workspace:*",
     "comlink": "4.4.2",
-    "hono": "5.0.2",
-    "i18next": "27.2.12",
+    "hono": "5.0.3",
+    "i18next": "27.2.15",
     "idb-keyval": "6.3.0",
-    "lucide-react": "1.91.0",
-    "maplibre-gl": "6.22.0",
+    "lucide-react": "1.94.0",
+    "maplibre-gl": "6.23.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.3",
@@ -34,10 +34,10 @@
     "@tailwindcss/vite": "4.3.5",
     "@wayline/api": "workspace:*",
     "@types/geojson": "7946.0.16",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "tailwindcss": "4.3.5",
-    "vite": "8.4.2"
+    "vite": "8.4.4"
   }
 }
