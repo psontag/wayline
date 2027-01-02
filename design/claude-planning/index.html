@@ -42,10 +42,21 @@ button:hover{background:var(--hover)}button:focus-visible{outline:2px solid var(
 .phone{width:min(100%,360px);border:8px solid var(--inv);border-radius:40px;overflow:hidden;background:var(--surface);margin:auto}
 .phone .chat{padding:18px 14px;font-size:14px;align-content:start;min-height:430px}.phone .map{height:250px;min-height:0}.phone .pan{border:0;min-height:180px}
 .card .map{height:340px}.keys{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}.keys button[aria-pressed=true]{background:var(--sel);border-color:var(--line)}
+.tc{margin:16px;border:1px solid var(--border);border-radius:10px;padding:16px;display:grid;gap:12px;font-size:14px}.tc .map{height:300px;min-height:0;border-radius:8px;overflow:hidden}
+.tb{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}.tb b{font-size:18px;display:block;line-height:1.3}.tb small,.nr small{color:var(--muted);font-size:13px}
+.nr{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--border)}.nr>i{width:12px;height:12px;border-radius:50%;margin-top:5px}.nr b{font-size:15px}.nr>span:nth-of-type(2){text-align:right;font-variant-numeric:tabular-nums}
+.nr .act{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.nr u{text-underline-offset:3px;font-weight:600}
 footer{font-size:13px;color:var(--muted)}
 @media(max-width:860px){.ed{grid-template-columns:minmax(0,1fr)}.pan{border-left:0;border-top:1px solid var(--border)}}
 </style></head><body><main>
-<header><h1>Trips mit Claude planen</h1><p>Reden in Claude, sehen in Wayline. Fünf Ansichten, von der ersten Frage bis zum iPhone. In Ansicht 2 und 5 kannst du klicken.</p></header>
+<header><h1>Trips mit Claude planen</h1><p>Reden in Claude, sehen in Wayline. Ganz oben der nächste Stand nach dem Prototyp, darunter die fünf Ansichten aus dem ersten Entwurf.</p></header>
+
+<section id="next"><h2>Neu: die Trip-Karte zum Anfassen</h2><p>Der nächste Stand nach dem Prototyp. Wetter und Zug stehen mit drin, und kleine Änderungen machst du direkt auf der Karte. Probier „Kürzer“ und „Zurück“ aus. Wetter, Preise und Züge sind hier Beispielwerte.</p>
+<div class="win" style="max-width:720px;width:100%;margin:auto"><div class="chat" style="padding-bottom:0"><p class="me">Samstag 3 Tage ab Mannheim, flach, mit dem Zug heim</p><p>Ich würde nach Kehl fahren: flach und fast immer am Rhein. Sonntagnachmittag kann es regnen.</p></div>
+<div class="tc"><div class="tb"><div><b>Mannheim – Kehl</b><small id="nsum"></small></div><span class="btn pri">In Wayline öffnen</span></div>
+<div class="map"><svg id="m4" role="img" aria-label="Strecke von Mannheim nach Kehl mit Übernachtungen"></svg></div>
+<div id="nmsg" class="note" role="status"></div>
+<div id="nd"></div></div></div></section>
 
 <section><h2>1. Vorschläge im Gespräch</h2><p>Claude zeigt höchstens drei Trips mit Grund und Haken. Vor dem Speichern fragt es. Stufe&nbsp;1.</p>
 <div class="win"><div class="bar">Claude<span>mit Wayline verbunden</span></div><div class="chat">
@@ -95,6 +106,15 @@ const draw=()=>{trip($('m1'),moved?L.M:L.A,moved?L.A:null);trip($('m2'),moved?L.
  const D=moved?[['Germersheim','52 km · 151 m','Hotel Kleine Festung'],['Steinmauern','53 km · 139 m','Pension mavi92'],['Kehl','59 km · 94 m','']]:[['Germersheim','52 km · 151 m','Hotel Kleine Festung'],['Plittersdorf','57 km · 146 m','Anker'],['Kehl','54 km · 82 m','']];
  $('days').innerHTML=D.map((d,i)=>`<div class="day ${i===1?'v':''}"><small>Day ${i+1} · ${['Sat 9','Sun 10','Mon 11'][i]} Jan${moved&&i?'<i>Changed</i>':''}</small><b>${d[0]}</b><span>${d[1]}${d[2]?' · '+d[2]:''}</span></div>`).join('');
  $('ct').textContent=moved?'Claude moved day 2 to Steinmauern':'Day 2 ends in Plittersdorf again';$('cd').textContent=moved?'Day 2 −4 km · day 3 +5 km':'As first proposed';$('undo').textContent=moved?'Undo':'Redo'};
+let short=false;
+const next=()=>{const R=short?L.M:L.A,S=$('m4'),p=fit(S,[...L.A,...L.M],40),c=['var(--r1)','var(--b)','var(--r3)'],stop=short?'Steinmauern':'Plittersdorf',hotel=short?'Pension mavi92 · 78 €':'Anker · 92 €';
+ S.innerHTML=path(p,all(R),'var(--case)',7)+R.map((d,i)=>path(p,d,c[i],4.5)).join('')+mark(p,R[0][0],'Mannheim','')+R.map((d,i)=>mark(p,d.at(-1),[`Germersheim · 85 €`,`${stop} · ${short?78:92} €`,'Kehl'][i],i+1)).join('');
+ $('nsum').textContent=`3 Tage · ${short?164:163} km · ↑ ${short?384:379} m`;
+ $('nmsg').innerHTML=short?'<div><b>Tag 2 endet jetzt in Steinmauern</b><em>Tag 2: 53 statt 57 km. Tag 3: 59 statt 54 km</em></div><button id="nb">Zurück</button>':'<div><b>Sonntag ab 15 Uhr Regen</b><em>Mit einem kürzeren Tag 2 bist du vorher da</em></div>';
+ const D=[['Mannheim – Germersheim','Sa., 9. Jan. · 8° · trocken','52 km','↑ 151 m','Hotel Kleine Festung · 85 €'],[`Germersheim – ${stop}`,'So., 10. Jan. · 7° · Regen ab 15 Uhr',short?'53 km':'57 km',short?'↑ 139 m':'↑ 146 m',hotel],[`${stop} – Kehl`,'Mo., 11. Jan. · 9° · Rückenwind',short?'59 km':'54 km',short?'↑ 94 m':'↑ 82 m','']];
+ $('nd').innerHTML=D.map((d,i)=>`<div class="nr"><i style="background:${c[i]}"></i><span><b>${d[0]}</b><br><small>${d[1]}</small><br>${d[4]?`${d[4]} · <u>Booking.com</u>`:'Zug 16:32 ab Kehl, 18:10 in Mannheim'}</span><span><b>${d[2]}</b><br><small>${d[3]}</small></span>${i===1?`<div class="act"><button id="ns" ${short?'disabled style="opacity:.5"':''}>Kürzer</button><span class="btn">Länger</span><span class="btn">Anderer Ort</span><span class="btn">Andere Route</span></div>`:''}</div>`).join('');
+ const t=$('ns'),b=$('nb');if(t)t.onclick=()=>{short=true;next();$('nb').focus()};if(b)b.onclick=()=>{short=false;next();$('ns').focus()}};
+new ResizeObserver(next).observe($('m4'));
 $('undo').onclick=()=>{moved=!moved;draw()};$('keys').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.i;draw();$('keys').children[sel].focus()}};
 const ro=new ResizeObserver(draw);ro.observe($('m1'));ro.observe($('m3'));draw()}
 </script></body></html>
