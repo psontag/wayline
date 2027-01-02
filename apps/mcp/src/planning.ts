@@ -25,6 +25,7 @@ import {
 import type { PlanningData } from "./data";
 import { pickPlace, searchDestinations } from "./destination";
 import { type FoundHotel, kmToLine, type Precision, sameHotel } from "./hotel";
+import { type Outlook, outlook } from "./outlook";
 import { joinLegs, pairRides } from "./rides";
 import type { TripView } from "./view/types";
 
@@ -62,6 +63,8 @@ type Planned = {
   nights: Map<number, Night>;
   /** One day there and back: two stages, no night. */
   thereAndBack?: { twiceKm: number };
+  /** Station for the trains. Without it, the start. */
+  home?: string;
 };
 
 const km = (meters: number) => Math.round(meters / 100) / 10;
@@ -76,7 +79,10 @@ export class Planning {
   private data: Promise<PlanningData> | undefined;
   private trips = new Map<string, Planned>();
 
-  constructor(private load: () => Promise<PlanningData>) {}
+  constructor(
+    private load: () => Promise<PlanningData>,
+    private now = () => new Date(),
+  ) {}
 
   private ready() {
     this.data ??= this.load();
@@ -409,6 +415,22 @@ export class Planning {
     };
   }
 
+  /** Weather and trains. Looks them up again on each call. */
+  async outlook(tripId: string, home?: string): Promise<Outlook> {
+    const planned = this.get(tripId);
+    if (home) planned.home = home;
+    const trip = this.tripToKeep(tripId);
+    const [first] = trip.stages;
+    const { weather, trains } = await this.ready();
+    return outlook(
+      trip,
+      planned.home ?? first?.start.name ?? "",
+      { weather, trains },
+      // "2027-05-08 09:30:00" in the time zone of this computer.
+      this.now().toLocaleString("sv-SE").slice(0, 16).replace(" ", "T"),
+    );
+  }
+
   /** The trip as Wayline keeps it. */
   tripToKeep(tripId: string): Trip {
     const { trip, thereAndBack } = this.get(tripId);
@@ -423,14 +445,26 @@ export class Planning {
   }
 
   /** What the map in the chat draws. */
-  view(tripId: string): TripView {
+  view(tripId: string, { weather, noWeather, trains }: Outlook): TripView {
     const { trip, nights, thereAndBack } = this.get(tripId);
+    const [first] = weather;
     return {
       name: trip.name,
+      trains: trains.map(({ direction, from, to, url, failed, best }) => ({
+        direction,
+        from,
+        to,
+        url,
+        ...(failed && { failed }),
+        ...(best && { best }),
+      })),
+      ...(noWeather && { noWeather }),
+      ...(thereAndBack && first && { weather: first }),
       thereAndBack: !!thereAndBack,
       days: trip.stages.map((stage, i) => {
         const points = routePoints(stage.legs);
         const night = nights.get(i);
+        const day = !thereAndBack && weather[i];
         return {
           date: trip.startDate && addDays(trip.startDate, thereAndBack ? 0 : i),
           from: stage.start.name,
@@ -447,6 +481,7 @@ export class Planning {
             Number(p.km.toFixed(2)),
             Math.round(p.ele),
           ]),
+          ...(day && { weather: day }),
           ...(night && {
             hotel: {
               name: night.hotel.name,
@@ -569,7 +604,7 @@ export class Planning {
       precision,
       ...(price && { price }),
     });
-    this.trips.set(tripId, { trip, nights });
+    this.trips.set(tripId, { ...planned, trip, nights });
     return { before, after: await this.summary(tripId), precision };
   }
 }

@@ -19,6 +19,14 @@
 - Trips live in memory until the server stops. Nothing is saved until you open the trip in Wayline. Nothing is booked.
 - The view is one HTML file. It loads map tiles from OpenFreeMap. If they are blocked, it draws the route without a map.
 
+## Weather and trains
+
+`src/outlook.ts` looks them up each time a trip is drawn, with the providers of the web app.
+
+- Weather from Open-Meteo, up to 15 days ahead: one line per day and a label on the map.
+- Trains from Transitous, between the home station and both ends of the trip. Without `home`, the start of the trip counts as home, so a one-way trip gets its train back.
+- If a service fails or takes over 8 s, the trip shows without it and says so.
+
 ## Open in Wayline
 
 The button below the map opens `/open#<trip>` in the browser. The whole trip is in the link, compressed, about 20 KB for 3 days. Servers never see the part after `#`. The browser is logged in to Wayline already, so the local server needs no access of its own.
