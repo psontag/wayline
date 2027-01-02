@@ -35,3 +35,4 @@ When the canvas changes, copy the changed files here.
 | `day-choices/index.html` | Trip editor: three ways to show other stops and other ways in one section. Option 1, one list, is built. Plain HTML. Live page: https://claude.ai/artifact/Ea46mkp6ru7XeVxzDVPNxH (private). |
 | `town-stops/index.html` | Trip editor: three ways to pick any town with more than 8 hotels as a day's stop, with a hover preview of km and ascent (#416). Option A is built. Plain HTML. Live page: https://claude.ai/artifact/Ld3AzqEtQp8UUNaBMuBMQ1 (private). |
 | `trip-panel/` | Side panel of the trip editor (#164): options A to C and the click dummy of C (`Prototype.dc.html`). Needs the canvas runtime. Live canvas: https://claude.ai/artifact/FEJvVqgHbqwASZejCccgAx (private). |
+| `claude-planning/index.html` | Planning trips with Claude over MCP: chat, trip editor, hand-over, phone, map in the chat. Plain HTML. Live page: https://claude.ai/artifact/AS5oD9wPvMbwERxKsGx72B (private). |
