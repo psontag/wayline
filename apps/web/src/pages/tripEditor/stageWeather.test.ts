@@ -1,6 +1,11 @@
 import type { LonLat, StageWeather, WeatherSample } from "@wayline/domain";
 import { describe, expect, it } from "vitest";
-import { stageWind, tripSummary, tripWeatherPoints } from "./stageWeather";
+import {
+  rideWind,
+  stageWind,
+  tripSummary,
+  tripWeatherPoints,
+} from "./stageWeather";
 
 function sample(values: Partial<WeatherSample>): WeatherSample {
   return {
@@ -12,6 +17,7 @@ function sample(values: Partial<WeatherSample>): WeatherSample {
     windDirection: 0,
     apparentTemperature: 14,
     windGusts: 20,
+    cloudCover: 0.5,
     ...values,
   };
 }
@@ -60,6 +66,24 @@ describe("stageWind", () => {
   it("says calm below 10 km/h, whatever the shares", () => {
     const wind = { cross: 0.47, dominant: "cross" as const, avgSpeed: 4 };
     expect(stageWind(day(60, {}, wind)).kind).toBe("calm");
+  });
+});
+
+describe("rideWind", () => {
+  it("joins stretches with the same wind", () => {
+    const weather = day(40, { windDirection: 180, windSpeed: 20 });
+    // The last stretch rides into the wind.
+    weather.points[3]!.sample.windDirection = 0;
+    expect(rideWind(weather)).toEqual([
+      { from: 9, to: 12, kind: "tail" },
+      { from: 12, to: 13, kind: "head" },
+    ]);
+  });
+
+  it("says calm below 10 km/h", () => {
+    expect(rideWind(day(20, { windSpeed: 4 }))).toEqual([
+      { from: 9, to: 11, kind: "calm" },
+    ]);
   });
 });
 

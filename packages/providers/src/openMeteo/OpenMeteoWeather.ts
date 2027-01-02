@@ -14,7 +14,7 @@ const FORECAST_DAYS = 16;
 const MAX_CELLS = 50;
 const STALE_MS = 2 * 60 * 60 * 1000;
 /** Part of the cache key. Bump it when Forecast changes shape. */
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 
 /** Stores forecasts between visits. Each value comes back as it was set. */
 export type ForecastCache = {
@@ -32,6 +32,7 @@ const Hourly = z.object({
   wind_direction_10m: z.array(z.number().nullable()),
   apparent_temperature: z.array(z.number().nullable()),
   wind_gusts_10m: z.array(z.number().nullable()),
+  cloud_cover: z.array(z.number().nullable()),
 });
 const Daily = z.object({
   time: z.array(z.string()),
@@ -83,6 +84,7 @@ export function parseOpenMeteo(raw: unknown, cells: LonLat[]): Forecast[] {
         windDirection: h.wind_direction_10m[j] ?? 0,
         apparentTemperature: h.apparent_temperature[j] ?? temperature,
         windGusts: h.wind_gusts_10m[j] ?? h.wind_speed_10m[j] ?? 0,
+        cloudCover: (h.cloud_cover[j] ?? 0) / 100,
       });
     }
     return { cell, samples, daylight };

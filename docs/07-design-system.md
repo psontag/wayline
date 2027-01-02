@@ -29,12 +29,13 @@ Color tokens are semantic. They name the purpose, not the color.
 | `terrain-paved`, `terrain-gravel`, `terrain-unpaved`, `terrain-unknown` | Surface colors, e.g. in the strip under the elevation profile. Gravel is green so it never looks like a climb. Unknown is for route parts without surface data. |
 | `grade-1`, `grade-2`, `grade-3` | Climbs in the elevation profile: under 4 %, 4–7 %, over 7 %. Plum, so a climb never looks like the route or a selection. |
 | `proposed` | The proposed route of a changed day, on the map and in the elevation profile. Always used faded. |
-| `rain` | Rain bars in the weather timeline |
+| `rain` | Rain in the weather timeline |
 | `weather-dry`, `weather-showers`, `weather-wet` | Rain on a day over the riding hours: below 0.5 mm, below 3 mm, from 3 mm. Days strips and areas by weather on Explore. |
-| `wind-head`, `wind-cross`, `wind-tail` | Share of head, cross and tail wind in the wind bar |
+| `wind-head`, `wind-cross`, `wind-tail` | Head, cross and tail wind in the wind bar and under the sky of the weather timeline |
 | `wind-speed-1` to `wind-speed-4` | Wind speed, cyan to deep indigo: wind markers on the map and wind arrows in the weather charts. Below 10, 10–20, 20–30, 30+ km/h |
 | `reach-1` … `reach-5` | Train time from home on Explore: up to 1, 2, 3, 4 and 6 h. Violet, strong to light (light to dark in dark mode), so blue means rain. Areas over 6 h use the land color. Areas and stations over the max time are faded. |
-| `night` | Dark hours in the weather timeline |
+| `sky-night`, `sky-dusk`, `sky-day`, `sky-sun` | Sky of the weather timeline: dark hours, around sunrise and sunset, daylight, the sun |
+| `cloud`, `cloud-rain` | Clouds in the weather timeline, without and with rain |
 
 Map tokens:
 
@@ -100,7 +101,12 @@ Color values:
 | `reach-3` | `#9A82DE` | `#8466D6` |
 | `reach-4` | `#C2B3EE` | `#5E4AA6` |
 | `reach-5` | `#E2DAF7` | `#3E3270` |
-| `night` | `#E4E7EC` | `#0B0D11` |
+| `sky-night` | `#C4CAE0` | `#0C1020` |
+| `sky-dusk` | `#FFD9C2` | `#5B3B3A` |
+| `sky-day` | `#CFE6FA` | `#23405F` |
+| `sky-sun` | `#FFB53D` | `#FFD27A` |
+| `cloud` | `#FFFFFF` | `#8090A6` |
+| `cloud-rain` | `#9DB0C6` | `#52647C` |
 | `route`, `route-selected` | `#FF9A73` | `#FFA67F` |
 | `route-casing` | `#B4532A` | `#101216` |
 | `route-dimmed` | `#C3C8D0` | `#4B5260` |

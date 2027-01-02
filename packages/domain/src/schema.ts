@@ -255,6 +255,8 @@ export const WeatherSample = z.object({
   apparentTemperature: z.number(),
   /** km/h, strongest gust in this hour. */
   windGusts: z.number().nonnegative(),
+  /** 0 to 1 */
+  cloudCover: z.number().min(0).max(1),
 });
 export type WeatherSample = z.infer<typeof WeatherSample>;
 

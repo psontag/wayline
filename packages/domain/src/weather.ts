@@ -173,9 +173,10 @@ export type HourWeather = {
   windSpeed: number;
   /** km/h, strongest gust on the route. */
   windGusts: number;
-  wind: WindKind;
-  /** See windRotation. */
-  rotation: number;
+  /** Degrees the wind blows to. 0 = north, 90 = east. */
+  windTo: number;
+  /** 0 to 1, mean over the route. */
+  cloudCover: number;
 };
 
 /**
@@ -203,19 +204,11 @@ export function hourlyAlongStage(
     const list = samples as WeatherSample[];
     const mean = (f: (s: WeatherSample) => number) =>
       list.reduce((sum, s) => sum + f(s), 0) / list.length;
-    // Wind as a vector relative to the way ahead, summed over the segments.
-    let vx = 0;
-    let vy = 0;
-    coords.slice(1).forEach((next, i) => {
-      const s = list[i];
-      const prev = coords[i];
-      if (!s || !prev) return;
-      const r =
-        (windRotation(bearing(prev, next), s.windDirection) * Math.PI) / 180;
-      vx += Math.cos(r) * s.windSpeed;
-      vy += Math.sin(r) * s.windSpeed;
-    });
-    const rotation = ((Math.atan2(vy, vx) * 180) / Math.PI + 360) % 360;
+    // Summed as vectors, so 350° and 10° make 0°.
+    const to = (s: WeatherSample) => ((s.windDirection + 180) * Math.PI) / 180;
+    const north = mean((s) => Math.cos(to(s)) * s.windSpeed);
+    const east = mean((s) => Math.sin(to(s)) * s.windSpeed);
+    const windTo = ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
     out.push({
       time,
       precipitation: Math.max(...list.map((s) => s.precipitation)),
@@ -226,8 +219,8 @@ export function hourlyAlongStage(
       apparentTemperature: mean((s) => s.apparentTemperature),
       windSpeed: mean((s) => s.windSpeed),
       windGusts: Math.max(...list.map((s) => s.windGusts)),
-      wind: relativeWind(0, (rotation + 180) % 360),
-      rotation,
+      windTo,
+      cloudCover: mean((s) => s.cloudCover),
     });
   }
   return out;

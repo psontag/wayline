@@ -58,6 +58,9 @@ function sampleFor(cell: LonLat, t: Date): WeatherSample {
     precipitationProbability: rainChance,
     windSpeed: round1(windSpeed),
     windDirection: Math.round(windFrom),
+    cloudCover: raining
+      ? 1
+      : Math.round(Math.min(0.9, d(3) * 0.8 + h(12) * 0.3) * 100) / 100,
   };
 }
 

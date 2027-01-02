@@ -34,4 +34,5 @@ When the canvas changes, copy the changed files here.
 | `stop-selection/index.html` | Trip editor: five options to choose a day's stop and route, with previews and different paths. Plain HTML. Live page: https://claude.ai/artifact/SaHdjvF3wbptUJPmFK33Jz (private). |
 | `day-choices/index.html` | Trip editor: three ways to show other stops and other ways in one section. Option 1, one list, is built. Plain HTML. Live page: https://claude.ai/artifact/Ea46mkp6ru7XeVxzDVPNxH (private). |
 | `town-stops/index.html` | Trip editor: three ways to pick any town with more than 8 hotels as a day's stop, with a hover preview of km and ascent (#416). Option A is built. Plain HTML. Live page: https://claude.ai/artifact/Ld3AzqEtQp8UUNaBMuBMQ1 (private). |
+| No copy | Trip editor: options for the day panel and the weather chart (#532, #533). Options A and C with weather 2 are chosen. Live page: https://claude.ai/artifact/DHBS8DmdEyGk3cTtKcrui1 (private). |
 | `trip-panel/` | Side panel of the trip editor (#164): options A to C and the click dummy of C (`Prototype.dc.html`). Needs the canvas runtime. Live canvas: https://claude.ai/artifact/FEJvVqgHbqwASZejCccgAx (private). |

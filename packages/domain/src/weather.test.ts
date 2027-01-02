@@ -49,6 +49,7 @@ function forecast(byHour: (hour: number) => Weather) {
       windSpeed: 12,
       windDirection: 270,
       windGusts: 20,
+      cloudCover: 0.5,
       ...byHour(hour),
     };
   };
@@ -93,8 +94,8 @@ describe("hourlyAlongStage", () => {
     ]);
     expect(hours[1]!.precipitation).toBe(1.2);
     expect(hours[0]!.apparentTemperature).toBe(3);
-    expect(hours[0]!.wind).toBe("tail");
-    expect(hours[0]!.rotation).toBeCloseTo(0, 0);
+    expect(hours[0]!.windTo).toBeCloseTo(90, 0);
+    expect(hours[0]!.cloudCover).toBe(0.5);
   });
 
   it("leaves out hours without a forecast", () => {

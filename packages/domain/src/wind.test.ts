@@ -138,6 +138,7 @@ describe("wind of the ride day", () => {
     windDirection,
     apparentTemperature: 18,
     windGusts: 25,
+    cloudCover: 0.5,
   });
   const samples = [
     sample("2027-06-01T23:00", 0),
@@ -242,6 +243,7 @@ describe("windStart", () => {
               precipitationProbability: rain ? 1 : 0,
               windSpeed: 20,
               windGusts: 30,
+              cloudCover: 0.5,
               windDirection: from,
             };
           },

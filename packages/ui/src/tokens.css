@@ -83,7 +83,12 @@
   --color-reach-3: #9a82de;
   --color-reach-4: #c2b3ee;
   --color-reach-5: #e2daf7;
-  --color-night: #e4e7ec;
+  --color-sky-night: #c4cae0;
+  --color-sky-dusk: #ffd9c2;
+  --color-sky-day: #cfe6fa;
+  --color-sky-sun: #ffb53d;
+  --color-cloud: #ffffff;
+  --color-cloud-rain: #9db0c6;
 
   /* Spacing: 4 px steps. Also used for widths and heights. */
   --spacing-0: 0px;
@@ -181,6 +186,14 @@
   --default-transition-timing-function: var(--ease-out);
   --animate-pulse: pulse 1.6s ease-in-out infinite;
 
+  --animate-rain: rain 1.2s linear infinite;
+
+  @keyframes rain {
+    to {
+      stroke-dashoffset: -14;
+    }
+  }
+
   @keyframes pulse {
     0%,
     100% {
@@ -269,7 +282,12 @@
       --color-reach-3: #8466d6;
       --color-reach-4: #5e4aa6;
       --color-reach-5: #3e3270;
-      --color-night: #0b0d11;
+      --color-sky-night: #0c1020;
+      --color-sky-dusk: #5b3b3a;
+      --color-sky-day: #23405f;
+      --color-sky-sun: #ffd27a;
+      --color-cloud: #8090a6;
+      --color-cloud-rain: #52647c;
       --color-scrim: rgb(0 0 0 / 0.55);
       --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
       --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
@@ -344,7 +362,12 @@
     --color-reach-3: #9a82de;
     --color-reach-4: #c2b3ee;
     --color-reach-5: #e2daf7;
-    --color-night: #e4e7ec;
+    --color-sky-night: #c4cae0;
+    --color-sky-dusk: #ffd9c2;
+    --color-sky-day: #cfe6fa;
+    --color-sky-sun: #ffb53d;
+    --color-cloud: #ffffff;
+    --color-cloud-rain: #9db0c6;
     --color-scrim: rgb(16 18 22 / 0.35);
     --shadow-sm: 0 1px 2px rgb(16 18 22 / 0.12);
     --shadow-md:
@@ -419,7 +442,12 @@
     --color-reach-3: #8466d6;
     --color-reach-4: #5e4aa6;
     --color-reach-5: #3e3270;
-    --color-night: #0b0d11;
+    --color-sky-night: #0c1020;
+    --color-sky-dusk: #5b3b3a;
+    --color-sky-day: #23405f;
+    --color-sky-sun: #ffd27a;
+    --color-cloud: #8090a6;
+    --color-cloud-rain: #52647c;
     --color-scrim: rgb(0 0 0 / 0.55);
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
     --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);

@@ -20,6 +20,7 @@ import {
 } from "@wayline/domain";
 import type {
   Format,
+  RideWind,
   RouteWeatherPoint,
   TimelineHour,
   Wind,
@@ -74,13 +75,31 @@ export function timelineHours(f: StageForecast): TimelineHour[] {
     rain: h.precipitation,
     rainChance: h.precipitationProbability,
     feelsLike: h.apparentTemperature,
-    wind: {
-      kind: h.wind,
-      rotation: h.rotation,
-      speed: h.windSpeed,
-      gusts: h.windGusts,
-    },
+    clouds: h.cloudCover,
+    wind: { to: h.windTo, speed: h.windSpeed, gusts: h.windGusts },
   }));
+}
+
+/** Head, cross or tailwind on the way, as stretches of time in hours. */
+export function rideWind(weather: StageWeather): RideWind[] {
+  const out: RideWind[] = [];
+  const { points } = weather;
+  const day = points[0]?.time.slice(0, 10);
+  const hour = (time: string) =>
+    hoursOf(time) + (time.slice(0, 10) === day ? 0 : 24);
+  points.slice(1).forEach((next, i) => {
+    const p = points[i];
+    if (!p) return;
+    const { windSpeed, windDirection } = p.sample;
+    const kind =
+      windSpeed < CALM_KMH
+        ? "calm"
+        : relativeWind(bearing(p.coord, next.coord), windDirection);
+    const last = out.at(-1);
+    if (last?.kind === kind) last.to = hour(next.time);
+    else out.push({ from: hour(p.time), to: hour(next.time), kind });
+  });
+  return out;
 }
 
 /** The stage ridden from another start time, with the same forecasts. */
