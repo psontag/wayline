@@ -173,6 +173,8 @@ export class Planning {
           ...(i < trip.stages.length - 1 && {
             night: {
               town: stage.end.name,
+              latitude: stage.end.coord[1],
+              longitude: stage.end.coord[0],
               checkin: date(i),
               checkout: date(i + 1),
               hotel: night

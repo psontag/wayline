@@ -26,8 +26,8 @@ const server = new McpServer(
     instructions: `Plans bike trips over several days in Germany.
 
 1. suggest_trips finds trips. Compare them in a few words and call show_trip for the one the user likes, or for the best fit.
-2. For each night, search hotels with the Booking.com connector: town, checkin and checkout come from the trip. Ask for the number of guests and the budget if you don't know them.
-3. Let the user pick a hotel. Then call use_hotel with what Booking.com returned. It ends the day at the hotel and routes both days again.
+2. For each night, search hotels with the Booking.com connector around the night's latitude and longitude, 5 km first. Small places have few hotels, so go up to 10 km. checkin and checkout come from the trip. Ask for the number of guests and the budget if you don't know them, and always pass both.
+3. Let the user pick a hotel. Then call use_hotel with its name, coordinates, price and url exactly as Booking.com returned them. It ends the day at the hotel and routes both days again.
 4. Nothing free or too expensive? other_stops lists other towns for that night. Search there too.
 
 Take every distance, height, price and rating from a tool result. Never estimate them. Prices can change until booking. The user books on Booking.com. Nothing is saved in Wayline yet.`,
