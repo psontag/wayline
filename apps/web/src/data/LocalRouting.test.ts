@@ -31,7 +31,20 @@ describe("LocalRouting", () => {
   it("fails for points outside the tiles", async () => {
     await expect(
       routing().route([marburg, [7, 50]], { profile: "touring" }),
-    ).rejects.toThrow(/No route/);
+    ).rejects.toMatchObject({ code: "NO_ROUTE" });
+  });
+
+  it("tells a failed load from a missing route", async () => {
+    const down = (input: string | URL | Request) =>
+      String(input).endsWith(".bin")
+        ? Promise.resolve(new Response(null, { status: 503 }))
+        : fetchFixture(input);
+    await expect(
+      new LocalRouting(Promise.resolve("/fixture"), down as typeof fetch).route(
+        [marburg, cappel],
+        { profile: "touring" },
+      ),
+    ).rejects.toMatchObject({ code: "PROVIDER_UNAVAILABLE" });
   });
 
   it("shares tiles between calls until it was idle for a while", async () => {

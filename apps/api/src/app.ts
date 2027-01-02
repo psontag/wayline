@@ -33,6 +33,7 @@ const status: Record<ErrorCode, ContentfulStatusCode> = {
   UNAUTHORIZED: 401,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  NO_ROUTE: 422,
   RATE_LIMITED: 429,
   PROVIDER_UNAVAILABLE: 502,
   OFFLINE: 503,

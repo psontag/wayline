@@ -41,7 +41,13 @@ export class LocalRouting implements RoutingProvider {
       const manifest = (await res.json()) as Manifest;
       const fetchFile: FetchFile = async (path) => {
         const file = await fetchFn(`${base}/${path}`);
-        return file.ok ? new Uint8Array(await file.arrayBuffer()) : undefined;
+        if (file.ok) return new Uint8Array(await file.arrayBuffer());
+        if (file.status === 404) return undefined;
+        // Else a failed load would look like a place without ways.
+        throw new WaylineError(
+          "PROVIDER_UNAVAILABLE",
+          `${base}/${path}: ${file.status}`,
+        );
       };
       return { manifest, fetchFile };
     });
@@ -104,7 +110,8 @@ export class LocalRouting implements RoutingProvider {
         }
         const leg = await router.route(from, to, { signal: options.signal });
         if (options.signal?.aborted) throw new Error("Aborted");
-        if (!leg) throw new Error(`No route from ${from} to ${to}`);
+        if (!leg)
+          throw new WaylineError("NO_ROUTE", `No route from ${from} to ${to}`);
         const made: Leg = {
           from,
           to,

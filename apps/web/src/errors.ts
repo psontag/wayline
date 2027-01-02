@@ -48,6 +48,7 @@ const actions: Record<ErrorKind, ErrorAction> = {
   CONFLICT: "reload",
   INVALID: "retry",
   UNAUTHORIZED: "login",
+  NO_ROUTE: "retry",
   OFFLINE: "retry",
   INTERNAL: "retry",
 };
@@ -59,6 +60,7 @@ const final = new Set<ErrorCode>([
   "INVALID",
   "CONFLICT",
   "RATE_LIMITED",
+  "NO_ROUTE",
 ]);
 
 /** Retry rule for TanStack Query: at most 2 retries, none for final errors. */

@@ -80,6 +80,7 @@ All API errors have one shape:
 | `INVALID` | Request failed validation |
 | `UNAUTHORIZED` | No valid Access login |
 | `INTERNAL` | A bug on the server. Logged there. |
+| `NO_ROUTE` | No bike route between two points in the route data. Only the web app throws it. |
 | `OFFLINE` | No connection. Only the web app throws it. |
 
 How the UI shows each code: `13-errors.md`.

@@ -152,6 +152,7 @@
     "wanted": "The trip is back in Want to ride, without a date.",
     "sameRoute": "The best way through that point is the same route.",
     "routingFailed": "Could not reach the router, so nothing changed. Try again in a moment.",
+    "noRoute": "Could not find a bike route there, so nothing changed. Try another place.",
     "routingBroken": "Could not route this change: the route data has no routing. Nothing changed.",
     "saveFailed": "Could not save the last change",
     "undo": "Undo"
