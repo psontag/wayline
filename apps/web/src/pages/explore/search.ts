@@ -1,6 +1,6 @@
 import { IsoDate, Place, TimeOfDay } from "@wayline/domain";
+import { budgets } from "@wayline/trips";
 import { z } from "zod";
-import { budgets } from "../multiTrip/multiTrip";
 import { reachChanges, reachHours } from "../newTrip/reach";
 import { areaFinishes } from "./areaTrips";
 

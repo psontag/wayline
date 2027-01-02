@@ -4,8 +4,7 @@ import {
   type GenerateRequest,
   type Place,
 } from "@wayline/domain";
-import { dayRequests } from "../dayTrip/dayTrip";
-import { type Budget, multiRequests } from "../multiTrip/multiTrip";
+import { type Budget, dayRequests, multiRequests } from "@wayline/trips";
 import type { Stretch } from "../newTrip/routeShelf";
 
 /** Where a trip in an area ends. any: loops, and trips with a train home. */

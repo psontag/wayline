@@ -10,7 +10,7 @@ import { straightLeg } from "@wayline/planner";
 import { describe, expect, it } from "vitest";
 import sample from "../../../public/data/mock/oberfranken/sample-trip.json";
 import { differentRoutes, dayRoutesRequest, routeOf } from "./dayRoutes";
-import { routedStageIfEnding, takeChoice } from "./edits";
+import { routedStageIfEnding, takeChoice } from "@wayline/trips";
 
 const trip = parseTrip(sample);
 const stage = trip.stages[0]!;

@@ -1,12 +1,8 @@
 import type { Place } from "@wayline/domain";
+import { multiRequests } from "@wayline/trips";
 import { describe, expect, it } from "vitest";
 import type { Rain } from "../newTrip/whereWeather";
-import {
-  defaultDate,
-  missing,
-  multiDefaults,
-  multiRequests,
-} from "./multiTrip";
+import { defaultDate, missing, multiDefaults } from "./multiTrip";
 
 const place = (name: string, lon: number): Place => ({
   name,

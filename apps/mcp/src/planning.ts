@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
 import {
   addDays,
   distanceKm,
@@ -15,21 +13,16 @@ import {
   Trip,
   TRIP_SCHEMA_VERSION,
 } from "@wayline/domain";
-import { Planners } from "@wayline/planner";
-import { OsmLodging, TiledNetworkSource } from "@wayline/providers";
-import { fileRouting } from "../../../packages/planner/bench/routing";
-import { dayRequests } from "../../web/src/pages/dayTrip/dayTrip";
-import { multiRequests } from "../../web/src/pages/multiTrip/multiTrip";
 import {
-  nearestPlace,
-  placeOptions,
-  searchPlaces,
-} from "../../web/src/pages/newTrip/places";
-import {
+  dayRequests,
   moveStop,
+  multiRequests,
+  nearestPlace,
   routedStageIfEnding,
+  searchPlaces,
   stageLine,
-} from "../../web/src/pages/tripEditor/edits";
+} from "@wayline/trips";
+import type { PlanningData } from "./data";
 import { pickPlace, searchDestinations } from "./destination";
 import { type FoundHotel, kmToLine, type Precision, sameHotel } from "./hotel";
 import { pairRides } from "./rides";
@@ -71,25 +64,6 @@ type Planned = {
   thereAndBack?: { twiceKm: number };
 };
 
-async function load(dataDir: string) {
-  const root = pathToFileURL(`${dataDir}/`);
-  const file = (url: string) => new URL(url.replace(/^\/data\//, ""), root);
-  const { version } = JSON.parse(
-    await readFile(file("latest.json"), "utf8"),
-  ) as { version: string };
-  const source = new TiledNetworkSource(
-    async (url) => JSON.parse(await readFile(file(url), "utf8")) as unknown,
-    `/data/${version}`,
-    async (url) => new Uint8Array(await readFile(file(url))),
-  );
-  return {
-    places: placeOptions(await source.search()),
-    planners: new Planners(source),
-    lodging: new OsmLodging(source),
-    routing: await fileRouting(new URL(`${version}/`, root)),
-  };
-}
-
 const km = (meters: number) => Math.round(meters / 100) / 10;
 
 function thin<T>(items: T[], max: number): T[] {
@@ -99,13 +73,13 @@ function thin<T>(items: T[], max: number): T[] {
 
 /** Trips of this chat. They live as long as the server runs. */
 export class Planning {
-  private data: ReturnType<typeof load> | undefined;
+  private data: Promise<PlanningData> | undefined;
   private trips = new Map<string, Planned>();
 
-  constructor(private dataDir: string) {}
+  constructor(private load: () => Promise<PlanningData>) {}
 
   private ready() {
-    this.data ??= load(this.dataDir);
+    this.data ??= this.load();
     return this.data;
   }
 

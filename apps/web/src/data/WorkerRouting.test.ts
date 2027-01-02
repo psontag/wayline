@@ -2,7 +2,7 @@ import { isErrorCode, type LonLat, WaylineError } from "@wayline/domain";
 import { fetchFixture } from "@wayline/router/testing";
 import { expose, wrap } from "comlink";
 import { afterEach, describe, expect, it } from "vitest";
-import { LocalRouting } from "./LocalRouting";
+import { LocalRouting } from "@wayline/trips";
 import { createRoutingApi, type RoutingApi } from "./routingApi";
 import { WorkerRouting } from "./WorkerRouting";
 

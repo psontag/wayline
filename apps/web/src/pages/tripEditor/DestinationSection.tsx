@@ -3,7 +3,7 @@ import { Button, PanelSection } from "@wayline/ui";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DayChoiceTable, type DayChoicesState, LoopCards } from "./dayChoices";
-import { samePlace } from "./edits";
+import { samePlace } from "@wayline/trips";
 import type { TripEditorState } from "./useTripEditor";
 
 /**

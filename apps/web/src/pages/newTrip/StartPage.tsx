@@ -1,9 +1,10 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { dayRequests } from "@wayline/trips";
 import { TextLink, TripKindCard } from "@wayline/ui";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useServices } from "../../data/ServicesProvider";
-import { dayRequests, dayDefaults, leaveAt } from "../dayTrip/dayTrip";
+import { dayDefaults, leaveAt } from "../dayTrip/dayTrip";
 import { RideDays } from "../dayTrip/RideDays";
 import { useNow } from "../../components/useNow";
 import { NextTrip } from "./NextTrip";

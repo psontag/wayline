@@ -13,7 +13,7 @@ import {
 import { corridorShare } from "@wayline/planner";
 import { useQuery } from "@tanstack/react-query";
 import { useServices } from "../../data/ServicesProvider";
-import { type ChoiceStages, samePlace, stageLine } from "./edits";
+import { type ChoiceStages, samePlace, stageLine } from "@wayline/trips";
 
 /** Another route for a day, to the same stop or another town. */
 export type DayRoute = {

@@ -65,7 +65,7 @@ import {
   routedStageIfEnding,
   samePlace,
   stageLine,
-} from "./edits";
+} from "@wayline/trips";
 import { type DayRoute, MAX_ROUTES, useDayRoutes } from "./dayRoutes";
 import { useQuery } from "@tanstack/react-query";
 import { useDebouncedHover } from "../../components/useDebouncedHover";

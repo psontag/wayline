@@ -1,6 +1,6 @@
 # Planning with Claude
 
-Prototype. `apps/mcp` is a local MCP server. Claude plans a trip with it, finds hotels through the Booking.com connector and moves the stops to them. The route shows on a map in the chat.
+`apps/mcp` is a local MCP server. Claude plans a trip with it, finds hotels through the Booking.com connector and moves the stops to them. The route shows on a map in the chat.
 
 ## How it works
 
@@ -23,21 +23,19 @@ Prototype. `apps/mcp` is a local MCP server. Claude plans a trip with it, finds 
 
 Needs route data in `apps/web/public/data` and the Claude app on the same computer. Claude Code shows the results as text only.
 
-1. Run `pnpm --filter @wayline/mcp build`.
-2. In Claude, connect Booking.com under Connectors.
-3. Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json`, with absolute paths:
+1. Run `pnpm claude:install` on a Mac. Run it again to update.
+2. In Claude, choose **Developer > Reload MCP Configuration**, or restart it. The Developer menu shows after **Help > Troubleshooting > Enable Developer Mode**.
+3. Connect Booking.com under Connectors.
 
-```json
-{
-  "mcpServers": {
-    "wayline": {
-      "command": "/path/to/node",
-      "args": ["/path/to/wayline/apps/mcp/dist/server.js"]
-    }
-  }
-}
-```
+The command builds the server and copies it to `~/Library/Application Support/Wayline/claude`. It adds the entry `wayline` to Claude's `claude_desktop_config.json` and leaves the rest as it is. The server reads the route data of the main checkout. `WAYLINE_DATA` in the entry sets the folder.
 
-4. Load it: **Developer > Reload MCP Configuration**, or restart Claude. Do this after each new build, too. The Developer menu shows after **Help > Troubleshooting > Enable Developer Mode**.
+## Code
 
-`WAYLINE_DATA` sets another data folder.
+| Where | What |
+|---|---|
+| `src/server.ts` | The tools and what Claude is told about them |
+| `src/planning.ts` | The trips of a chat |
+| `src/view/` | The view in the chat |
+| `packages/trips` | Requests, place search, routing and edits, shared with the web app |
+
+`src/server.test.ts` plays a chat on the mock data. `apps/web/e2e/claude-view.spec.ts` opens the view in a browser.

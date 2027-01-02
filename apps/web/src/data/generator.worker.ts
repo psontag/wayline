@@ -1,6 +1,6 @@
 import { expose } from "comlink";
 import { dataUrl } from "./dataUrl";
-import { LocalRouting } from "./LocalRouting";
+import { LocalRouting } from "@wayline/trips";
 import { createPlannerApi } from "./plannerApi";
 
 async function fetchJson(url: string): Promise<unknown> {

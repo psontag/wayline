@@ -1,4 +1,5 @@
 import type { GenerateRequest, Place, Proposal } from "@wayline/domain";
+import { type Budget, budgets } from "@wayline/trips";
 import {
   Button,
   FormField,
@@ -17,7 +18,7 @@ import {
   kmOptions,
   withCurrent,
 } from "../dayTrip/dayTrip";
-import { type Budget, budgets, kmChoices } from "../multiTrip/multiTrip";
+import { kmChoices } from "../multiTrip/multiTrip";
 import type { AreaReach } from "../newTrip/areas";
 import { backByTimes, startTimes } from "../newTrip/choices";
 import { DaysSection } from "../newTrip/DaysSection";

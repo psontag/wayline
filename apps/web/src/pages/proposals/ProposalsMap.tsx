@@ -38,7 +38,7 @@ import {
   placeLabels,
   useZoom,
 } from "../../components/map/labels";
-import { type Direction, directionTo } from "./direction";
+import { type Direction, directionTo } from "@wayline/trips";
 import { labelPoints, tripPoints } from "./proposalView";
 import { proposalLetter, routeColorAt } from "./routeColor";
 

@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import { sameStation, useHomeStation } from "../../data/homeStation";
 import { useTrainOptions } from "../../data/queries";
 import { timeNow, today } from "../../today";
-import { sameTrain } from "./edits";
+import { sameTrain } from "@wayline/trips";
 import type { TripEditorState } from "./useTripEditor";
 
 /**

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.ts",
+    "install:claude": "node install.ts",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -13,7 +14,7 @@
     "@wayline/domain": "workspace:*",
     "@wayline/planner": "workspace:*",
     "@wayline/providers": "workspace:*",
-    "@wayline/router": "workspace:*",
+    "@wayline/trips": "workspace:*",
     "@wayline/ui": "workspace:*",
     "maplibre-gl": "6.23.0",
     "zod": "4.6.7"

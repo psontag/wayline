@@ -1,7 +1,7 @@
 import type { Place, Places } from "@wayline/domain";
 import { searchIndex } from "@wayline/providers";
 import { describe, expect, it } from "vitest";
-import placesJson from "../../../public/data/mock/oberfranken/places.json";
+import placesJson from "../../../apps/web/public/data/mock/oberfranken/places.json";
 import {
   nearbyStation,
   nearestPlace,

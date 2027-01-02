@@ -1,12 +1,7 @@
 import type { GenerateRequest, Place } from "@wayline/domain";
+import { dayRequests } from "@wayline/trips";
 import { describe, expect, it } from "vitest";
-import {
-  dayDefaults,
-  dayRequests,
-  kmOptions,
-  leaveAt,
-  leaveTimes,
-} from "./dayTrip";
+import { dayDefaults, kmOptions, leaveAt, leaveTimes } from "./dayTrip";
 
 const now = { date: "2027-01-01", time: "11:20" };
 const tomorrow = "2027-01-02";

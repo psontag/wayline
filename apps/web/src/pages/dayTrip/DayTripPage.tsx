@@ -16,19 +16,21 @@ import { useIsPhone } from "../../components/useIsPhone";
 import { useNow } from "../../components/useNow";
 import { PlaceField } from "../newTrip/PlaceField";
 import { usePlaces } from "../newTrip/usePlaces";
-import { directions } from "../proposals/direction";
+import {
+  dayRequests,
+  directions,
+  type TrainChoice,
+  trainChoices,
+} from "@wayline/trips";
 import { ProposalsView } from "../proposals/ProposalsView";
 import { requestOf } from "../proposals/useGeneration";
 import { useTrainTime } from "../proposals/useTrainTime";
 import {
   ascentChoices,
   dayDefaults,
-  dayRequests,
   kmOptions,
   leaveAt,
   leaveTimes,
-  type TrainChoice,
-  trainChoices,
   withCurrent,
 } from "./dayTrip";
 import { RideDays } from "./RideDays";

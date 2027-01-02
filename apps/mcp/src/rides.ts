@@ -1,5 +1,5 @@
 import { decodeLine, type Leg, type LonLat } from "@wayline/domain";
-import { riddenTwice } from "../../web/src/pages/tripEditor/routeThrough";
+import { riddenTwice } from "@wayline/trips";
 
 /** What a km ridden twice costs on top of its length. */
 const TWICE_COST = 1;

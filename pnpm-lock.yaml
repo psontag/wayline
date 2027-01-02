@@ -251,9 +251,9 @@ importers:
       '@wayline/providers':
         specifier: workspace:*
         version: link:../../packages/providers
-      '@wayline/router':
+      '@wayline/trips':
         specifier: workspace:*
-        version: link:../../packages/router
+        version: link:../../packages/trips
       '@wayline/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -303,6 +303,9 @@ importers:
       '@wayline/router':
         specifier: workspace:*
         version: link:../../packages/router
+      '@wayline/trips':
+        specifier: workspace:*
+        version: link:../../packages/trips
       '@wayline/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -445,6 +448,25 @@ importers:
       '@types/node':
         specifier: 24.19.5
         version: 24.19.5
+
+  packages/trips:
+    dependencies:
+      '@wayline/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@wayline/providers':
+        specifier: workspace:*
+        version: link:../providers
+      '@wayline/router':
+        specifier: workspace:*
+        version: link:../router
+    devDependencies:
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      '@wayline/planner':
+        specifier: workspace:*
+        version: link:../planner
 
   packages/ui:
     dependencies:

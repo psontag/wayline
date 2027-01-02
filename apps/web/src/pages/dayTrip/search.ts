@@ -1,7 +1,6 @@
 import { IsoDate, Place, TimeOfDay } from "@wayline/domain";
+import { directions, trainChoices } from "@wayline/trips";
 import { z } from "zod";
-import { directions } from "../proposals/direction";
-import { trainChoices } from "./dayTrip";
 
 const DayTripSearch = z.object({
   /** Default: tomorrow. */
