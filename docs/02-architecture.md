@@ -8,7 +8,7 @@ Wayline runs on Cloudflare and in the browser. Everything is written in TypeScri
 Browser (React SPA)
  ├─ UI: map, stage editor, elevation, weather
  ├─ Web Worker: planner (generation, stages, scoring, GPX)
- ├─ routing on the routing tiles (packages/router)
+ ├─ Web Worker: routing on the routing tiles (packages/router)
  ├─ weather → Open-Meteo
  └─ calls → Cloudflare Worker (one hostname, behind Access)
               ├─ static assets: the SPA and geodata (/data/*)

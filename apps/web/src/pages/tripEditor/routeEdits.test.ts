@@ -17,11 +17,13 @@ import {
   legNow,
   moveVia,
   nearestLeg,
+  type PreviewOptions,
   previewVia,
   removeVia,
   revertStage,
   viaDistances,
   viaNow,
+  type ViaPreview,
 } from "./routeEdits";
 
 const meta = { provider: "test", profileHash: "touring" };
@@ -289,6 +291,42 @@ describe("previewVia", () => {
     ]);
     // Back on the straight line: shorter than the detour it replaces.
     expect(preview?.distance).toBeLessThan(0);
+  });
+
+  // Out to a point and back on the same road, so other spots are tried.
+  const outAndBack = async (options: PreviewOptions) => {
+    const tools = recorder([
+      [at(10), at(10.3), at(10.3, 49.05)],
+      [at(10.3, 49.05), at(10.3), at(10.6)],
+    ]);
+    // A new array: a spot that snaps to itself is on no road.
+    const snap = async ([lon, lat]: LonLat): Promise<LonLat> => [lon, lat];
+    const preview = await previewVia(
+      { ...stages[0]!, legs: [legAlong(dense([at(10), at(10.6)]))] },
+      { leg: 0, from: at(10.3) },
+      at(10.3, 49.05),
+      { ...tools, snap },
+      options,
+    );
+    return { preview, routes: tools.calls.length };
+  };
+
+  it("gives a first route before it looks for a better one", async () => {
+    const first: ViaPreview[] = [];
+    const { preview } = await outAndBack({ onFirst: (p) => first.push(p) });
+    expect(first).toHaveLength(1);
+    expect(first[0]!.twice).toBeGreaterThan(1000);
+    expect(preview!.twice).toBeLessThan(first[0]!.twice);
+  });
+
+  it("tries no other spots once aborted", async () => {
+    const controller = new AbortController();
+    const { preview, routes } = await outAndBack({
+      signal: controller.signal,
+      onFirst: () => controller.abort(),
+    });
+    expect(preview).toBeUndefined();
+    expect(routes).toBe(2);
   });
 
   it("gives nothing for a point that is not on the stage", async () => {

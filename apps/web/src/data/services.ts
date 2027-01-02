@@ -39,11 +39,11 @@ import {
 import { indexedDbForecastCache } from "./forecastCache";
 import { createTripGenerator } from "./generator";
 import { LINES_PROTOCOL } from "./linesProtocol";
-import { LocalRouting } from "./LocalRouting";
 import { LocalTripStore } from "./LocalTripStore";
 import type { TripGenerator } from "./TripGenerator";
 import type { TripStore } from "./TripStore";
 import { UndoStore } from "./UndoStore";
+import { WorkerRouting } from "./WorkerRouting";
 
 /** Everything screens need from outside. Real APIs replace only this file. */
 export type Services = {
@@ -110,7 +110,7 @@ export function createServices(): Services {
   const graphs = new AreaCache(network, (n) => new Graph(n));
   // VITE_ROUTING=local routes on the routing tiles. Default: the route network.
   const local =
-    import.meta.env.VITE_ROUTING === "local" ? new LocalRouting(url) : null;
+    import.meta.env.VITE_ROUTING === "local" ? new WorkerRouting() : null;
   const routing = local ?? new FakeRouting((bbox) => graphs.get(bbox));
   // VITE_TRIPS=api saves trips on the server. Default: browser storage.
   const onServer = import.meta.env.VITE_TRIPS === "api";

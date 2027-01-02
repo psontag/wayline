@@ -87,6 +87,8 @@ const GRID = 128;
 const M_PER_DEG = 111_195;
 /** Nodes a search takes before it checks that the target can be reached. */
 const CHECK_AFTER = 20_000;
+/** Nodes between two breaks of a search that can be aborted: a few ms. */
+const BREAK_EVERY = 4096;
 /** More nodes than any part of the network that one-way ways only lead out of. */
 const POCKET_NODES = 1000;
 
@@ -95,6 +97,19 @@ const meters = (lon1: number, lat1: number, lon2: number, lat2: number) =>
     (lon2 - lon1) * M_PER_DEG * Math.cos((((lat1 + lat2) / 2) * Math.PI) / 180),
     (lat2 - lat1) * M_PER_DEG,
   );
+
+/** Lets waiting messages in, e.g. one that aborts the search. */
+const takeBreak = () =>
+  new Promise<void>((resolve) => {
+    // Not setTimeout: browsers make nested ones wait 4 ms.
+    const { port1, port2 } = new MessageChannel();
+    port1.addEventListener("message", () => {
+      port1.close();
+      resolve();
+    });
+    port1.start();
+    port2.postMessage(null);
+  });
 
 /**
  * Nodes taken from the queue by all routes, for the benchmark (`pnpm bench`).
@@ -611,8 +626,15 @@ export class Router {
         best = Math.abs(b.f - a.f) * this.edgeCost(sa, a.e, forward);
     }
 
+    let nextBreak = BREAK_EVERY;
     while (queue.length && done.size < maxSettled) {
-      if (signal?.aborted) return undefined;
+      if (signal) {
+        if (done.size >= nextBreak) {
+          nextBreak = done.size + BREAK_EVERY;
+          await takeBreak();
+        }
+        if (signal.aborted) return undefined;
+      }
       if ((queue.peekValue() ?? Infinity) >= best) break;
       const u = queue.pop();
       if (u === undefined || done.has(u)) continue;

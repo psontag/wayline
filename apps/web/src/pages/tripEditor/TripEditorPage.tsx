@@ -604,7 +604,8 @@ function TripEditor({
   const routeEditing: RouteEditing | undefined = readOnly
     ? undefined
     : {
-        preview: (target, at) => editor.preview(selected, target, at),
+        preview: (target, at, options) =>
+          editor.preview(selected, target, at, options),
         onAddVia: (target, at) => editor.insertVia(selected, target, at),
         onMoveVia: (coord, at) => editor.moveVia(selected, coord, at),
         onDropped: setDroppedIn,
