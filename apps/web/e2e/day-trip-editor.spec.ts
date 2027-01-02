@@ -14,6 +14,10 @@ test("a day trip opens in its day", async ({ page }, info) => {
   await expect(page.getByRole("button", { name: /^Ride/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Dates/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "All days" })).toHaveCount(0);
+  // A loop has other loops to pick from.
+  await expect(page.getByText(/^via /).first()).toBeVisible({
+    timeout: 30_000,
+  });
   await screenshots(page, info, "day-trip-open");
 
   const time = page.getByRole("combobox", { name: "Start time" });
