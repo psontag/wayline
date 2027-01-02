@@ -9,14 +9,11 @@ import {
 } from "@wayline/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AreaReach } from "./areas";
+import { type AreaReach, areaThemes, bestAreas } from "./areas";
 import { type Reach, reachBand } from "./reach";
 
 /** Rows before "Show all". */
 const FIRST_ROWS = 7;
-
-/** Dry areas to show first. */
-const BEST = 3;
 
 /**
  * Areas within the max train time: the best for the trip days, then the
@@ -46,7 +43,7 @@ export function AreasSection({
   }
   const withRain = areas.filter((a) => a.rain);
   const dry = withRain.filter((a) => a.rain === "dry");
-  const best = dry.slice(0, BEST);
+  const best = bestAreas(dry);
   const others = areas.filter((a) => !best.includes(a));
   const rows = (label: string, shown: AreaReach[]) => (
     <Rows
@@ -54,6 +51,7 @@ export function AreasSection({
       rows={shown.map((a) => ({
         id: a.area.id,
         title: a.area.name,
+        themes: areaThemes(a.area).map((theme) => t(`areas.theme.${theme}`)),
         ...(a.reach && { reach: a.reach }),
         ...(a.days && {
           start: <RainDot rain={a.rain} />,
@@ -105,10 +103,12 @@ function Rows({
   onHover,
 }: {
   label: string;
-  rows: ({ id: string; title: string; reach?: Reach } & Pick<
-    PickOption,
-    "start" | "below" | "muted"
-  >)[];
+  rows: ({
+    id: string;
+    title: string;
+    themes: string[];
+    reach?: Reach;
+  } & Pick<PickOption, "start" | "below" | "muted">)[];
   onPick: (id: string) => void;
   onHover?: (id: string | undefined) => void;
 }) {
@@ -121,12 +121,13 @@ function Rows({
       aria-label={label}
       onPick={onPick}
       {...(onHover && { onHoverChange: onHover })}
-      options={shown.map(({ id, title, reach, ...rest }) => ({
+      options={shown.map(({ id, title, themes, reach, ...rest }) => ({
         id,
         title,
         ...rest,
         ...(reach && {
           detail: [
+            ...themes,
             t("reach.changes", { count: reach.changes }),
             ...(reach.reservation ? [t("reach.mark")] : []),
           ].join(" · "),

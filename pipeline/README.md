@@ -132,6 +132,7 @@ The map draws the signed routes from vector tiles, not from the network tiles.
 - Short names for long or odd official names (`SHORT`). Both Rhön areas get their state.
 - Stations: inside the simplified outline, or the nearest area within 2 km for stations at the border or coast.
 - Routes: lines from `route-stations.json`, counted in 0.5 km steps. A route counts with 10 km or more in the area.
+- Riding (`riding`): shares of network km in nature, forest, along water, in vineyards, in built-up land and on paved ways, climbing per km, and the count of hotels. An edge counts for the area its middle is in. The app turns them into a score and theme words (`apps/web/src/pages/newTrip/areas.ts`).
 - `uv run areas.py <data_dir>` adds it to a built dataset.
 
 ## Scenery

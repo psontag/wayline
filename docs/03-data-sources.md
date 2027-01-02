@@ -176,6 +176,7 @@ Explore splits Germany into the official tourism regions ("Reisegebiete"), from 
 - 146 areas, Berlin, Bremen and Hamburg included. Keys `SN_RG`, names `RG`.
 - License: Datenlizenz Deutschland – Namensnennung 2.0. Credit "© BKG (year of download) dl-de/by-2-0" with a link to the sources list, and say that the outlines are simplified. The text is in `areas.json` (`attribution`).
 - Train time per area: the fastest station of the area in the reach file.
+- Riding per area: shares of the network in nature, forest, along water, vineyards and built-up land, from OSM (`riding` in `areas.json`).
 
 ## Map
 
