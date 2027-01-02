@@ -9,6 +9,7 @@ import importTrip from "./en/importTrip.json";
 import map from "./en/map.json";
 import multiTrip from "./en/multiTrip.json";
 import newTrip from "./en/newTrip.json";
+import openTrip from "./en/openTrip.json";
 import proposals from "./en/proposals.json";
 import settings from "./en/settings.json";
 import tripEditor from "./en/tripEditor.json";
@@ -28,6 +29,7 @@ export const resources = {
     map,
     multiTrip,
     newTrip,
+    openTrip,
     proposals,
     settings,
     tripEditor,

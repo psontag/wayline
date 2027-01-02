@@ -24,6 +24,8 @@ const words = german
       noHotel: "Noch kein Hotel",
       about: "ungefähre Lage",
       profile: "Höhenprofil",
+      open: "In Wayline öffnen",
+      notOpened: "Der Link ging nicht auf. Versuch es noch einmal.",
       noMap: "Die Karte lädt hier nicht. Die Strecke stimmt trotzdem.",
     }
   : {
@@ -35,6 +37,8 @@ const words = german
       noHotel: "No hotel yet",
       about: "rough position",
       profile: "Elevation profile",
+      open: "Open in Wayline",
+      notOpened: "The link did not open. Try again.",
       noMap: "The map does not load here. The route is still right.",
     };
 const locale = german ? "de-DE" : "en-GB";
@@ -279,6 +283,24 @@ function dayRow(trip: TripView, day: TripView["days"][number], index: number) {
   return row;
 }
 
+function openButton(link: string) {
+  const button = element(
+    "button",
+    "cursor-pointer rounded-md bg-accent px-4 py-2.5 text-sm font-bold text-on-accent hover:brightness-95",
+    words.open,
+  );
+  const note = element("p", "text-sm text-danger");
+  note.role = "alert";
+  button.onclick = async () => {
+    const opened = await app.openLink({ url: link }).then(
+      (result) => !result.isError,
+      () => false,
+    );
+    note.textContent = opened ? "" : words.notOpened;
+  };
+  return element("div", "flex flex-col items-start gap-2", button, note);
+}
+
 function show(trip: TripView) {
   shown = trip;
   map?.remove();
@@ -311,6 +333,7 @@ function show(trip: TripView) {
   root.append(
     profile(trip),
     element("ol", "", ...trip.days.map((d, i) => dayRow(trip, d, i))),
+    ...(trip.link ? [openButton(trip.link)] : []),
   );
   document.getElementById("trip")?.replaceChildren(root);
   try {

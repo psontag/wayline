@@ -25,7 +25,7 @@ import {
 import type { PlanningData } from "./data";
 import { pickPlace, searchDestinations } from "./destination";
 import { type FoundHotel, kmToLine, type Precision, sameHotel } from "./hotel";
-import { pairRides } from "./rides";
+import { joinLegs, pairRides } from "./rides";
 import type { TripView } from "./view/types";
 
 /** Says what went wrong in words Claude can pass on. */
@@ -407,6 +407,19 @@ export class Planning {
         };
       }),
     };
+  }
+
+  /** The trip as Wayline keeps it. */
+  tripToKeep(tripId: string): Trip {
+    const { trip, thereAndBack } = this.get(tripId);
+    const [out, back] = trip.stages;
+    if (!thereAndBack || !out || !back) return trip;
+    // Wayline has one stage per day, with a via between two legs.
+    const { name, kind, coord } = out.end;
+    const legs = [joinLegs(out.legs), joinLegs(back.legs)];
+    const via = [{ name, kind, coord }];
+    const stage = { ...out, end: back.end, via, legs };
+    return { ...trip, stages: [{ ...stage, stats: statsFromLegs(legs) }] };
   }
 
   /** What the map in the chat draws. */

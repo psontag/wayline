@@ -1,0 +1,8 @@
+{
+  "opening": "Opening the trip …",
+  "failed": "Could not open the trip",
+  "empty": {
+    "title": "This link has no trip",
+    "text": "Press “Open in Wayline” in the chat again. Logging in can cut off the link."
+  }
+}

@@ -95,6 +95,16 @@ const importTripRoute = createRoute({
   ),
 });
 
+// Trips from the Claude chat, see docs/14-claude.md.
+const openTripRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/open",
+  component: lazyRouteComponent(
+    () => import("./pages/openTrip/OpenTripPage"),
+    "OpenTripPage",
+  ),
+});
+
 const tripEditorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/trips/$tripId",
@@ -137,6 +147,7 @@ const routeTree = rootRoute.addChildren([
   multiTripRoute,
   exploreRoute,
   importTripRoute,
+  openTripRoute,
   tripEditorRoute,
   settingsRoute,
   mapRoute,

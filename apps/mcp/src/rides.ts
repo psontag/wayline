@@ -1,4 +1,11 @@
-import { decodeLine, type Leg, type LonLat } from "@wayline/domain";
+import {
+  decodeLine,
+  encodeLine,
+  type Leg,
+  type LonLat,
+  routePoints,
+  statsFromLegs,
+} from "@wayline/domain";
 import { riddenTwice } from "@wayline/trips";
 
 /** What a km ridden twice costs on top of its length. */
@@ -8,6 +15,21 @@ const line = (legs: Leg[]): LonLat[] =>
   legs.flatMap((leg) => decodeLine(leg.geometry));
 const km = (legs: Leg[]) =>
   legs.reduce((sum, leg) => sum + leg.distance, 0) / 1000;
+
+/** One leg for the whole way. */
+export function joinLegs(legs: Leg[]): Leg {
+  const [first] = legs;
+  const last = legs.at(-1);
+  if (!first || !last) throw new Error("A way without legs");
+  const points = routePoints(legs);
+  return {
+    ...first,
+    ...statsFromLegs(legs),
+    to: last.to,
+    geometry: encodeLine(points.map((p) => p.coord)),
+    elevation: points.map((p) => p.ele),
+  };
+}
 
 export type Ride = {
   out: Leg[];

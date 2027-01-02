@@ -1,9 +1,10 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { decodeLine } from "@wayline/domain";
 import { FakeRouting, loadGraph, Planners } from "@wayline/planner";
 import { MockNetworkSource, OsmLodging } from "@wayline/providers";
 import { readMockFile } from "@wayline/providers/testing";
-import { placeOptions } from "@wayline/trips";
+import { placeOptions, tripFromLink } from "@wayline/trips";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Planning } from "./planning";
 import { createServer } from "./server";
@@ -21,7 +22,7 @@ beforeAll(async () => {
     routing: new FakeRouting(() => graph),
   }));
   const [here, there] = InMemoryTransport.createLinkedPair();
-  await createServer(planning).connect(there);
+  await createServer(planning, "https://wayline.example").connect(there);
   await client.connect(here);
 });
 
@@ -36,6 +37,9 @@ async function call(name: string, args: Record<string, unknown>) {
     isError: !!result.isError,
   };
 }
+
+const openLink = (view: TripView | undefined) =>
+  tripFromLink(new URL(view?.link ?? "").hash.slice(1));
 
 const search = { start: "Bamberg", date: "2027-05-08", kmPerDay: 50 };
 
@@ -63,6 +67,11 @@ describe("planning in the chat", () => {
     const [first, second] = moved.view?.days ?? [];
     expect(first?.hotel).toMatchObject({ name: "Hotel Test", price: "94 €" });
     expect(second?.start).toEqual(first?.end);
+
+    const kept = await openLink(moved.view);
+    expect(kept.stages).toHaveLength(2);
+    expect(kept.stages[0]?.hotel?.name).toBe("Hotel Test");
+    expect(kept.startDate).toBe("2027-05-08");
   });
 
   it("plans one day to a town and back", async () => {
@@ -77,6 +86,19 @@ describe("planning in the chat", () => {
     ]);
     const { view } = await call("show_trip", { tripId: ride.tripId });
     expect(view?.thereAndBack).toBe(true);
+
+    // Wayline has one stage per day, with a via between two legs.
+    const [stage, ...more] = (await openLink(view)).stages;
+    expect(more).toEqual([]);
+    expect(stage?.start.name).toBe("Bamberg");
+    expect(stage?.end.name).toBe("Bamberg");
+    expect(stage?.via.map((v) => v.name)).toEqual(["Coburg"]);
+    expect(stage?.legs).toHaveLength(2);
+    const km = view?.days.reduce((sum, d) => sum + d.km, 0) ?? 0;
+    expect((stage?.stats.distance ?? 0) / 1000).toBeCloseTo(km);
+    for (const leg of stage?.legs ?? []) {
+      expect(leg.elevation).toHaveLength(decodeLine(leg.geometry).length);
+    }
     const night = await call("other_stops", { tripId: ride.tripId, day: 1 });
     expect(night).toMatchObject({
       isError: true,
