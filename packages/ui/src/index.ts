@@ -149,6 +149,7 @@ export {
 } from "./components/ElevationProfile";
 export {
   WeatherTimeline,
+  type RideWind,
   type TimelineHour,
   type WeatherTimelineProps,
 } from "./components/WeatherTimeline";
@@ -173,6 +174,17 @@ export {
   type StopChoice,
   type StopChoicesProps,
 } from "./components/StopChoices";
+export {
+  RideTimeline,
+  type RideStop,
+  type RideTimelineProps,
+} from "./components/RideTimeline";
+export {
+  RouteCards,
+  type RouteCard,
+  type RouteCardsProps,
+} from "./components/RouteCards";
+export { RouteShape } from "./components/RouteShape";
 export { SaveStatus, type SaveState } from "./components/SaveStatus";
 export { TextLink, type TextLinkProps } from "./components/TextLink";
 export {

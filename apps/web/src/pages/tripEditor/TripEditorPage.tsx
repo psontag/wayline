@@ -15,7 +15,6 @@ import {
   pointAtKm,
   dayHours,
   routePoints,
-  stageSpeed,
   stageStartTime,
   timeToHours,
   type Trip,
@@ -45,6 +44,7 @@ import {
 import { dayContext, ridesSoon, tripWeatherPoints } from "./stageWeather";
 import { TripWeatherPanel } from "./TripWeatherPanel";
 import { DayPanel } from "./DayPanel";
+import type { WayState } from "./OnTheWay";
 import { StageProfile } from "./StageProfile";
 import { useRouteStations } from "./stations";
 import {
@@ -157,6 +157,8 @@ function TripEditor({
   const isPhone = useIsPhone();
   const { routing } = useServices();
   const [hoverKm, setHoverKm] = useState<number>();
+  // Stop of the ride timeline under the pointer.
+  const [wayKm, setWayKm] = useState<number>();
   const [hoveredDay, setHoveredDay] = useState<number>();
   const [hoveredClimb, setHoveredClimb] = useState<number>();
   const [proposedHighlighted, setProposedHighlighted] = useState(false);
@@ -215,6 +217,7 @@ function TripEditor({
   };
   const select = (stage: number) => {
     setHoverKm(undefined);
+    setWayKm(undefined);
     setHoveredClimb(undefined);
     setHoveredDay(undefined);
     setProposedHighlighted(false);
@@ -257,7 +260,10 @@ function TripEditor({
     end:
       rideStart + (stage ? dayHours(stage.stats, trip.settings.avgSpeed) : 0),
   };
-  const time = mapTime ?? rideStart;
+  const rideKm = (stage?.stats.distance ?? 0) / 1000;
+  const timeAtKm = (km: number) =>
+    rideKm ? ride.start + (km / rideKm) * (ride.end - ride.start) : ride.start;
+  const time = wayKm === undefined ? (mapTime ?? rideStart) : timeAtKm(wayKm);
   // The whole trip, so the weather does not end at the selected day.
   const weatherGrid = useMemo(
     () =>
@@ -300,23 +306,36 @@ function TripEditor({
   );
   // Where the rider is at the marker time, inside the ride window.
   const riderKm =
-    weatherOn && stage
-      ? (time - rideStart) * stageSpeed(stage.stats, trip.settings.avgSpeed)
+    weatherOn && ride.end > ride.start
+      ? ((time - ride.start) / (ride.end - ride.start)) * rideKm
       : undefined;
   const markKm = tripWeatherOn
     ? hoverKm
     : weatherOn
       ? riderKm !== undefined &&
         riderKm >= 0 &&
-        stage &&
-        riderKm <= stage.stats.distance / 1000
+        // The end is a rounded time.
+        riderKm <= rideKm + 0.01
         ? riderKm
         : undefined
-      : hoverKm;
+      : (wayKm ?? hoverKm);
   const hover =
     markKm !== undefined && points.length
       ? pointAtKm(points, markKm).coord
       : undefined;
+
+  const way: WayState = {
+    // The ride start is where the marker rests, not a place picked.
+    ...(markKm !== undefined &&
+      (!weatherOn || wayKm !== undefined || mapTime !== undefined) && {
+        km: markKm,
+      }),
+    onHover: setWayKm,
+    onSelect: (km) => {
+      if (weatherOn) setMapTime(timeAtKm(km));
+      else setHoverKm(km);
+    },
+  };
 
   const isLast = selected === trip.stages.length - 1;
   const options = useStopOptions(trip, selected, findingDestination);
@@ -352,6 +371,7 @@ function TripEditor({
               legs: before.stage.legs,
               stats: before.stage.stats,
             },
+            ...(before.name && { name: before.name }),
           }
         : before,
       line: stageLine(before.stage),
@@ -386,6 +406,7 @@ function TripEditor({
             stages: {
               stage: now,
               ...(choice.stages.next && next && { next }),
+              ...(choice.stages.name && { name: trip.name }),
             },
           }
         : undefined,
@@ -720,7 +741,7 @@ function TripEditor({
       index={selected}
       overview={overview}
       network={network}
-      hoverKm={hoverKm}
+      hoverKm={wayKm ?? hoverKm}
       onHoverKm={setHoverKm}
       climbs={climbs}
       highlightedClimb={activeClimb}
@@ -774,6 +795,7 @@ function TripEditor({
       choices={choices}
       selectedVia={selectedVia}
       onSelectVia={selectVia}
+      way={way}
       chart={isPhone ? chart : undefined}
     />
   ) : (

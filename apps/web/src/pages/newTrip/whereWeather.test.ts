@@ -32,6 +32,7 @@ function hours(date: string, values: Partial<WeatherSample>): WeatherSample[] {
     windDirection: 0,
     apparentTemperature: 9,
     windGusts: 30,
+    cloudCover: 0.5,
     ...values,
   }));
 }

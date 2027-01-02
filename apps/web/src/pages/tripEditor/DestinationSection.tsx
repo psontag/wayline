@@ -2,12 +2,13 @@ import type { Trip } from "@wayline/domain";
 import { Button, PanelSection } from "@wayline/ui";
 import { Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { DayChoiceTable, type DayChoicesState } from "./dayChoices";
+import { DayChoiceTable, type DayChoicesState, LoopCards } from "./dayChoices";
+import { samePlace } from "./edits";
 import type { TripEditorState } from "./useTripEditor";
 
 /**
  * Last day: other ways to the end, and other train stops to end at if the
- * trip may end elsewhere, looked up on request.
+ * trip may end elsewhere, looked up on request. A loop has other loops.
  */
 export function DestinationSection({
   trip,
@@ -29,8 +30,21 @@ export function DestinationSection({
   choices: DayChoicesState;
 }) {
   const { t } = useTranslation("tripEditor");
-  const end = trip.stages[index]?.end;
-  if (!end) return null;
+  const stage = trip.stages[index];
+  if (!stage) return null;
+  const { start, end } = stage;
+  if (!movable && samePlace(start, end)) {
+    return (
+      <PanelSection
+        icon="loops"
+        title={t("section.loops")}
+        summary={t("loops.summary", { place: start.name })}
+        collapsible
+      >
+        <LoopCards state={choices} disabled={!editor.canEdit} />
+      </PanelSection>
+    );
+  }
   const noStops =
     finding && !choices.choices.some((c) => c.kind === "stop" && !c.current);
   return (

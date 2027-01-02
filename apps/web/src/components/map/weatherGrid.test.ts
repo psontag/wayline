@@ -23,6 +23,7 @@ function sample(
     windSpeed: 20,
     apparentTemperature: 14,
     windGusts: 30,
+    cloudCover: 0.5,
     ...values,
   };
 }

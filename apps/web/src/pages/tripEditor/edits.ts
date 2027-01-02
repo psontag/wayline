@@ -12,6 +12,7 @@ import {
   statsFromLegs,
   type Stop,
   type Trip,
+  tripTitle,
 } from "@wayline/domain";
 
 /** Routes through the points. One leg per consecutive pair. */
@@ -36,7 +37,12 @@ export function setHotel(trip: Trip, index: number, hotel: Hotel): Trip {
  * A day as it would be after a stop or way choice: the stage, and the next
  * stage when it changes too.
  */
-export type ChoiceStages = { stage: Stage; next?: Stage };
+export type ChoiceStages = {
+  stage: Stage;
+  next?: Stage;
+  /** Name of the trip with this choice, for loops. */
+  name?: string;
+};
 
 /**
  * Takes a choice: its stages replace the day and the next day as they are.
@@ -60,6 +66,11 @@ export async function takeChoice(
       ? (choice.stage.hotel ?? (await nearestHotel(taken.end.coord)))
       : stage.hotel;
   if (hotel) taken.hotel = hotel;
+  // A name the user gave stays.
+  const name =
+    choice.name && trip.name.startsWith(tripTitle(stage.start.name))
+      ? choice.name
+      : trip.name;
   const stages = [...trip.stages];
   stages[index] = taken;
   if (next && choice.next) stages[index + 1] = choice.next;
@@ -68,7 +79,7 @@ export async function takeChoice(
     moved && !next
       ? trip.trains.filter((train) => train.direction !== "back")
       : trip.trains;
-  return { ...trip, stages, trains };
+  return { ...trip, name, stages, trains };
 }
 
 export function sameTrain(a: Connection, b: Connection): boolean {

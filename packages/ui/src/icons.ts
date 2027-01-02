@@ -14,6 +14,7 @@ import {
   Map as MapIcon,
   MapPin,
   MoveHorizontal,
+  Repeat,
   Route,
   Signpost,
   SlidersHorizontal,
@@ -24,6 +25,7 @@ import {
   TrendingUp,
   UmbrellaOff,
   Users,
+  Waypoints,
   Wind,
 } from "lucide-react";
 
@@ -54,6 +56,8 @@ export const sectionIcons = {
   days: List,
   trains: TrainFront,
   ride: Route,
+  way: Waypoints,
+  loops: Repeat,
   routes: Signpost,
   stop: MapPin,
   hotel: BedDouble,

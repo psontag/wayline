@@ -148,6 +148,9 @@ export function routeOf(
       ...base,
       stages: {
         stage: { ...stage, via: [], legs: day.legs, stats: day.stats },
+        // The name of a loop says where it goes.
+        ...(trip.stages.length === 1 &&
+          samePlace(stage.start, stage.end) && { name: proposal.trip.name }),
       },
     };
   }
