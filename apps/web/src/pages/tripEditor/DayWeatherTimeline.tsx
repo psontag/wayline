@@ -16,7 +16,8 @@ import {
 } from "@wayline/ui";
 import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { type StageForecast, useWeather } from "../../data/queries";
+import type { StageForecast } from "@wayline/trips";
+import { useWeather } from "../../data/queries";
 import { today as localToday } from "../../today";
 import {
   bestStartOf,

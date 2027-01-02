@@ -3,18 +3,29 @@ import { pathToFileURL } from "node:url";
 import type { Place } from "@wayline/domain";
 import { Planners } from "@wayline/planner";
 import {
+  type HttpFetch,
   type LodgingProvider,
+  OpenMeteoWeather,
   OsmLodging,
   type RoutingProvider,
   TiledNetworkSource,
+  type TrainProvider,
+  TransitousTrains,
+  type WeatherProvider,
 } from "@wayline/providers";
+import { USER_AGENT } from "./destination";
 import { LocalRouting, placeOptions } from "@wayline/trips";
+
+/** Transitous asks every client for a name. */
+const fetchNamed: HttpFetch = (url) => fetch(url, { headers: USER_AGENT });
 
 export type PlanningData = {
   places: Place[];
   planners: Planners;
   lodging: LodgingProvider;
   routing: RoutingProvider;
+  weather: WeatherProvider;
+  trains: TrainProvider;
 };
 
 /** The route data of the web app, from its folder. */
@@ -38,5 +49,7 @@ export async function loadData(folder: string): Promise<PlanningData> {
       const bytes = await readFile(file(String(url))).catch(() => undefined);
       return new Response(bytes, { status: bytes ? 200 : 404 });
     }),
+    weather: new OpenMeteoWeather({ fetch: (url) => fetch(url) }),
+    trains: new TransitousTrains({ fetch: fetchNamed }),
   };
 }

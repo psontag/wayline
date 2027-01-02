@@ -14,6 +14,7 @@ const Match = z.object({
     .default([]),
 });
 
+export const USER_AGENT = { "User-Agent": "Wayline (bike trip planner)" };
 const TIMEOUT_MS = 10_000;
 
 /** Summits, castles, lakes and other places by name, best match first. */
@@ -48,7 +49,7 @@ export async function searchDestinations(text: string): Promise<Destination[]> {
   const url = new URL("https://api.transitous.org/api/v1/geocode");
   url.search = new URLSearchParams({ text, type: "PLACE" }).toString();
   const res = await fetch(url, {
-    headers: { "User-Agent": "Wayline (bike trip planner)" },
+    headers: USER_AGENT,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Transitous: ${res.status}`);

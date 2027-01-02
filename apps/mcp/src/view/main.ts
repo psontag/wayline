@@ -3,7 +3,8 @@ import type { ThemeTokens } from "@wayline/ui";
 import * as maplibre from "maplibre-gl";
 import { liftDarkBaseMap } from "../../../web/src/components/map/darkBaseMap";
 import "./style.css";
-import type { TripView } from "./types";
+import { icons } from "./icons";
+import type { DayWeather, TrainView, TripView } from "./types";
 
 /** Source of the MapLibre worker, set by build.ts. */
 declare const __MAP_WORKER__: string;
@@ -24,6 +25,23 @@ const words = german
       noHotel: "Noch kein Hotel",
       about: "ungefähre Lage",
       profile: "Höhenprofil",
+      dry: "trocken",
+      rain: "Regen bis",
+      wind: {
+        head: "Gegenwind",
+        tail: "Rückenwind",
+        cross: "Seitenwind",
+        calm: "kaum Wind",
+      },
+      forecastFrom: "Wettervorhersage ab",
+      noWeather: "Das Wetter ließ sich nicht laden.",
+      trainThere: "Zug hin",
+      trainBack: "Zug zurück",
+      noTrain: "Kein Zug gefunden",
+      noTimetable: "Der Fahrplan antwortet nicht.",
+      changes: (n: number) =>
+        n === 0 ? "direkt" : n === 1 ? "1 Umstieg" : `${n} Umstiege`,
+      reservation: "Fahrrad reservieren",
       open: "In Wayline öffnen",
       notOpened: "Der Link ging nicht auf. Versuch es noch einmal.",
       noMap: "Die Karte lädt hier nicht. Die Strecke stimmt trotzdem.",
@@ -37,6 +55,23 @@ const words = german
       noHotel: "No hotel yet",
       about: "rough position",
       profile: "Elevation profile",
+      dry: "dry",
+      rain: "rain up to",
+      wind: {
+        head: "headwind",
+        tail: "tailwind",
+        cross: "crosswind",
+        calm: "calm",
+      },
+      forecastFrom: "Weather forecast from",
+      noWeather: "Could not load the weather.",
+      trainThere: "Train there",
+      trainBack: "Train back",
+      noTrain: "No train found",
+      noTimetable: "Timetable not available.",
+      changes: (n: number) =>
+        n === 0 ? "direct" : n === 1 ? "1 change" : `${n} changes`,
+      reservation: "Reserve a place for the bike",
       open: "Open in Wayline",
       notOpened: "The link did not open. Try again.",
       noMap: "The map does not load here. The route is still right.",
@@ -80,6 +115,89 @@ function svg(tag: string, attributes: Record<string, string>) {
     node.setAttribute(key, value);
   }
   return node;
+}
+
+function icon(name: keyof typeof icons, className: string) {
+  const root = svg("svg", {
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+    class: className,
+  });
+  root.append(...icons[name].map(([tag, attributes]) => svg(tag, attributes)));
+  return root;
+}
+
+const shortDate = (day: string) => date.format(new Date(`${day}T00:00Z`));
+const clock = (time: string) => time.slice(11);
+const rain = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+const sign = (value: number) => String(value).replace("-", "−");
+// A minus next to a dash is hard to read.
+const degrees = ({ min, max }: DayWeather) =>
+  min === max
+    ? `${sign(max)} °C`
+    : `${sign(min)}${min < 0 ? " … " : "–"}${sign(max)} °C`;
+
+function weatherLine(weather: DayWeather) {
+  const { wind, windKmh } = weather;
+  return element(
+    "div",
+    "mt-1 flex items-start gap-1.5 text-sm",
+    icon(weather.sky, "mt-0.5 size-4 shrink-0"),
+    [
+      degrees(weather),
+      weather.rain
+        ? `${words.rain} ${rain.format(weather.rain)} mm/h`
+        : words.dry,
+      wind === "calm"
+        ? words.wind.calm
+        : `${words.wind[wind]} ${number.format(windKmh)} km/h`,
+    ].join(" · "),
+  );
+}
+
+function trainLine({ direction, from, to, url, failed, best }: TrainView) {
+  const open = element(
+    "button",
+    "cursor-pointer font-semibold underline",
+    "bahn.de",
+  );
+  open.onclick = () => void app.openLink({ url });
+  return element(
+    "li",
+    "flex gap-3 border-t border-border py-3 text-sm",
+    icon("train", "size-4 shrink-0"),
+    element(
+      "div",
+      "min-w-0 grow",
+      element(
+        "div",
+        "font-semibold",
+        `${direction === "there" ? words.trainThere : words.trainBack} · ${from} – ${to}`,
+      ),
+      element(
+        "div",
+        "flex flex-wrap gap-x-2 text-text-muted",
+        best
+          ? [
+              `${shortDate(best.departure.slice(0, 10))} ${clock(best.departure)}–${clock(best.arrival)}`,
+              words.changes(best.changes),
+              best.lines.join(", "),
+              best.reservation && words.reservation,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : failed
+            ? words.noTimetable
+            : words.noTrain,
+        open,
+      ),
+    ),
+  );
 }
 
 const app = new App({ name: "Wayline", version: "0.0.0" });
@@ -194,6 +312,36 @@ function drawMap(trip: TripView, box: HTMLElement) {
       if (first && String(day.end) === String(first.start)) return;
       pin(day.end, trip.thereAndBack ? "⚑" : String(i + 1), day.to);
     });
+    const chip = (
+      at: [number, number],
+      name: keyof typeof icons,
+      label: string,
+      title: string,
+      anchor: "center" | "top",
+    ) => {
+      const node = element(
+        "div",
+        "flex items-center gap-1 rounded-full border border-route-casing bg-surface px-2 py-0.5 text-xs font-semibold text-text",
+        icon(name, "size-3.5"),
+        label,
+      );
+      node.title = title;
+      const offset: [number, number] = [0, anchor === "top" ? 16 : 0];
+      new maplibre.Marker({ element: node, anchor, offset })
+        .setLngLat(at)
+        .addTo(current);
+    };
+    for (const weather of [trip.weather, ...trip.days.map((d) => d.weather)]) {
+      if (!weather) continue;
+      const { at, sky, max } = weather;
+      chip(at, sky, `${sign(max)}°`, degrees(weather), "center");
+    }
+    for (const { direction, best, from, to } of trip.trains) {
+      const at = direction === "there" ? first?.start : trip.days.at(-1)?.end;
+      if (!best || !at) continue;
+      const time = direction === "there" ? best.arrival : best.departure;
+      chip(at, "train", clock(time), `${from} – ${to}`, "top");
+    }
   });
 }
 
@@ -247,9 +395,7 @@ function dayRow(trip: TripView, day: TripView["days"][number], index: number) {
       element(
         "div",
         "text-sm text-text-muted",
-        [label, day.date && date.format(new Date(`${day.date}T00:00Z`))]
-          .filter(Boolean)
-          .join(" · "),
+        [label, day.date && shortDate(day.date)].filter(Boolean).join(" · "),
       ),
     ),
     element(
@@ -259,6 +405,7 @@ function dayRow(trip: TripView, day: TripView["days"][number], index: number) {
       element("div", "text-text-muted", `↑ ${number.format(day.ascent)} m`),
     ),
   );
+  if (day.weather) row.children[1]?.append(weatherLine(day.weather));
   if (trip.thereAndBack || index === trip.days.length - 1) return row;
   const hotel = element("div", "mt-1 flex flex-wrap gap-x-2 text-sm");
   if (!day.hotel) {
@@ -327,12 +474,30 @@ function show(trip: TripView) {
         "text-sm text-text-muted",
         `${days} · ${sum((d) => d.km)} km · ↑ ${sum((d) => d.ascent)} m`,
       ),
+      ...(trip.weather ? [weatherLine(trip.weather)] : []),
+      ...(trip.noWeather
+        ? [
+            element(
+              "p",
+              "text-sm text-text-muted",
+              trip.noWeather === "failed"
+                ? words.noWeather
+                : `${words.forecastFrom} ${shortDate(trip.noWeather.from)}`,
+            ),
+          ]
+        : []),
     ),
     box,
   );
   root.append(
     profile(trip),
-    element("ol", "", ...trip.days.map((d, i) => dayRow(trip, d, i))),
+    element(
+      "ol",
+      "",
+      ...trip.trains.filter((t) => t.direction === "there").map(trainLine),
+      ...trip.days.map((d, i) => dayRow(trip, d, i)),
+      ...trip.trains.filter((t) => t.direction === "back").map(trainLine),
+    ),
     ...(trip.link ? [openButton(trip.link)] : []),
   );
   document.getElementById("trip")?.replaceChildren(root);

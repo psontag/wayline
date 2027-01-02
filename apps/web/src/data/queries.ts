@@ -8,25 +8,19 @@ import {
 import {
   addDays,
   type BBox,
-  type Daylight,
   dayWind,
   headwindShare,
   type LonLat,
-  type RoutePoint,
   reverseTrip,
-  routePoints,
-  sampleAt,
   type Stage,
-  stageSpeed,
   stageStartTime,
   type StageWeather,
   type TrainQuery,
   type Trip,
-  type WeatherSample,
-  weatherAlongStage,
   windDays,
 } from "@wayline/domain";
 import { cellOf, type Forecast } from "@wayline/providers";
+import { type StageForecast, stageForecast } from "@wayline/trips";
 import { useServices } from "./ServicesProvider";
 
 export const queryKeys = {
@@ -135,19 +129,6 @@ export function useNetwork(bbox: BBox | undefined) {
 const FORECAST_STALE_MS = 2 * 60 * 60 * 1000;
 
 /**
- * Weather along a stage, plus what is needed to try other start times
- * without loading the forecasts again.
- */
-export type StageForecast = StageWeather & {
-  route: RoutePoint[];
-  date: string;
-  /** km/h over the stage, with time for climbing. */
-  speed: number;
-  forecastAt: (coord: LonLat, time: string) => WeatherSample | undefined;
-  daylight?: Daylight;
-};
-
-/**
  * Weather along a stage at the expected time at each km.
  * Data is null when the trip has no start date or the stage is beyond the
  * forecast range. Old data stays visible while new data loads.
@@ -171,7 +152,7 @@ export function useWeather(trip: Trip | undefined, stageIndex: number) {
     enabled: !!stage,
     placeholderData: keepPreviousData,
     queryFn: () =>
-      trip && stage ? stageWeather(trip, stageIndex, forecast) : null,
+      trip && stage ? stageForecast(trip, stageIndex, forecast) : null,
   });
 }
 
@@ -242,7 +223,7 @@ function tripWeatherQuery(
       if (!trip) return null;
       const ridden = variant === "reversed" ? reverseTrip(trip) : trip;
       const days = await Promise.all(
-        ridden.stages.map((_, i) => stageWeather(ridden, i, forecast)),
+        ridden.stages.map((_, i) => stageForecast(ridden, i, forecast)),
       );
       return days.some((d) => !d) ? null : (days as StageWeather[]);
     },
@@ -291,50 +272,6 @@ function useForecast() {
       queryFn: () => weather.forecast(cell),
       staleTime: FORECAST_STALE_MS,
     });
-}
-
-async function stageWeather(
-  trip: Trip,
-  stageIndex: number,
-  forecast: (cell: LonLat) => Promise<Forecast>,
-): Promise<StageForecast | null> {
-  const stage = trip.stages[stageIndex];
-  const date = trip.startDate && addDays(trip.startDate, stageIndex);
-  const startTime = stageStartTime(trip.settings, stageIndex);
-  const avgSpeed = trip.settings.avgSpeed;
-  if (!stage || !date || !startTime || !avgSpeed) return null;
-  const speed = stageSpeed(stage.stats, avgSpeed);
-  const points = routePoints(stage.legs);
-  const cells = new Map<string, LonLat>();
-  for (const p of points) {
-    const cell = cellOf(p.coord);
-    cells.set(cell.join(), cell);
-  }
-  const forecasts = new Map<string, Forecast>();
-  await Promise.all(
-    [...cells.values()].map(async (cell) => {
-      forecasts.set(cell.join(), await forecast(cell));
-    }),
-  );
-  const forecastAt = (coord: LonLat, time: string) => {
-    const f = forecasts.get(cellOf(coord).join());
-    return f && sampleAt(f.samples, time);
-  };
-  const weather = weatherAlongStage(
-    points,
-    { date, startTime, avgSpeed: speed },
-    forecastAt,
-  );
-  if (!weather) return null;
-  const first = points[0] && forecasts.get(cellOf(points[0].coord).join());
-  return {
-    ...weather,
-    route: points,
-    date,
-    speed,
-    forecastAt,
-    daylight: first?.daylight.find((d) => d.date === date),
-  };
 }
 
 /** A few trains for a search with a time. Off without a time. */

@@ -26,7 +26,7 @@ import type {
   Wind,
 } from "@wayline/ui";
 import type { TFunction } from "i18next";
-import type { StageForecast } from "../../data/queries";
+import type { StageForecast } from "@wayline/trips";
 
 /** Days the weather provider looks ahead. */
 export const FORECAST_DAYS = 16;

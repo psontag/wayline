@@ -27,7 +27,9 @@ export function createServer(planning: Planning, appUrl?: string): McpServer {
 3. Let the user pick a hotel. Then call use_hotel with its name, coordinates, price and url exactly as Booking.com returned them. It ends the day at the hotel and routes both days again.
 4. Nothing free or too expensive? other_stops lists other towns for that night. Search there too.
 
-Take every distance, height, price and rating from a tool result. Never estimate them. Prices can change until booking. The user books on Booking.com. ${
+Weather and trains come with show_trip and use_hotel. Forecasts reach 15 days ahead. Point out rain, strong headwind and trains where a bike needs a reservation. If the user lives somewhere else than the start, pass home to show_trip.
+
+Take every distance, height, price, rating, temperature and train from a tool result. Never estimate them. Prices can change until booking. The user books on Booking.com. ${
         appUrl
           ? "Below the map is a button that opens the trip in Wayline and keeps it there as a draft. Mention it when the trip is ready."
           : "Nothing is saved in Wayline."
@@ -39,12 +41,27 @@ Take every distance, height, price and rating from a tool result. Never estimate
     content: [{ type: "text" as const, text: JSON.stringify(value) }],
   });
 
-  const view = async (tripId: string): Promise<TripView> => ({
-    ...planning.view(tripId),
-    ...(appUrl && {
-      link: await tripLink(appUrl, planning.tripToKeep(tripId)),
-    }),
-  });
+  /** The trip for Claude to read and for the view to draw. */
+  async function drawn(tripId: string, more: object, home?: string) {
+    const outlook = await planning.outlook(tripId, home);
+    const { weather, noWeather, trains } = outlook;
+    const link =
+      appUrl && (await tripLink(appUrl, planning.tripToKeep(tripId)));
+    const view: TripView = {
+      ...planning.view(tripId, outlook),
+      ...(link && { link }),
+    };
+    return {
+      ...text({
+        ...more,
+        // Per day, without the place on the map.
+        weather: weather.map((w) => w && { ...w, at: undefined }),
+        noWeather,
+        trains,
+      }),
+      structuredContent: view,
+    };
+  }
 
   /** Errors Claude can act on become a tool result. */
   async function answer<T>(run: () => Promise<T>) {
@@ -115,16 +132,21 @@ Take every distance, height, price and rating from a tool result. Never estimate
     {
       title: "Show trip",
       description:
-        "Draws a trip in the chat: route on a map, days, hotels and elevation.",
+        "Draws a trip in the chat: route on a map, days, hotels, elevation, weather and trains.",
       annotations: { readOnlyHint: true },
-      inputSchema: { tripId },
+      inputSchema: {
+        tripId,
+        home: z
+          .string()
+          .optional()
+          .describe(
+            "Station the user travels from and back to. Without it, the start of the trip.",
+          ),
+      },
       _meta,
     },
-    ({ tripId }) =>
-      answer(async () => ({
-        ...text(await planning.summary(tripId)),
-        structuredContent: await view(tripId),
-      })),
+    ({ tripId, home }) =>
+      answer(async () => drawn(tripId, await planning.summary(tripId), home)),
   );
 
   server.registerTool(
@@ -173,15 +195,12 @@ Take every distance, height, price and rating from a tool result. Never estimate
     ({ tripId, day, price, ...hotel }) =>
       answer(async () => {
         const result = await planning.useHotel(tripId, day, hotel, price);
-        return {
-          ...text({
-            ...result,
-            ...(result.precision === "town" && {
-              note: "The exact position is unknown. The day ends in the middle of the town. Tell the user.",
-            }),
+        return drawn(tripId, {
+          ...result,
+          ...(result.precision === "town" && {
+            note: "The exact position is unknown. The day ends in the middle of the town. Tell the user.",
           }),
-          structuredContent: await view(tripId),
-        };
+        });
       }),
   );
 
