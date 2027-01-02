@@ -6,6 +6,7 @@ import {
   type Proposal,
   type ProposalCharacter,
   type RouteTag,
+  routeOutline,
   type Stage,
   type Trip,
 } from "@wayline/domain";
@@ -51,7 +52,8 @@ function dayKm(trip: Trip, index: number): number {
 
 /**
  * One day as the generator plans it. Days before the last end at towns
- * from which tomorrow's stop is in reach. The last day ends at its stop.
+ * from which tomorrow's stop is in reach. The last day ends at its stop. A
+ * ride back to its start gets other loops.
  */
 export function dayRoutesRequest(trip: Trip, index: number): GenerateRequest {
   const stage = trip.stages[index];
@@ -70,6 +72,15 @@ export function dayRoutesRequest(trip: Trip, index: number): GenerateRequest {
   };
   // Around the day as it is, so there are shorter and longer routes.
   const kmPerDay = stage.stats.distance / 1000;
+  if (!next && samePlace(stage.start, stage.end)) {
+    return {
+      ...base,
+      kind: "day-loop",
+      kmPerDay,
+      maxProposals: MAX_ROUTES,
+      avoid: [routeOutline(stage.legs)],
+    };
+  }
   if (!next) {
     return {
       ...base,

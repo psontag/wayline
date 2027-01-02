@@ -3,6 +3,7 @@ import {
   parseTrip,
   type Place,
   type Proposal,
+  routeOutline,
   type Stage,
 } from "@wayline/domain";
 import { straightLeg } from "@wayline/planner";
@@ -70,6 +71,16 @@ describe("dayRoutesRequest", () => {
     const r = dayRoutesRequest(trip, last);
     expect(r.endStation?.coord).toEqual(trip.stages[last]!.end.coord);
     expect(r.nextStop).toBeUndefined();
+  });
+
+  it("asks for other loops when the ride ends at its start", () => {
+    const end = { ...stage.end, ...stage.start };
+    const loop = { ...trip, stages: [{ ...stage, end }] };
+    const r = dayRoutesRequest(loop, 0);
+    expect(r.kind).toBe("day-loop");
+    expect(r.startStation?.coord).toEqual(stage.start.coord);
+    expect(r.endStation).toBeUndefined();
+    expect(r.avoid).toEqual([routeOutline(stage.legs)]);
   });
 });
 
