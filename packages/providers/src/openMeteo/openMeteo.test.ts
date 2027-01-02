@@ -44,7 +44,7 @@ describe("openMeteoUrl", () => {
     expect(url.searchParams.get("latitude")).toBe("49.85,50.25");
     expect(url.searchParams.get("longitude")).toBe("10.85,11.35");
     expect(url.searchParams.get("hourly")).toBe(
-      "temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,apparent_temperature,wind_gusts_10m",
+      "temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_direction_10m,apparent_temperature,wind_gusts_10m,cloud_cover",
     );
     expect(url.searchParams.get("daily")).toBe("sunrise,sunset");
     expect(url.searchParams.get("forecast_days")).toBe("16");

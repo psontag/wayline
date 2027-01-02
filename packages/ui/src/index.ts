@@ -149,6 +149,7 @@ export {
 } from "./components/ElevationProfile";
 export {
   WeatherTimeline,
+  type RideWind,
   type TimelineHour,
   type WeatherTimelineProps,
 } from "./components/WeatherTimeline";

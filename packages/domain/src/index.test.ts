@@ -198,6 +198,7 @@ describe("weather along a stage", () => {
     windDirection: 270,
     apparentTemperature: 18,
     windGusts: 25,
+    cloudCover: 0.5,
   });
 
   it("finds the nearest hourly sample", () => {

@@ -24,6 +24,7 @@ import {
   forecastFrom,
   hoursOf,
   rideFrom,
+  rideWind,
   TIMELINE_FROM,
   TIMELINE_TO,
   timelineHours,
@@ -137,6 +138,10 @@ function DayTimeline({
       describe={(h) => {
         const ride = rideFrom(forecast, clock(h));
         return ride ? describeRide(t, ride) : undefined;
+      }}
+      windOf={(h) => {
+        const ride = rideFrom(forecast, clock(h));
+        return ride ? rideWind(ride) : [];
       }}
       best={
         best && {

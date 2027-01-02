@@ -58,6 +58,10 @@ const textPairs = [
   ["text-muted", "surface-raised"],
   ["on-accent", "accent"],
   ["on-inverse", "inverse"],
+  ["text", "sky-night"],
+  ["text", "sky-dusk"],
+  ["text", "sky-day"],
+  ["text", "cloud-rain"],
 ] as const;
 
 const routeColors = [

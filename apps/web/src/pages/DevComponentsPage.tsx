@@ -617,15 +617,14 @@ const proposedProfile = profile
 
 const hours: TimelineHour[] = Array.from({ length: 12 }, (_, i) => {
   const hour = 7 + i;
-  const head = hour >= 14;
   return {
     hour,
     rain: hour === 7 ? 1.4 : hour === 8 ? 0.6 : hour === 16 ? 0.2 : 0,
     rainChance: hour < 9 ? 0.8 : 0.3,
     feelsLike: 2 + 5 * Math.sin(((hour - 8) / 10) * Math.PI),
+    clouds: hour < 9 ? 1 : hour < 12 ? 0.6 : 0.2,
     wind: {
-      kind: head ? "head" : hour < 11 ? "tail" : "cross",
-      rotation: head ? 170 : hour < 11 ? 10 : 80,
+      to: 60,
       speed: 12 + i,
       gusts: hour === 16 ? 48 : 20 + i,
     },
@@ -678,6 +677,11 @@ function TripEditorParts() {
             describe={(h) =>
               h < 9 ? t("demo.rideRain") : t("demo.rideHeadwind")
             }
+            windOf={(h) => [
+              { from: h, to: h + 1.5, kind: "tail" },
+              { from: h + 1.5, to: h + 2.5, kind: "cross" },
+              { from: h + 2.5, to: h + 4.25, kind: "head" },
+            ]}
             best={{ start: 9.5, reason: t("demo.bestReason") }}
             time={mapTime}
             onTimeChange={setMapTime}

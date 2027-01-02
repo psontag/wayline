@@ -161,10 +161,9 @@
     "where": "Where and when"
   },
   "timeline": {
-    "temperatureLabel": "Feels-like temperature by hour",
-    "rainLabel": "Rain by hour",
-    "windLabel": "Wind by hour",
-    "windSpeedLabel": "Wind speed and gusts by hour",
+    "skyLabel": "Sky, rain and feels-like temperature by hour",
+    "degrees": "{{value}}°",
+    "windLabel": "Wind by hour, in km/h",
     "time": "Time on the map",
     "window": "Ride window",
     "ride": "Ride {{start}}–{{end}}",
@@ -180,7 +179,6 @@
     "feelsLike": "Feels like",
     "rain": "Rain",
     "wind": "Wind",
-    "gusts": "Gusts",
     "rainAt": "{{rain}}/h · {{chance}}",
     "hour": "Hour",
     "rainTick": "{{rain}}/h",
