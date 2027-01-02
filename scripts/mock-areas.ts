@@ -52,13 +52,45 @@ const stations = (
   }[]
 ).map((s) => ({ id: s.id, name: s.name, coord: [s.lon, s.lat] as Coord }));
 
-const boxes: [string, string, [number, number, number, number]][] = [
-  ["M01", "Coburger Land", [10.45, 50.1, 11.15, 50.52]],
-  ["M02", "Steigerwald", [10.45, 49.59, 11.0, 50.1]],
-  ["M03", "Fränkische Schweiz", [11.0, 49.59, 11.65, 50.1]],
-  ["M04", "Frankenwald", [11.15, 50.1, 11.75, 50.52]],
-  ["M05", "Fichtelgebirge", [11.65, 49.59, 12.26, 50.1]],
-  ["M06", "Hofer Land", [11.75, 50.1, 12.26, 50.52]],
+/** Shares of forest, nature, water, vineyards and built-up land, then m climbed per km. */
+type Riding = [number, number, number, number, number, number];
+const boxes: [string, string, [number, number, number, number], Riding][] = [
+  [
+    "M01",
+    "Coburger Land",
+    [10.45, 50.1, 11.15, 50.52],
+    [0.4, 0.03, 0.13, 0, 0.2, 12],
+  ],
+  [
+    "M02",
+    "Steigerwald",
+    [10.45, 49.59, 11.0, 50.1],
+    [0.35, 0.5, 0.13, 0.06, 0.15, 11],
+  ],
+  [
+    "M03",
+    "Fränkische Schweiz",
+    [11.0, 49.59, 11.65, 50.1],
+    [0.55, 0.7, 0.1, 0, 0.15, 17],
+  ],
+  [
+    "M04",
+    "Frankenwald",
+    [11.15, 50.1, 11.75, 50.52],
+    [0.6, 0.9, 0.3, 0, 0.1, 18],
+  ],
+  [
+    "M05",
+    "Fichtelgebirge",
+    [11.65, 49.59, 12.26, 50.1],
+    [0.6, 0.8, 0.15, 0, 0.1, 17],
+  ],
+  [
+    "M06",
+    "Hofer Land",
+    [11.75, 50.1, 12.26, 50.52],
+    [0.3, 0.05, 0.15, 0, 0.5, 13],
+  ],
 ];
 const inside = ([x, y]: Coord, [w, s, e, n]: number[]) =>
   x >= w! && x < e! && y >= s! && y < n!;
@@ -140,8 +172,9 @@ write("route-stations.json", { version, routes });
 write("areas.json", {
   version,
   attribution: "",
-  areas: boxes.map(([id, name, bbox]) => {
+  areas: boxes.map(([id, name, bbox, riding]) => {
     const [w, s, e, n] = bbox;
+    const [forest, nature, water, vineyard, urban, climb] = riding;
     return {
       id,
       name,
@@ -160,6 +193,17 @@ write("areas.json", {
       ],
       stations: stations.filter((s) => inside(s.coord, bbox)).map((s) => s.id),
       routes: [],
+      riding: {
+        km: 500,
+        nature,
+        forest,
+        water,
+        vineyard,
+        urban,
+        paved: 0.8,
+        climb,
+        hotels: 50,
+      },
     };
   }),
 });

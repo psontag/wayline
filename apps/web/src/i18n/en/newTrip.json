@@ -75,7 +75,15 @@
     "none_other": "No area within {{count}} h by train.",
     "more": "Show all {{count}}",
     "fewer": "Show fewer",
-    "dry": "{{count}} of {{total}} dry"
+    "dry": "{{count}} of {{total}} dry",
+    "theme": {
+      "forest": "Forest",
+      "water": "Rivers & lakes",
+      "wine": "Wine",
+      "nature": "Nature",
+      "flat": "Flat",
+      "hilly": "Hilly"
+    }
   },
   "rain": {
     "dry": "Dry",

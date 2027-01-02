@@ -123,3 +123,28 @@ def test_routes_by_km_in_the_area(tmp_path):
     assert [n for n, _ in west["routes"]] == ["Lang"]
     assert 15 <= west["routes"][0][1] <= 17
     assert east["routes"] == []
+
+
+def edge(x, y, km, climb, **shares):
+    return (*lonlat(x, y), km, climb, *(shares.get(k, 0) for k in A.RIDING_SHARES))
+
+
+def test_riding_by_km_in_the_area(tmp_path):
+    edges = [
+        edge(492_000, 5_425_000, 1, 30, forest=1, urban=0.5),
+        edge(498_000, 5_425_000, 3, 10, paved=1),
+        edge(505_000, 5_425_000, 2, 0, water=0.25),
+        edge(515_000, 5_425_000, 9, 0, nature=1),  # in no area
+    ]
+    hotels = [dict(zip(("lon", "lat"), lonlat(x, 5_425_000))) for x in (492_000, 493_000, 505_000)]
+    west, east = A.build(layer(tmp_path), [], [], edges=edges, hotels=hotels)
+    assert west["riding"] == {
+        "km": 4, "nature": 0, "forest": 0.25, "water": 0, "vineyard": 0, "urban": 0.125, "paved": 0.75, "climb": 10, "hotels": 2,
+    }  # fmt: skip
+    assert east["riding"]["water"] == 0.25
+    assert east["riding"]["hotels"] == 1
+
+
+def test_no_riding_without_edges(tmp_path):
+    west, _ = A.build(layer(tmp_path), [], [], edges=[edge(505_000, 5_425_000, 1, 0)])
+    assert "riding" not in west

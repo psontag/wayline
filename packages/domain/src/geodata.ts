@@ -85,6 +85,24 @@ export type Area = {
   stations: string[];
   /** Signed routes (clean names, as in route-stations.json) with 10 km or more here. Most km first. */
   routes: [string, number][];
+  /** What the network is like. Missing in older data and without a network here. */
+  riding?: AreaRiding;
+};
+
+/** Shares of km are 0 to 1, as in Scenery. */
+export type AreaRiding = {
+  /** Length of the network. */
+  km: number;
+  nature: number;
+  forest: number;
+  water: number;
+  vineyard: number;
+  urban: number;
+  paved: number;
+  /** Meters per km, mean of both ways. */
+  climb: number;
+  /** Count of hotels. */
+  hotels: number;
 };
 
 /** route-stations.json: signed routes of 50 km or more, without local ones. */

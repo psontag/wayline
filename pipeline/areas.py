@@ -4,8 +4,8 @@ Usage: python areas.py <data_dir> [--cache DIR]
 
 Reads RG250 from the BKG GE250 download (ETRS89 / UTM 32N shapefile),
 simplifies the outlines, and finds the stations and signed routes in each
-area. Writes <data_dir>/areas.json and adds it to manifest.json. Needs
-route-stations.json for the routes.
+area, and what the riding is like. Writes <data_dir>/areas.json and adds it
+to manifest.json. Needs route-stations.json for the routes.
 
 Neighbours share their borders: each border between two junctions is
 simplified once, so the simplified areas still fit together.
@@ -37,6 +37,8 @@ ROUTE_MIN_KM = 10
 ROUTE_STEP_KM = 0.5
 # Stations at the border or coast that the simplified outline misses.
 STATION_NEAR_KM = 2.0
+# Shares of km in Area.riding.
+RIDING_SHARES = ("nature", "forest", "water", "vineyard", "urban", "paved")
 
 # Display names where the official one is long, unclear or written oddly.
 SHORT = {
@@ -262,8 +264,9 @@ def edge_dist(pts, rings):
 # --- Areas ---
 
 
-def build(layer, stations, route_parts, tol=TOLERANCE_M):
-    """Areas from (record, rings) pairs. stations: [{id, lon, lat}]. route_parts: [(name, [[lon, lat], ...])]."""
+def build(layer, stations, route_parts, tol=TOLERANCE_M, edges=(), hotels=()):
+    """Areas from (record, rings) pairs. stations: [{id, lon, lat}]. route_parts: [(name, [[lon, lat], ...])].
+    edges: see riding(). hotels: [{lon, lat}]."""
     flat = [(i, r) for i, (_, rings) in enumerate(layer) for r in rings]
     simple = simplify_rings([r for _, r in flat], tol)
     per_area = [[] for _ in layer]
@@ -307,8 +310,45 @@ def build(layer, stations, route_parts, tol=TOLERANCE_M):
             km[ai][name] = km[ai].get(name, 0) + n * ROUTE_STEP_KM
     for a, k in zip(areas, km):
         a["routes"] = [[n, round(v)] for n, v in sorted(k.items(), key=lambda kv: (-kv[1], kv[0])) if v >= ROUTE_MIN_KM]
+    riding(areas, edges, hotels)
+    for a in areas:
         del a["_rings"]
     return areas
+
+
+def riding(areas, edges, hotels):
+    """What the network is like in each area: shares of km, climbing and hotels.
+
+    edges: [(lon, lat, km, climb, *RIDING_SHARES)], the position in the middle
+    of the edge. An edge counts for the area it is in the middle of."""
+    if not len(edges):
+        return
+    e = np.array(edges, float)
+    where = locate(areas, e[:, :2])
+    beds = locate(areas, np.array([[h["lon"], h["lat"]] for h in hotels], float).reshape(-1, 2))
+    for ai, a in enumerate(areas):
+        mine = e[where == ai]
+        km = mine[:, 2].sum()
+        if not km:
+            continue
+        a["riding"] = {
+            "km": round(float(km)),
+            **{k: round(float(mine[:, 2] @ mine[:, 4 + i] / km), 3) for i, k in enumerate(RIDING_SHARES)},
+            "climb": round(float(mine[:, 3].sum() / km), 1),
+            "hotels": int((beds == ai).sum()),
+        }
+
+
+def riding_edges(network_edges):
+    """Edges of the network for riding()."""
+    out = []
+    for e in network_edges:
+        line = L.decode(e["geometry"])
+        lon, lat = line[len(line) // 2] if len(line) > 2 else np.mean(line, 0)
+        shares = [e["pavedShare"] if k == "paved" else e["scenery"][k] for k in RIDING_SHARES]
+        # The mean climbing of both ways.
+        out.append((lon, lat, e["lengthKm"], (e["ascent"] + e["descent"]) / 2, *shares))
+    return out
 
 
 def locate(areas, pts):
@@ -362,7 +402,7 @@ def zip_path(cache):
 def write_into(data_dir, cache):
     with open(os.path.join(data_dir, "manifest.json")) as f:
         manifest = json.load(f)
-    stations = X.read_places(data_dir)["stations"]
+    places = X.read_places(data_dir)
     parts = []
     if "routeStations" in manifest["files"]:
         with open(os.path.join(data_dir, manifest["files"]["routeStations"])) as f:
@@ -370,7 +410,7 @@ def write_into(data_dir, cache):
                 parts += [(r["name"], L.decode(p["line"])) for p in r["parts"]]
     src = zip_path(cache)
     year = datetime.date.fromtimestamp(os.path.getmtime(src)).year
-    areas = build(read_layer(src), stations, parts)
+    areas = build(read_layer(src), places["stations"], parts, edges=riding_edges(L.load_edges(data_dir, manifest)), hotels=places["hotels"])
     path = os.path.join(data_dir, "areas.json")
     with open(path, "w") as f:
         json.dump({"version": manifest["version"], "attribution": CREDIT.format(year=year), "areas": areas}, f, ensure_ascii=False, separators=(",", ":"))
