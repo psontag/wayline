@@ -1,10 +1,5 @@
-import { GenerateRequest, type Place } from "@wayline/domain";
+import type { TrainChoice } from "@wayline/trips";
 import { times } from "../newTrip/choices";
-import { type Direction, headingOf } from "../proposals/direction";
-
-/** any: loops and rides with a train one way. */
-export const trainChoices = ["none", "oneWay", "any"] as const;
-export type TrainChoice = (typeof trainChoices)[number];
 
 export const kmChoices = [40, 60, 80, 100, 120];
 export const ascentChoices = [300, 600, 900, 1200, 1500, 2000];
@@ -15,9 +10,6 @@ export const dayDefaults = {
   ascent: 900,
   wind: true,
 };
-
-/** With "any", proposals per search: a few of each. */
-const MIX = { oneWay: 3, loop: 2 };
 
 const DEFAULT_LEAVE = "09:00";
 const leaveHours = times(5, 20);
@@ -40,44 +32,6 @@ export function leaveAt(
   const options = leaveTimes(date, now);
   const fits = (t: string | undefined) => t && options.includes(t);
   return fits(asked) ? asked : fits(DEFAULT_LEAVE) ? DEFAULT_LEAVE : options[0];
-}
-
-/**
- * The searches for a day trip. Rides with a train first, then loops. With an
- * end, only rides there.
- */
-export function dayRequests(trip: {
-  start: Place;
-  end?: Place | undefined;
-  date: string;
-  time: string;
-  km: number;
-  ascent: number;
-  train: TrainChoice;
-  wind: boolean;
-  /** Counts only without an end. */
-  toward?: Direction | undefined;
-}): GenerateRequest[] {
-  const train = trip.end ? "oneWay" : trip.train;
-  const any = train === "any";
-  const request = (kind: "one-way" | "day-loop", max: number) =>
-    GenerateRequest.parse({
-      kind,
-      startStation: trip.start,
-      endStation: trip.end,
-      days: 1,
-      kmPerDay: trip.km,
-      maxAscentPerDay: trip.ascent,
-      startDate: trip.date,
-      startTime: trip.time,
-      withWind: trip.wind,
-      ...(trip.toward && !trip.end && { heading: headingOf(trip.toward) }),
-      ...(any && { maxProposals: max }),
-    });
-  return [
-    ...(train !== "none" ? [request("one-way", MIX.oneWay)] : []),
-    ...(train !== "oneWay" ? [request("day-loop", MIX.loop)] : []),
-  ];
 }
 
 /** The distances, with another current one in place of the nearest. */

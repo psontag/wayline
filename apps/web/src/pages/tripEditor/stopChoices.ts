@@ -28,7 +28,7 @@ import {
   type RoutedStageIfEnding,
   stageIfEndingAt,
   type StageIfEnding,
-} from "./edits";
+} from "@wayline/trips";
 
 export type TownSize = GeoTown["place"];
 

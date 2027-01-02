@@ -24,11 +24,12 @@ import {
   type ChoiceStages,
   type HotelFn,
   moveStop,
+  type RouteTools,
   setHotel,
   takeChoice,
   toggleSavedHotel,
   toggleTrain,
-} from "./edits";
+} from "@wayline/trips";
 import {
   insertVia,
   legNow,
@@ -41,7 +42,6 @@ import {
   revertStage,
   viaNow,
 } from "./routeEdits";
-import type { RouteTools } from "./routeThrough";
 import { dayContext, withRideStart } from "./stageWeather";
 
 /** Message after an edit or a failed save, with an optional action. */

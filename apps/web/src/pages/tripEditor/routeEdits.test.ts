@@ -10,7 +10,7 @@ import {
 import { straightLeg } from "@wayline/planner";
 import { describe, expect, it } from "vitest";
 import sample from "../../../public/data/mock/oberfranken/sample-trip.json";
-import { moveStop } from "./edits";
+import { moveStop } from "@wayline/trips";
 import {
   insertVia,
   isChanged,

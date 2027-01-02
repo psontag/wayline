@@ -26,23 +26,25 @@ import { DaysSection } from "../newTrip/DaysSection";
 import { backByTimes, startTimes } from "../newTrip/choices";
 import { NewTripMap } from "../newTrip/NewTripMap";
 import { PlaceField } from "../newTrip/PlaceField";
-import { nearestPlace } from "../newTrip/places";
+import {
+  type Budget,
+  budgets,
+  type Finish,
+  finishes,
+  multiRequests,
+  nearestPlace,
+} from "@wayline/trips";
 import { usePlaces } from "../newTrip/usePlaces";
 import { usePrepareRequest } from "../newTrip/usePrepare";
 import { ProposalsView } from "../proposals/ProposalsView";
 import { requestOf } from "../proposals/useGeneration";
 import { useWayHome } from "../proposals/useWayHome";
 import {
-  type Budget,
-  budgets,
   defaultDate,
-  type Finish,
-  finishes,
   forecastRain,
   kmChoices,
   missing,
   multiDefaults,
-  multiRequests,
 } from "./multiTrip";
 import type { MultiTripSearch } from "./search";
 

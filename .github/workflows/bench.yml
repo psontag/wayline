@@ -8,16 +8,14 @@ on:
     paths:
       - .github/workflows/bench.yml
       - apps/web/bench/**
-      - apps/web/src/data/LocalRouting.ts
-      - apps/web/src/pages/tripEditor/edits.ts
       - apps/web/src/pages/tripEditor/routeEdits.ts
-      - apps/web/src/pages/tripEditor/routeThrough.ts
       - packages/domain/src/**
       - packages/planner/bench/**
       - packages/planner/src/**
       - packages/providers/src/TiledNetworkSource.ts
       - packages/providers/src/networkTile.ts
       - packages/router/src/**
+      - packages/trips/src/**
       - "!**/*.test.ts"
 
 permissions:

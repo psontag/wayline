@@ -1,6 +1,6 @@
 import { IsoDate, Place, TimeOfDay } from "@wayline/domain";
+import { budgets, finishes } from "@wayline/trips";
 import { z } from "zod";
-import { budgets, finishes } from "./multiTrip";
 
 const MultiTripSearch = z.object({
   /** Default: home. */

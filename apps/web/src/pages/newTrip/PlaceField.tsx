@@ -3,7 +3,7 @@ import { Combobox, type ComboboxOption, useFormat } from "@wayline/ui";
 import { Crosshair, House, MapPin, TrainFront } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { nearbyStation, placeKey, searchPlaces } from "./places";
+import { nearbyStation, placeKey, searchPlaces } from "@wayline/trips";
 
 type PlaceFieldProps = {
   id: string;

@@ -1,0 +1,41 @@
+# Planning with Claude
+
+`apps/mcp` is a local MCP server. Claude plans a trip with it, finds hotels through the Booking.com connector and moves the stops to them. The route shows on a map in the chat.
+
+## How it works
+
+| Tool | Does |
+|---|---|
+| `suggest_trips` | Runs the trip search for 1 to 7 days, also to a fixed end town. Returns towns, distances and the dates of each night. |
+| `ride_to` | One day to a fixed place and back, e.g. a summit. Up to 3 rides, if possible with another way back. |
+| `show_trip` | Draws the trip in the chat: map, elevation, days, hotels |
+| `other_stops` | Other towns for a night, with the length of both days |
+| `use_hotel` | Ends a day at a hotel, routes this and the next day again and draws the trip |
+
+- `ride_to` finds places that are not towns through the place search of Transitous. Only the name is sent. Of places with the same name, the one nearest to the start counts.
+- Claude calls Booking.com itself. Wayline never talks to it.
+- With coordinates, the day ends at the hotel. Without them, the server looks for the name in the OSM hotels near the stop. Else the day ends in the middle of the town and the chat says so.
+- A hotel over 15 km from the route is refused.
+- Trips live in memory until the server stops. Nothing is saved in Wayline and nothing is booked.
+- The view is one HTML file. It loads map tiles from OpenFreeMap. If they are blocked, it draws the route without a map.
+
+## Set up
+
+Needs route data in `apps/web/public/data` and the Claude app on the same computer. Claude Code shows the results as text only.
+
+1. Run `pnpm claude:install` on a Mac. Run it again to update.
+2. In Claude, choose **Developer > Reload MCP Configuration**, or restart it. The Developer menu shows after **Help > Troubleshooting > Enable Developer Mode**.
+3. Connect Booking.com under Connectors.
+
+The command builds the server and copies it to `~/Library/Application Support/Wayline/claude`. It adds the entry `wayline` to Claude's `claude_desktop_config.json` and leaves the rest as it is. The server reads the route data of the main checkout. `WAYLINE_DATA` in the entry sets the folder.
+
+## Code
+
+| Where | What |
+|---|---|
+| `src/server.ts` | The tools and what Claude is told about them |
+| `src/planning.ts` | The trips of a chat |
+| `src/view/` | The view in the chat |
+| `packages/trips` | Requests, place search, routing and edits, shared with the web app |
+
+`src/server.test.ts` plays a chat on the mock data. `apps/web/e2e/claude-view.spec.ts` opens the view in a browser.

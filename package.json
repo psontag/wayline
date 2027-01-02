@@ -11,6 +11,7 @@
     "dev": "node scripts/dev.js",
     "setup:worktree": "node scripts/setup-worktree.js",
     "worktree:prune": "node scripts/prune-worktrees.js",
+    "claude:install": "pnpm --filter @wayline/mcp install:claude",
     "build": "pnpm --filter @wayline/web build && pnpm --filter @wayline/api build",
     "lint": "eslint .",
     "typecheck": "pnpm --recursive typecheck",

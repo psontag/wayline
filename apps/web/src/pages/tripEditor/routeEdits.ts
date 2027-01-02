@@ -7,13 +7,15 @@ import {
   type Stage,
   type Trip,
 } from "@wayline/domain";
-import { legPoints, setStage, withLegs } from "./edits";
 import {
+  legPoints,
   type Rerouted,
   routeThrough,
   type RouteTools,
+  setStage,
   type ThroughOptions,
-} from "./routeThrough";
+  withLegs,
+} from "@wayline/trips";
 
 /** A route this close in length to the old one is the same route. */
 const SAME_ROUTE_M = 50;

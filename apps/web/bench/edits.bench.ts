@@ -14,15 +14,15 @@ import { Planners } from "@wayline/planner";
 import { TiledNetworkSource } from "@wayline/providers";
 import { readDataBytes, readDataFile } from "@wayline/providers/testing";
 import { routeCounts } from "@wayline/router";
-import { afterAll, describe, expect, it } from "vitest";
-import { TRIPS } from "../../../packages/planner/bench/trips";
-import { LocalRouting } from "../src/data/LocalRouting";
-import { moveStop } from "../src/pages/tripEditor/edits";
-import { insertVia } from "../src/pages/tripEditor/routeEdits";
 import {
+  LocalRouting,
+  moveStop,
   riddenTwice,
   type RouteTools,
-} from "../src/pages/tripEditor/routeThrough";
+} from "@wayline/trips";
+import { afterAll, describe, expect, it } from "vitest";
+import { TRIPS } from "../../../packages/planner/bench/trips";
+import { insertVia } from "../src/pages/tripEditor/routeEdits";
 
 // BENCH_ONLY=Bamberg runs only the trips whose name contains it.
 const only = process.env.BENCH_ONLY ?? "";

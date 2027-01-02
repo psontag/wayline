@@ -7,7 +7,7 @@ import {
 } from "@wayline/domain";
 import { straightLeg } from "@wayline/planner";
 import { describe, expect, it } from "vitest";
-import sample from "../../../public/data/mock/oberfranken/sample-trip.json";
+import sample from "../../../apps/web/public/data/mock/oberfranken/sample-trip.json";
 import {
   ascentAlong,
   moveStop,

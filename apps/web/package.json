@@ -17,6 +17,7 @@
     "@wayline/planner": "workspace:*",
     "@wayline/providers": "workspace:*",
     "@wayline/router": "workspace:*",
+    "@wayline/trips": "workspace:*",
     "@wayline/ui": "workspace:*",
     "comlink": "4.4.2",
     "hono": "5.0.3",

@@ -9,7 +9,7 @@ import {
 import { fitsBudget } from "@wayline/providers";
 import { describe, expect, it } from "vitest";
 import places from "../../../public/data/mock/oberfranken/places.json";
-import type { RoutedStageIfEnding } from "./edits";
+import type { RoutedStageIfEnding } from "@wayline/trips";
 import sample from "../../../public/data/mock/oberfranken/sample-trip.json";
 import {
   awayFromStart,

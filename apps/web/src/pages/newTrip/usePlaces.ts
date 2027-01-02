@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useHomeAddress } from "../../data/homeAddress";
 import { sameStation, useHomeStation } from "../../data/homeStation";
 import { useServices } from "../../data/ServicesProvider";
-import { placeOptions } from "./places";
+import { placeOptions } from "@wayline/trips";
 
 /** Towns and stations to start from, and home: the address, else the station. */
 export function usePlaces() {

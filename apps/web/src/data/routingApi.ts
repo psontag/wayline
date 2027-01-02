@@ -5,7 +5,7 @@ import {
   type Profile,
   WaylineError,
 } from "@wayline/domain";
-import type { LocalRouting } from "./LocalRouting";
+import type { LocalRouting } from "@wayline/trips";
 
 // A WaylineError loses its code on the way out of a worker.
 export type Answer<T> = { value: T } | { code: ErrorCode; message: string };

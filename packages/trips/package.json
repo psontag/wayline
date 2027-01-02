@@ -1,0 +1,22 @@
+{
+  "name": "@wayline/trips",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@wayline/domain": "workspace:*",
+    "@wayline/providers": "workspace:*",
+    "@wayline/router": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@wayline/planner": "workspace:*"
+  }
+}

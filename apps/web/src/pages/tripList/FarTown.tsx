@@ -1,6 +1,6 @@
 import { distanceKm, type LonLat } from "@wayline/domain";
 import { useTranslation } from "react-i18next";
-import { nearestPlace } from "../newTrip/places";
+import { nearestPlace } from "@wayline/trips";
 import { usePlaces } from "../newTrip/usePlaces";
 
 /** Prefers the most important town this close to the farthest point. */
