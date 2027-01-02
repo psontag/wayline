@@ -18,6 +18,7 @@ const icons: Record<ErrorKind, LucideIcon> = {
   CONFLICT: RefreshCw,
   INVALID: CircleAlert,
   UNAUTHORIZED: LogIn,
+  NO_ROUTE: MapPinOff,
   OFFLINE: WifiOff,
   INTERNAL: CircleAlert,
   UPDATE: RefreshCw,

@@ -55,6 +55,7 @@ Services throw `WaylineError` with a code (`packages/domain/src/errors.ts`). The
 | `CONFLICT` | This trip changed somewhere else. | Reload trip | No |
 | `INVALID` | The text on the field. Without a field it is a bug: generic text. | Try again | No |
 | `UNAUTHORIZED` | You're logged out. | Log in | No |
+| `NO_ROUTE` | Could not find a bike route there. Try another place. | Pick another place | No |
 | `OFFLINE` | You're offline. | Try again | When back online |
 | `INTERNAL`, or not a `WaylineError` | Something went wrong. | Try again or Reload | Yes, up to 2 times |
 

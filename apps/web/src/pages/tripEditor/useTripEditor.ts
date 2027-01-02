@@ -205,16 +205,18 @@ export function useTripEditor(trip: Trip, readOnly = false) {
 
   // Routing can fail, e.g. when the router is down. Nothing changes then.
   // INTERNAL is a setup problem or a bug, such as route data without
-  // routing tiles: trying again won't help.
+  // routing tiles: trying again won't help. NO_ROUTE needs another place.
   const failed = (error: unknown) => {
     // Only a thrown INTERNAL. A plain Error may be a lost tile fetch.
     const broken = isErrorCode(error, "INTERNAL");
     if (broken) console.error(error);
     else console.warn(error);
-    setNote({
-      id: Date.now(),
-      message: t(broken ? "note.routingBroken" : "note.routingFailed"),
-    });
+    const message = broken
+      ? t("note.routingBroken")
+      : isErrorCode(error, "NO_ROUTE")
+        ? t("note.noRoute")
+        : t("note.routingFailed");
+    setNote({ id: Date.now(), message });
   };
 
   /**
