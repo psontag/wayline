@@ -8,6 +8,8 @@ export const ErrorCode = z.enum([
   "CONFLICT",
   "INVALID",
   "UNAUTHORIZED",
+  /** No way to ride there in the route data. Only the web app throws it. */
+  "NO_ROUTE",
   /** No connection. Only the web app throws it, the API never sends it. */
   "OFFLINE",
   /** A bug on the server. */

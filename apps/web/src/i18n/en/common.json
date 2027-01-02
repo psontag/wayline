@@ -37,6 +37,10 @@
       "title": "You're logged out",
       "text": "Log in again to see your trips."
     },
+    "NO_ROUTE": {
+      "title": "Could not find a bike route",
+      "text": "Try another place."
+    },
     "OFFLINE": {
       "title": "You're offline",
       "text": "Check your connection, then try again."
