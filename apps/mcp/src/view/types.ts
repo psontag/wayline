@@ -2,8 +2,10 @@ import type { LonLat } from "@wayline/domain";
 
 export type TripView = {
   name: string;
+  /** One day: the first of `days` is the way there, the second the way back. */
+  thereAndBack: boolean;
   days: {
-    date: string;
+    date?: string | undefined;
     from: string;
     to: string;
     start: LonLat;

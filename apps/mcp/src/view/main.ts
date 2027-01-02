@@ -18,6 +18,9 @@ const words = german
   ? {
       day: "Tag",
       days: "Tage",
+      there: "Hin",
+      back: "Zurück",
+      andBack: "und zurück",
       noHotel: "Noch kein Hotel",
       about: "ungefähre Lage",
       profile: "Höhenprofil",
@@ -26,6 +29,9 @@ const words = german
   : {
       day: "Day",
       days: "days",
+      there: "There",
+      back: "Back",
+      andBack: "and back",
       noHotel: "No hotel yet",
       about: "rough position",
       profile: "Elevation profile",
@@ -179,7 +185,11 @@ function drawMap(trip: TripView, box: HTMLElement) {
     };
     const first = trip.days[0];
     if (first) pin(first.start, "•", first.from);
-    trip.days.forEach((day, i) => pin(day.end, String(i + 1), day.to));
+    trip.days.forEach((day, i) => {
+      // A ride that ends where it starts has its pin already.
+      if (first && String(day.end) === String(first.start)) return;
+      pin(day.end, trip.thereAndBack ? "⚑" : String(i + 1), day.to);
+    });
   });
 }
 
@@ -214,7 +224,12 @@ function profile(trip: TripView): SVGElement {
   return root;
 }
 
-function dayRow(day: TripView["days"][number], index: number, last: boolean) {
+function dayRow(trip: TripView, day: TripView["days"][number], index: number) {
+  const label = trip.thereAndBack
+    ? index
+      ? words.back
+      : words.there
+    : `${words.day} ${index + 1}`;
   const dot = element("span", "mt-1 size-3 shrink-0 rounded-full");
   dot.style.background = dayColor(index);
   const row = element(
@@ -228,7 +243,9 @@ function dayRow(day: TripView["days"][number], index: number, last: boolean) {
       element(
         "div",
         "text-sm text-text-muted",
-        `${words.day} ${index + 1} · ${date.format(new Date(`${day.date}T00:00Z`))}`,
+        [label, day.date && date.format(new Date(`${day.date}T00:00Z`))]
+          .filter(Boolean)
+          .join(" · "),
       ),
     ),
     element(
@@ -238,7 +255,7 @@ function dayRow(day: TripView["days"][number], index: number, last: boolean) {
       element("div", "text-text-muted", `↑ ${number.format(day.ascent)} m`),
     ),
   );
-  if (last) return row;
+  if (trip.thereAndBack || index === trip.days.length - 1) return row;
   const hotel = element("div", "mt-1 flex flex-wrap gap-x-2 text-sm");
   if (!day.hotel) {
     hotel.append(words.noHotel);
@@ -268,6 +285,10 @@ function show(trip: TripView) {
   map = undefined;
   const sum = (pick: (d: TripView["days"][number]) => number) =>
     number.format(trip.days.reduce((total, d) => total + pick(d), 0));
+  const way = trip.thereAndBack && trip.days[0];
+  const title = way ? `${way.from} – ${way.to} ${words.andBack}` : trip.name;
+  const count = trip.thereAndBack ? 1 : trip.days.length;
+  const days = `${count} ${count === 1 ? words.day : words.days}`;
   const box = element(
     "div",
     "aspect-3/2 w-full overflow-hidden rounded-lg border border-border",
@@ -278,22 +299,18 @@ function show(trip: TripView) {
     element(
       "header",
       "",
-      element("h1", "text-lg font-semibold", trip.name),
+      element("h1", "text-lg font-semibold", title),
       element(
         "p",
         "text-sm text-text-muted",
-        `${trip.days.length} ${words.days} · ${sum((d) => d.km)} km · ↑ ${sum((d) => d.ascent)} m`,
+        `${days} · ${sum((d) => d.km)} km · ↑ ${sum((d) => d.ascent)} m`,
       ),
     ),
     box,
   );
   root.append(
     profile(trip),
-    element(
-      "ol",
-      "",
-      ...trip.days.map((d, i) => dayRow(d, i, i === trip.days.length - 1)),
-    ),
+    element("ol", "", ...trip.days.map((d, i) => dayRow(trip, d, i))),
   );
   document.getElementById("trip")?.replaceChildren(root);
   try {

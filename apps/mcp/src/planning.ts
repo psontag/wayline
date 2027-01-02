@@ -2,14 +2,23 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import {
   addDays,
+  distanceKm,
+  GenerateRequest,
+  type Leg,
   type LonLat,
+  outAndBackTitle,
   type Place,
+  ridingHours,
   routePoints,
-  type Trip,
+  type Stage,
+  statsFromLegs,
+  Trip,
+  TRIP_SCHEMA_VERSION,
 } from "@wayline/domain";
 import { Planners } from "@wayline/planner";
 import { OsmLodging, TiledNetworkSource } from "@wayline/providers";
 import { fileRouting } from "../../../packages/planner/bench/routing";
+import { dayRequests } from "../../web/src/pages/dayTrip/dayTrip";
 import { multiRequests } from "../../web/src/pages/multiTrip/multiTrip";
 import {
   nearestPlace,
@@ -21,7 +30,9 @@ import {
   routedStageIfEnding,
   stageLine,
 } from "../../web/src/pages/tripEditor/edits";
+import { pickPlace, searchDestinations } from "./destination";
 import { type FoundHotel, kmToLine, type Precision, sameHotel } from "./hotel";
+import { pairRides } from "./rides";
 import type { TripView } from "./view/types";
 
 /** Says what went wrong in words Claude can pass on. */
@@ -32,9 +43,18 @@ const MAX_HOTEL_KM = 15;
 /** Enough points for a map in the chat. */
 const MAP_POINTS = 250;
 const PROFILE_POINTS = 120;
+/** Straight km to a destination. There and back is a very long day then. */
+const MAX_RIDE_KM = 120;
+/** Ways to search up to this much longer than the straight line. */
+const RIDE_FACTOR = 1.5;
+const MAX_RIDES = 3;
+/** A town this close to the route is on the way. */
+const VIA_KM = 1;
+const MAX_VIA = 4;
 
 export type Search = {
   start: string;
+  end?: string | undefined;
   date: string;
   days: number;
   kmPerDay: number;
@@ -47,6 +67,8 @@ type Planned = {
   trip: Trip;
   /** By day, from 0. */
   nights: Map<number, Night>;
+  /** One day there and back: two stages, no night. */
+  thereAndBack?: { twiceKm: number };
 };
 
 async function load(dataDir: string) {
@@ -96,32 +118,58 @@ export class Planning {
   }
 
   /** The index of a day that ends with a night. */
-  private night({ trip }: Planned, day: number): number {
+  private night({ trip, thereAndBack }: Planned, day: number): number {
+    if (thereAndBack || trip.stages.length === 1) {
+      throw new PlanningError("A one-day ride has no nights.");
+    }
     if (trip.stages[day]) return day - 1;
     throw new PlanningError(
       `Day ${day} has no night. The trip has nights after day 1 to ${trip.stages.length - 1}.`,
     );
   }
 
+  private add(planned: Planned): string {
+    const id = `trip-${this.trips.size + 1}`;
+    this.trips.set(id, planned);
+    return id;
+  }
+
+  /** Towns and stations by name, best match first. */
+  private async towns(name: string): Promise<[Place, ...Place[]]> {
+    const { places } = await this.ready();
+    const [first, ...others] = searchPlaces(places, name, 5);
+    if (first) return [first, ...others];
+    throw new PlanningError(`No town or station "${name}" in the route data.`);
+  }
+
   async suggest(search: Search) {
-    const { places, planners, routing } = await this.ready();
-    const [start, ...others] = searchPlaces(places, search.start, 5);
-    if (!start) {
-      throw new PlanningError(
-        `No town or station "${search.start}" in the route data.`,
-      );
-    }
-    const requests = multiRequests({
+    const { planners, routing } = await this.ready();
+    const [start, ...others] = await this.towns(search.start);
+    const end = search.end ? (await this.towns(search.end))[0] : undefined;
+    const common = {
       start,
-      finish: search.finish,
+      end,
       date: search.date,
-      days: search.days,
       time: "09:00",
-      backBy: "17:00",
       km: search.kmPerDay,
       ascent: search.maxAscentPerDay,
-      budget: "any",
-    });
+    };
+    const requests =
+      search.days === 1
+        ? dayRequests({
+            ...common,
+            train: { any: "any", start: "none", train: "oneWay" }[
+              search.finish
+            ] as "any" | "none" | "oneWay",
+            wind: false,
+          })
+        : multiRequests({
+            ...common,
+            finish: end ? "place" : search.finish,
+            days: search.days,
+            backBy: "17:00",
+            budget: "any",
+          });
     const ids: string[] = [];
     const limits = new Set<string>();
     for (const request of requests) {
@@ -132,12 +180,12 @@ export class Planning {
         continue;
       }
       for (const { trip } of result.proposals) {
-        const id = `trip-${this.trips.size + 1}`;
-        this.trips.set(id, {
-          trip: { ...trip, startDate: search.date, proposed: trip.stages },
-          nights: new Map(),
-        });
-        ids.push(id);
+        ids.push(
+          this.add({
+            trip: { ...trip, startDate: search.date, proposed: trip.stages },
+            nights: new Map(),
+          }),
+        );
       }
     }
     if (!ids.length) {
@@ -148,18 +196,213 @@ export class Planning {
     return {
       start: start.name,
       otherPlacesWithThisName: others.map((p) => p.name),
-      trips: ids.map((id) => this.summary(id)),
+      trips: await Promise.all(ids.map((id) => this.summary(id))),
     };
   }
 
-  /** What Claude reads: numbers, towns and the dates for the hotel search. */
-  summary(tripId: string) {
-    const { trip, nights } = this.get(tripId);
-    const date = (day: number) => addDays(trip.startDate ?? "", day);
+  /** A town of the route data, or any other place, e.g. a summit. */
+  private async destination(
+    name: string,
+    start: Place,
+  ): Promise<{ to: Place; area?: string }> {
+    const { places } = await this.ready();
+    const wanted = name.trim().toLowerCase();
+    const [town] = searchPlaces(places, name, 20)
+      .filter((p) => p.name.toLowerCase() === wanted)
+      .sort(
+        (a, b) =>
+          distanceKm(a.coord, start.coord) - distanceKm(b.coord, start.coord),
+      );
+    if (town) return { to: town };
+    const found = await searchDestinations(name).catch((error: unknown) => {
+      console.error(error);
+      throw new PlanningError(
+        "The place search does not answer. Towns still work.",
+      );
+    });
+    const place = pickPlace(found, start.coord);
+    if (!place) throw new PlanningError(`No place "${name}" found.`);
     return {
+      to: { name: place.name, kind: "custom", coord: place.coord },
+      area: place.area,
+    };
+  }
+
+  /** Ways from one place to another: the router's own and the planner's. */
+  private async ways(from: Place, to: Place): Promise<Leg[][]> {
+    const { planners, routing } = await this.ready();
+    const direct = await routing
+      .route([from.coord, to.coord], { profile: "touring" })
+      .catch(() => undefined);
+    const request = GenerateRequest.parse({
+      kind: "one-way",
+      startStation: from,
+      endStation: to,
+      exactEnds: true,
+      days: 1,
+      kmPerDay: Math.max(20, RIDE_FACTOR * distanceKm(from.coord, to.coord)),
+      // The destination sets the climb, not a limit.
+      maxAscentPerDay: 5000,
+    });
+    const planner = await planners.for(request);
+    const result = await planner.generate(request, { routing });
+    return [
+      ...(direct ? [direct] : []),
+      ...(result.ok
+        ? result.proposals.map((p) => p.trip.stages.flatMap((s) => s.legs))
+        : []),
+    ];
+  }
+
+  /** One day to a place and back to the start. */
+  async rideTo(search: {
+    start: string;
+    destination: string;
+    date?: string | undefined;
+  }) {
+    const [start, ...others] = await this.towns(search.start);
+    const { to, area } = await this.destination(search.destination, start);
+    const straight = distanceKm(start.coord, to.coord);
+    if (straight > MAX_RIDE_KM) {
+      throw new PlanningError(
+        `${to.name} is ${Math.round(straight)} km from ${start.name} in a straight line, too far to ride there and back in one day.`,
+      );
+    }
+    const outs = await this.ways(start, to);
+    const backs = await this.ways(to, start);
+    const rides = pairRides(outs, backs, MAX_RIDES);
+    if (!rides.length) {
+      throw new PlanningError(`No bike route to ${to.name} found.`);
+    }
+    const stage = (
+      from: Place,
+      end: Place,
+      legs: Leg[],
+      id: string,
+    ): Stage => ({
+      id,
+      start: from,
+      end: { ...end, locked: true, alternatives: [] },
+      via: [],
+      legs,
+      stats: statsFromLegs(legs),
+    });
+    const now = new Date().toISOString();
+    return {
+      start: start.name,
+      otherPlacesWithThisName: others.map((p) => p.name),
+      destination: {
+        name: to.name,
+        area,
+        latitude: to.coord[1],
+        longitude: to.coord[0],
+      },
+      trips: await Promise.all(
+        rides.map(({ out, back, twiceKm }) =>
+          this.summary(
+            this.add({
+              trip: Trip.parse({
+                schemaVersion: TRIP_SCHEMA_VERSION,
+                id: crypto.randomUUID(),
+                name: outAndBackTitle(start.name, to.name),
+                owner: "",
+                createdAt: now,
+                updatedAt: now,
+                kind: "day-loop",
+                startDate: search.date,
+                settings: {
+                  profile: "touring",
+                  kmPerDay: RIDE_FACTOR * 2 * Math.max(straight, 1),
+                  maxAscentPerDay: 5000,
+                },
+                stages: [
+                  stage(start, to, out, "out"),
+                  stage(to, start, back, "back"),
+                ],
+              }),
+              nights: new Map(),
+              thereAndBack: { twiceKm },
+            }),
+          ),
+        ),
+      ),
+    };
+  }
+
+  /** The biggest towns along a stage, in riding order. */
+  private via(stage: Stage, places: Place[]): string[] {
+    const line = stageLine(stage);
+    const sampled = thin(line, MAP_POINTS);
+    const lons = line.map((p) => p[0]);
+    const lats = line.map((p) => p[1]);
+    const box = [
+      Math.min(...lons),
+      Math.min(...lats),
+      Math.max(...lons),
+      Math.max(...lats),
+    ] as const;
+    return places
+      .filter(
+        ({ kind, name, coord: [lon, lat] }) =>
+          kind === "town" &&
+          name !== stage.start.name &&
+          name !== stage.end.name &&
+          lon >= box[0] &&
+          lat >= box[1] &&
+          lon <= box[2] &&
+          lat <= box[3],
+      )
+      .filter((p) => kmToLine(p.coord, sampled) <= VIA_KM)
+      .slice(0, MAX_VIA)
+      .map((p) => ({
+        name: p.name,
+        at: sampled.reduce(
+          (best, q, i) =>
+            distanceKm(q, p.coord) < distanceKm(sampled[best] ?? q, p.coord)
+              ? i
+              : best,
+          0,
+        ),
+      }))
+      .sort((a, b) => a.at - b.at)
+      .map((p) => p.name);
+  }
+
+  /** What Claude reads: numbers, towns and the dates for the hotel search. */
+  async summary(tripId: string) {
+    const { places } = await this.ready();
+    const { trip, nights, thereAndBack } = this.get(tripId);
+    const date = (day: number) =>
+      trip.startDate && addDays(trip.startDate, day);
+    const total = {
+      distance: trip.stages.reduce((sum, s) => sum + s.stats.distance, 0),
+      ascent: trip.stages.reduce((sum, s) => sum + s.stats.ascent, 0),
+    };
+    const common = {
       tripId,
       name: trip.name,
-      km: km(trip.stages.reduce((sum, s) => sum + s.stats.distance, 0)),
+      km: km(total.distance),
+      ascentM: Math.round(total.ascent),
+      ridingHoursWithoutBreaks:
+        Math.round(ridingHours(total, trip.settings.avgSpeed) * 10) / 10,
+    };
+    if (thereAndBack) {
+      return {
+        ...common,
+        date: date(0),
+        kmOnTheSameRoad: Math.round(thereAndBack.twiceKm),
+        ways: trip.stages.map((stage) => ({
+          from: stage.start.name,
+          to: stage.end.name,
+          via: this.via(stage, places),
+          km: km(stage.stats.distance),
+          ascentM: Math.round(stage.stats.ascent),
+          pavedPercent: Math.round(stage.stats.surface.paved * 100),
+        })),
+      };
+    }
+    return {
+      ...common,
       days: trip.stages.map((stage, i) => {
         const night = nights.get(i);
         return {
@@ -167,6 +410,7 @@ export class Planning {
           date: date(i),
           from: stage.start.name,
           to: stage.end.name,
+          via: this.via(stage, places),
           km: km(stage.stats.distance),
           ascentM: Math.round(stage.stats.ascent),
           pavedPercent: Math.round(stage.stats.surface.paved * 100),
@@ -193,14 +437,15 @@ export class Planning {
 
   /** What the map in the chat draws. */
   view(tripId: string): TripView {
-    const { trip, nights } = this.get(tripId);
+    const { trip, nights, thereAndBack } = this.get(tripId);
     return {
       name: trip.name,
+      thereAndBack: !!thereAndBack,
       days: trip.stages.map((stage, i) => {
         const points = routePoints(stage.legs);
         const night = nights.get(i);
         return {
-          date: addDays(trip.startDate ?? "", i),
+          date: trip.startDate && addDays(trip.startDate, thereAndBack ? 0 : i),
           from: stage.start.name,
           to: stage.end.name,
           start: stage.start.coord,
@@ -317,7 +562,7 @@ export class Planning {
         `${hotel.name} is ${Math.round(off)} km from the route, more than ${MAX_HOTEL_KM} km. Nothing changed.`,
       );
     }
-    const before = this.summary(tripId);
+    const before = await this.summary(tripId);
     const trip = await moveStop(
       planned.trip,
       index,
@@ -338,6 +583,6 @@ export class Planning {
       ...(price && { price }),
     });
     this.trips.set(tripId, { trip, nights });
-    return { before, after: this.summary(tripId), precision };
+    return { before, after: await this.summary(tripId), precision };
   }
 }
