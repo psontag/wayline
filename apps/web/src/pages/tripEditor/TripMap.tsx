@@ -45,12 +45,7 @@ import { nearestOnLine, useRouteDrag } from "../../components/useRouteDrag";
 import type { MapHotel } from "./mapTypes";
 import { useDragHintSeen, useTapHintSeen } from "./mapView";
 import { bedsNear, nearestTown, useTripPlaces } from "./stopChoices";
-import {
-  nearestLeg,
-  type NewVia,
-  type ViaPreview,
-  type ViaTarget,
-} from "./routeEdits";
+import { nearestLeg, type NewVia } from "./routeEdits";
 import type { SpotAnchor } from "../../components/map/spot";
 import { usePointMenu } from "./usePointMenu";
 import type { MapStation } from "./stations";
@@ -58,7 +53,12 @@ import { dayContext } from "./stageWeather";
 import { TripMarkers } from "./TripMarkers";
 import type { WeatherField } from "../../components/map/weatherGrid";
 import { WeatherLayers } from "../../components/map/WeatherLayers";
-import { type LiveVia, useViaPlacing, useViaPreview } from "./useViaPlacing";
+import {
+  type LiveVia,
+  type PreviewVia,
+  useViaPlacing,
+  useViaPreview,
+} from "./useViaPlacing";
 
 export type { MapPadding };
 
@@ -171,7 +171,7 @@ export type TripMapProps = {
 
 export type RouteEditing = {
   /** Route through a point while it is placed or dragged. Not saved. */
-  preview: (target: ViaTarget, at: LonLat) => Promise<ViaPreview | undefined>;
+  preview: PreviewVia;
   /** Resolves when the edit is saved. */
   onAddVia: (target: NewVia, at: LonLat) => Promise<void>;
   onMoveVia: (coord: LonLat, at: LonLat) => Promise<void>;

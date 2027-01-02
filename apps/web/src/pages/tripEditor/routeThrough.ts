@@ -22,6 +22,13 @@ export type Rerouted = {
   twice: number;
 };
 
+export type ThroughOptions = {
+  /** Stops between two spots. The running routes stop on their own. */
+  signal?: AbortSignal | undefined;
+  /** Called with the way through the exact spot while others are tried. */
+  onFirst?: ((first: Rerouted) => void) | undefined;
+};
+
 /** Joins this close to the edit may go, or further for a long drag. */
 const REACH_KM = 3;
 /** How far joins may go, per km the point is off the old route. */
@@ -115,6 +122,7 @@ export async function routeThrough(
   last: number,
   at: LonLat,
   { route, snap }: RouteTools,
+  { signal, onFirst }: ThroughOptions = {},
 ): Promise<Rerouted | undefined> {
   const points = legPoints(stage);
   const exact = await snap(at);
@@ -168,8 +176,10 @@ export async function routeThrough(
 
   await tryVia(exact);
   if (!best || best.twice > TWICE_M) {
+    if (best && !signal?.aborted) onFirst?.(best);
     const tried = [exact];
     for (const spot of spotsAround(at)) {
+      if (signal?.aborted) return undefined;
       const via = await snap(spot);
       // Not on a road, the same spot as another one, or back on the old
       // route, which would undo the drag.

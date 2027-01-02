@@ -1,10 +1,16 @@
 import type { LonLat } from "@wayline/domain";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { MapRef } from "react-map-gl/maplibre";
-import type { ViaPreview, ViaTarget } from "./routeEdits";
+import type { PreviewOptions, ViaPreview, ViaTarget } from "./routeEdits";
 
 /** A via point on its way to a spot: what moves and where it is now. */
 export type LiveVia = { target: ViaTarget; at: LonLat };
+
+export type PreviewVia = (
+  target: ViaTarget,
+  at: LonLat,
+  options: PreviewOptions,
+) => Promise<ViaPreview | undefined>;
 
 /** Waits this long after the last move before a preview is routed. */
 const PREVIEW_MS = 120;
@@ -15,9 +21,7 @@ const PREVIEW_MS = 120;
  */
 export function useViaPreview(
   live: LiveVia | undefined,
-  preview:
-    | ((target: ViaTarget, at: LonLat) => Promise<ViaPreview | undefined>)
-    | undefined,
+  preview: PreviewVia | undefined,
 ): ViaPreview | undefined {
   const [routed, setRouted] = useState<ViaPreview>();
   // The latest preview function, so a new one does not restart the timer.
@@ -29,14 +33,21 @@ export function useViaPreview(
   if (!active && routed) setRouted(undefined);
   useEffect(() => {
     if (!live) return;
-    let stale = false;
+    // The next move stops this preview, so old ones don't pile up.
+    const controller = new AbortController();
+    const { signal } = controller;
+    const show = (result: ViaPreview | undefined) => {
+      if (!signal.aborted) setRouted(result);
+    };
     const timer = setTimeout(() => {
-      void previewFn.current?.(live.target, live.at).then((result) => {
-        if (!stale) setRouted(result);
-      });
+      previewFn
+        .current?.(live.target, live.at, { signal, onFirst: show })
+        .then(show, (error: unknown) => {
+          if (!signal.aborted) console.warn(error);
+        });
     }, PREVIEW_MS);
     return () => {
-      stale = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [live]);

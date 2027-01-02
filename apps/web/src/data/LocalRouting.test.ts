@@ -63,6 +63,14 @@ describe("LocalRouting", () => {
     }
   });
 
+  it("keeps a leg for the edit that follows its preview", async () => {
+    const shared = routing();
+    const options = { profile: "touring" } as const;
+    const [first] = await shared.route([marburg, cappel], options);
+    const [second] = await shared.route([marburg, cappel], options);
+    expect(second).toBe(first);
+  });
+
   it("snaps a point to a way close by", async () => {
     const near = await routing().snap([8.8, 50.8], 0.5);
     expect(near).toBeDefined();
