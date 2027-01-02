@@ -115,7 +115,7 @@ Geodata:
 
 ### Browser tests
 
-`pnpm e2e` starts Vite on a port of its own per worktree (`E2E_PORT` sets another) with the Oberfranken mock, fake providers and trips in browser storage. No Worker. Today is fixed to 8 Nov 2026.
+`pnpm e2e` starts Vite on a port of its own per worktree (`E2E_PORT` sets another) with the Oberfranken mock, fake providers and trips in browser storage. No Worker. It can run next to `pnpm dev`. Today is fixed to 8 Nov 2026.
 
 - One file per flow in `apps/web/e2e/`, named after it. Put a new test in its own file, so parallel work doesn't conflict. `pnpm e2e --list` lists them all.
 - `real-map.spec.ts` checks that the map service answers and the map draws. The other tests replace the map service with an empty base map, so they run fast. Routes and markers still show.
@@ -149,11 +149,23 @@ BENCH_TIME_LIMITS=0 BENCH_BASE=before.json pnpm bench
 
 `BENCH_RUNS=1` shows the first search after page load, with cold routing tiles.
 
-In CI, `.github/workflows/bench.yml` runs on PRs that change the search or the routing:
+In CI, `.github/workflows/bench.yml` runs on PRs that change the search, the routing or route edits:
 
 - It runs each trip once, without time limits, on the base and the PR and writes the table to the job summary.
 - It fails when the trip search or the router needs over 20 % more work per trip on average. Times don't count.
 - It uses the route data cached on main and fails when there is none. A PR that changes `pipeline/` skips it with a warning, because its data doesn't exist yet.
+
+## Edits on real routes
+
+`pnpm bench:edits` edits proposals on the built route data, with the app's own router. Real days have a join every few km, and their line ends a few meters beside the town. The mock has neither, so the browser tests miss problems that come from that.
+
+It drags spots of each day by 1 to 4 km, and moves each stop away and back. It fails when:
+
+- a drag is ignored, finds no route, or the route stays over 800 m from the point
+- more than 15 % of a trip's drags ride over 500 m more twice
+- a stop that goes back does not give the proposed route again
+
+The table also shows how much the router worked per drag. `BENCH_ONLY` and `BENCH_DATA` work as above, with one name. In CI it runs with the search benchmark, also on PRs that change route edits. It does not notice a frozen page.
 
 ## Environments
 
@@ -184,6 +196,6 @@ D1 schema changes are SQL migration files in `apps/api/migrations/`.
 
 | Trigger | Steps |
 |---|---|
-| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines and in WebKit on a third (screenshots as the `e2e-1`, `e2e-2` and `e2e-safari` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark only when the search or the routing changed. `check` and the browser tests must pass before a merge. |
+| Pull request | Lint, typecheck, test, format check, build. In parallel: browser tests on two machines and in WebKit on a third (screenshots as the `e2e-1`, `e2e-2` and `e2e-safari` artifacts), Ruff on the pipeline. The pipeline test only when `pipeline/`, the tile reader or the mock data changed. The search benchmark and the edits on real routes only when the search, the routing or route edits changed. `check` and the browser tests must pass before a merge. |
 | Push to `main` | Lint, typecheck, test, format check. In parallel: the browser tests. Then deploy (`docs/12-deploy.md`). If the pipeline changed, the route data is built first. |
 | Monthly | Build the route data, then deploy |

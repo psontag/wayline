@@ -56,6 +56,7 @@ export default defineConfig({
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     env: {
+      VITE_CACHE_DIR: "node_modules/.vite-e2e",
       // Set, so they win over apps/web/.env.local.
       VITE_DATA: "mock",
       VITE_ROUTING: "",
