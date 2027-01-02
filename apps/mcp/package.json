@@ -1,0 +1,28 @@
+{
+  "name": "@wayline/mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@wayline/domain": "workspace:*",
+    "@wayline/planner": "workspace:*",
+    "@wayline/providers": "workspace:*",
+    "@wayline/router": "workspace:*",
+    "@wayline/ui": "workspace:*",
+    "maplibre-gl": "6.23.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/geojson": "7946.0.16",
+    "@types/node": "24.19.5",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4"
+  }
+}

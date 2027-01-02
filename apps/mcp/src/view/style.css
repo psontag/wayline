@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "@wayline/ui/tokens.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+/* MapLibre ships its own control styles. Match them to our tokens. */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.maplibregl-map .maplibregl-ctrl-group {
+  @apply bg-surface text-text;
+}
+
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  @apply text-text-muted;
+}
+
+/* The default icons are black. Invert them in dark mode. */
+:root[data-theme="dark"] .maplibregl-ctrl-attrib-button,
+:root[data-theme="dark"] .maplibregl-ctrl-icon {
+  filter: invert(1);
+}

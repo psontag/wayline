@@ -1,0 +1,334 @@
+import { App, applyDocumentTheme } from "@modelcontextprotocol/ext-apps";
+import type { ThemeTokens } from "@wayline/ui";
+import * as maplibre from "maplibre-gl";
+import { liftDarkBaseMap } from "../../../web/src/components/map/darkBaseMap";
+import "./style.css";
+import type { TripView } from "./types";
+
+/** Source of the MapLibre worker, set by build.ts. */
+declare const __MAP_WORKER__: string;
+
+const styles = {
+  light: "https://tiles.openfreemap.org/styles/positron",
+  dark: "https://tiles.openfreemap.org/styles/dark",
+};
+
+const german = navigator.language.startsWith("de");
+const words = german
+  ? {
+      day: "Tag",
+      days: "Tage",
+      noHotel: "Noch kein Hotel",
+      about: "ungefähre Lage",
+      profile: "Höhenprofil",
+      noMap: "Die Karte lädt hier nicht. Die Strecke stimmt trotzdem.",
+    }
+  : {
+      day: "Day",
+      days: "days",
+      noHotel: "No hotel yet",
+      about: "rough position",
+      profile: "Elevation profile",
+      noMap: "The map does not load here. The route is still right.",
+    };
+const locale = german ? "de-DE" : "en-GB";
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+const date = new Intl.DateTimeFormat(locale, {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+const token = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** The theme tokens by name, e.g. surfaceRaised. */
+const themeTokens = new Proxy({} as ThemeTokens, {
+  get: (_, name) =>
+    token(
+      `--color-${String(name).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`,
+    ),
+});
+const dayColor = (day: number) =>
+  token(day % 2 ? "--color-route-4" : "--color-route-1");
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.append(...children);
+  return node;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag: string, attributes: Record<string, string>) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attributes)) {
+    node.setAttribute(key, value);
+  }
+  return node;
+}
+
+const app = new App({ name: "Wayline", version: "0.0.0" });
+let map: maplibre.Map | undefined;
+let shown: TripView | undefined;
+
+/** The route without a map, for when the map tiles don't load. */
+function sketch(trip: TripView): SVGElement {
+  const at = ([lon, lat]: [number, number]): [number, number] => [
+    lon * Math.cos((50 * Math.PI) / 180),
+    -lat,
+  ];
+  const points = trip.days.flatMap((d) => d.line.map(at));
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const [x, y] = [Math.min(...xs), Math.min(...ys)];
+  const [w, h] = [Math.max(...xs) - x, Math.max(...ys) - y];
+  const pad = Math.max(w, h) * 0.08;
+  const root = svg("svg", {
+    viewBox: `${x - pad} ${y - pad} ${w + 2 * pad} ${h + 2 * pad}`,
+    class: "size-full",
+  });
+  trip.days.forEach((d, i) => {
+    root.append(
+      svg("polyline", {
+        points: d.line.map((p) => at(p).join()).join(" "),
+        fill: "none",
+        stroke: dayColor(i),
+        "stroke-width": "4",
+        "stroke-linejoin": "round",
+        "vector-effect": "non-scaling-stroke",
+      }),
+    );
+  });
+  return root;
+}
+
+function drawMap(trip: TripView, box: HTMLElement) {
+  const dark = document.documentElement.dataset.theme === "dark";
+  const bounds = new maplibre.LngLatBounds();
+  for (const day of trip.days) for (const p of day.line) bounds.extend(p);
+  const current = new maplibre.Map({
+    container: box,
+    style: dark ? styles.dark : styles.light,
+    bounds,
+    fitBoundsOptions: { padding: 48 },
+    attributionControl: { compact: true },
+    cooperativeGestures: true,
+  });
+  map = current;
+  current.addControl(new maplibre.NavigationControl({ showCompass: false }));
+  let loaded = false;
+  const giveUp = () => {
+    if (loaded || map !== current) return;
+    current.remove();
+    map = undefined;
+    box.replaceChildren(sketch(trip));
+    box.after(element("p", "text-xs text-text-muted", words.noMap));
+  };
+  const timer = setTimeout(giveUp, 12_000);
+  current.on("error", ({ error }) => console.error(error));
+  current.on("load", () => {
+    loaded = true;
+    clearTimeout(timer);
+    if (dark) liftDarkBaseMap(current, themeTokens);
+    // Open, it covers the route on small screens.
+    box
+      .querySelector(".maplibregl-compact-show")
+      ?.classList.remove("maplibregl-compact-show");
+    trip.days.forEach((day, i) => {
+      const id = `day-${i}`;
+      current.addSource(id, {
+        type: "geojson",
+        data: {
+          type: "Feature",
+          properties: {},
+          geometry: { type: "LineString", coordinates: day.line },
+        },
+      });
+      const layout = { "line-join": "round", "line-cap": "round" } as const;
+      current.addLayer({
+        id: `${id}-casing`,
+        type: "line",
+        source: id,
+        layout,
+        paint: {
+          "line-color": token("--color-route-outline"),
+          "line-width": 6,
+        },
+      });
+      current.addLayer({
+        id,
+        type: "line",
+        source: id,
+        layout,
+        paint: { "line-color": dayColor(i), "line-width": 4 },
+      });
+    });
+    const pin = (at: [number, number], label: string, title: string) => {
+      const node = element(
+        "div",
+        "grid size-6 place-items-center rounded-full border border-route-casing bg-surface text-xs font-semibold text-text",
+        label,
+      );
+      node.title = title;
+      new maplibre.Marker({ element: node }).setLngLat(at).addTo(current);
+    };
+    const first = trip.days[0];
+    if (first) pin(first.start, "•", first.from);
+    trip.days.forEach((day, i) => pin(day.end, String(i + 1), day.to));
+  });
+}
+
+function profile(trip: TripView): SVGElement {
+  const heights = trip.days.flatMap((d) => d.profile.map((p) => p[1]));
+  const low = Math.min(...heights);
+  // Flat trips stay flat.
+  const range = Math.max(Math.max(...heights) - low, 100);
+  const total = trip.days.reduce((sum, d) => sum + d.km, 0);
+  const root = svg("svg", {
+    viewBox: "0 0 1000 100",
+    preserveAspectRatio: "none",
+    class: "h-16 w-full",
+    role: "img",
+    "aria-label": words.profile,
+  });
+  let from = 0;
+  trip.days.forEach((day, i) => {
+    const length = day.profile.at(-1)?.[0] || 1;
+    const x = (km: number) => ((from + (km / length) * day.km) / total) * 1000;
+    const line = day.profile.map(
+      ([km, m]) => `${x(km)},${92 - ((m - low) / range) * 88}`,
+    );
+    root.append(
+      svg("polygon", {
+        points: `${x(0)},100 ${line.join(" ")} ${x(length)},100`,
+        fill: dayColor(i),
+      }),
+    );
+    from += day.km;
+  });
+  return root;
+}
+
+function dayRow(day: TripView["days"][number], index: number, last: boolean) {
+  const dot = element("span", "mt-1 size-3 shrink-0 rounded-full");
+  dot.style.background = dayColor(index);
+  const row = element(
+    "li",
+    "flex gap-3 border-t border-border py-3",
+    dot,
+    element(
+      "div",
+      "min-w-0 grow",
+      element("div", "font-semibold", `${day.from} – ${day.to}`),
+      element(
+        "div",
+        "text-sm text-text-muted",
+        `${words.day} ${index + 1} · ${date.format(new Date(`${day.date}T00:00Z`))}`,
+      ),
+    ),
+    element(
+      "div",
+      "shrink-0 text-right text-sm tabular-nums",
+      element("div", "font-semibold", `${number.format(day.km)} km`),
+      element("div", "text-text-muted", `↑ ${number.format(day.ascent)} m`),
+    ),
+  );
+  if (last) return row;
+  const hotel = element("div", "mt-1 flex flex-wrap gap-x-2 text-sm");
+  if (!day.hotel) {
+    hotel.append(words.noHotel);
+    hotel.classList.add("text-text-muted");
+  } else {
+    const { name, price, url, approximate } = day.hotel;
+    hotel.append(
+      [name, price, approximate && words.about].filter(Boolean).join(" · "),
+    );
+    if (url) {
+      const open = element(
+        "button",
+        "cursor-pointer font-semibold underline",
+        "Booking.com",
+      );
+      open.onclick = () => void app.openLink({ url });
+      hotel.append(open);
+    }
+  }
+  row.children[1]?.append(hotel);
+  return row;
+}
+
+function show(trip: TripView) {
+  shown = trip;
+  map?.remove();
+  map = undefined;
+  const sum = (pick: (d: TripView["days"][number]) => number) =>
+    number.format(trip.days.reduce((total, d) => total + pick(d), 0));
+  const box = element(
+    "div",
+    "aspect-3/2 w-full overflow-hidden rounded-lg border border-border",
+  );
+  const root = element(
+    "div",
+    "flex flex-col gap-3 bg-surface p-4 font-sans text-base text-text",
+    element(
+      "header",
+      "",
+      element("h1", "text-lg font-semibold", trip.name),
+      element(
+        "p",
+        "text-sm text-text-muted",
+        `${trip.days.length} ${words.days} · ${sum((d) => d.km)} km · ↑ ${sum((d) => d.ascent)} m`,
+      ),
+    ),
+    box,
+  );
+  root.append(
+    profile(trip),
+    element(
+      "ol",
+      "",
+      ...trip.days.map((d, i) => dayRow(d, i, i === trip.days.length - 1)),
+    ),
+  );
+  document.getElementById("trip")?.replaceChildren(root);
+  try {
+    drawMap(trip, box);
+  } catch (error) {
+    console.error(error);
+    box.replaceChildren(sketch(trip));
+  }
+}
+
+maplibre.setWorkerUrl(
+  URL.createObjectURL(new Blob([__MAP_WORKER__], { type: "text/javascript" })),
+);
+
+app.ontoolresult = ({ structuredContent, content }) => {
+  if (structuredContent) return show(structuredContent as TripView);
+  const first = content?.[0];
+  document
+    .getElementById("trip")
+    ?.replaceChildren(
+      element(
+        "p",
+        "p-4 font-sans text-sm text-text-muted",
+        first?.type === "text" ? first.text : "",
+      ),
+    );
+};
+app.onhostcontextchanged = ({ theme }) => {
+  if (!theme || theme === document.documentElement.dataset.theme) return;
+  applyDocumentTheme(theme);
+  if (shown) show(shown);
+};
+await app.connect();
+const theme = app.getHostContext()?.theme;
+if (theme && theme !== document.documentElement.dataset.theme) {
+  applyDocumentTheme(theme);
+  if (shown) show(shown);
+}
