@@ -39,7 +39,7 @@ jobs:
       # runner disk together. Older data is removed, so only the new one is saved.
       - if: steps.data.outputs.current != 'true'
         run: |
-          rm -rf apps/web/public/data/latest.json apps/web/public/data/de-*
+          rm -rf apps/web/public/data/latest.json apps/web/public/data/eu-*
           pipeline/build.sh
       - if: steps.data.outputs.current != 'true'
         uses: actions/cache/save@v6.1.0

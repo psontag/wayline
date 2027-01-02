@@ -35,7 +35,7 @@ runs:
           echo "month=$(date +%Y-%m)"
           echo "path<<EOF"
           echo "apps/web/public/data/latest.json"
-          echo "apps/web/public/data/de-*"
+          echo "apps/web/public/data/eu-*"
           echo "EOF"
         } >> "$GITHUB_OUTPUT"
     - id: cache

@@ -254,6 +254,7 @@ A request without an end can have `heading`: the way to ride from the start, in 
 Ride in any direction and take the train home.
 
 - Proposals go to stations at least 45° apart, seen from the start, and at least 10 km apart. A second pass drops the angle when too few fit.
+- Stations with more trains are preferred. A ride to a station costs up to 25 % more: nothing extra from 60 trains a day, the full 25 % without trains. This holds for every one-way trip without a picked end.
 - Each proposal is named after its destination: "To Schweinfurt". One that follows a signed route also has the route: "Main-Radweg to Schweinfurt".
 - Up to 5 proposals before the fill, no flavours.
 

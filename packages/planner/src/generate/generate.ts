@@ -459,6 +459,7 @@ export class Planner {
               via,
               km,
               endStation === undefined ? undefined : 0,
+              (end) => this.stops.stationCost(end),
             )
           : loopCandidates(graph, c, start, via, km);
       const fresh = list.filter(

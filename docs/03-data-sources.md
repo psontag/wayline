@@ -28,7 +28,7 @@ Used for:
 - Hotels: `tourism=hotel`, `tourism=guest_house`, `tourism=motel`.
 - Scenic features: rivers, lakes, forests, nature parks, viewpoints.
 
-The pipeline downloads the Geofabrik extracts of the 16 German states. It builds static files that are deployed as static assets. No runtime calls to Overpass. Size and build time: `pipeline/README.md`.
+The pipeline downloads the Geofabrik extracts of Germany and Switzerland and merges them. It builds static files that are deployed as static assets. No runtime calls to Overpass. Size and build time: `pipeline/README.md`.
 
 License: ODbL. The map must show OSM attribution.
 
@@ -164,6 +164,7 @@ The live API answers one trip at a time. Train times from home to every station 
 - Updated weekly. A feed covers about a month from its date. The pipeline downloads it again after 7 days.
 - Some regional lines are missing, for example RB 27 at Königswinter.
 - No bike data. Long-distance trains count as "bike reservation needed".
+- The feeds also give the trains a day per station (`trains` in the place tiles): departures on the day type with the fewest. A station missing in the feeds has no number and counts as 20.
 - The app loads `reach/<station>.json` from the manifest for the home station. Explore uses the out times of the first day's day type. The credit shows in the map attribution of Explore.
 - Journeys up to 12 hours, so every area of Germany has a time with at most 2 changes. Only the Ostfriesische Inseln (ferry) have none.
 

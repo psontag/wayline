@@ -1,6 +1,6 @@
 # Pipeline
 
-Builds the route network and places for Germany from OSM data and the Copernicus DEM.
+Builds the route network and places for Germany and Switzerland from OSM data and the Copernicus DEM. The countries are in `region.py`.
 
 ## Build
 
@@ -9,36 +9,36 @@ pnpm data:build
 ```
 
 - Needs [uv](https://docs.astral.sh/uv/), Python 3.12, [osmium-tool](https://osmcode.org/osmium-tool/) (`brew install osmium-tool`, `apt install osmium-tool`) and [tippecanoe](https://github.com/felt/tippecanoe) 2.79 or newer (`brew install tippecanoe`; the Ubuntu package is too old, so build it from source as in `.github/workflows/ci.yml`). `build.sh` installs the packages from `requirements.txt` into `pipeline/.venv`. `uv run` in `pipeline/` uses that venv.
-- Downloads missing inputs to `pipeline/cache/` (gitignored, about 8 GB): the Geofabrik extract of Germany (4.5 GB), Copernicus GLO-30 tiles N47–N55, E005–E015 (2.8 GB) the gtfs.de timetables (12 MB, again after 7 days) and the BKG GE250 areas (38 MB).
+- Downloads missing inputs to `pipeline/cache/` (gitignored, about 8 GB): the Geofabrik extracts of Germany (4.5 GB) and Switzerland (0.5 GB), Copernicus GLO-30 tiles N45–N55, E005–E015 (3 GB), the gtfs.de timetables (12 MB, again after 7 days) and the BKG GE250 areas (38 MB).
 - In a worktree, `pipeline/cache` is a link to the main checkout (`pnpm setup:worktree`). After the build, the new dataset moves to the main checkout and is linked back.
-- Writes `apps/web/public/data/<version>/` and `apps/web/public/data/latest.json` (gitignored). The version is `de-<date of the extracts>-<pipeline hash>`. The hash covers `pipeline/*.py` and `requirements.txt`, so a pipeline change gives a new version.
-- First filters the OSM file with osmium-tool to what the pipeline reads (`OSM_FILTER` in `build.py`): 4.5 to 1.5 GB.
-- Takes about 20 minutes plus the download, and up to 6 GB of memory on a laptop. The filtered file and the extracts are cached, so the next build takes about 4.5 minutes.
-- `pnpm data:build --area hessen` builds one state.
+- Writes `apps/web/public/data/<version>/` and `apps/web/public/data/latest.json` (gitignored). The version is `eu-<date of the newest extract>-<pipeline hash>`. The hash covers `pipeline/*.py` and `requirements.txt`, so a pipeline change gives a new version.
+- First filters each OSM file with osmium-tool to what the pipeline reads (`OSM_FILTER` in `build.py`): Germany 4.5 to 1.5 GB. Then merges them. Objects on a border are in both extracts, maybe in different versions, so the newest one stays.
+- Takes about 25 minutes plus the download, and up to 6 GB of memory on a laptop (measured for Germany alone). The filtered files and the extracts are cached, so the next build takes about 5 minutes.
+- `pnpm data:build --area switzerland` builds one country, `--area hessen` one German state.
 
 | Step | Minutes | Memory |
 |---|---|---|
-| Filter | 1 | 2.5 GB |
-| Routing extract | 7.9 | 6.0 GB |
-| Routing tiles | 2.3 | 4.4 GB |
-| Scenery extract | 4.4 | 5.4 GB |
+| Filter and merge | 2 | 2.5 GB |
+| Routing extract | 9.2 | 6.0 GB |
+| Routing tiles | 2.6 | 4.4 GB |
+| Scenery extract | 4.5 | 5.4 GB |
 | Route extract | 2 | 5.5 GB |
 | Graph, export and lines | 2.3 | 4.6 GB |
 | Route stations | 0.1 | 0.5 GB |
 | Areas | 0.1 | 0.3 GB |
 
-Output (November 2026):
+Output for Germany and Switzerland (November 2026), 6,300 files:
 
 | | |
 |---|---|
-| Route network | 152,000 nodes, 205,000 edges, 212,000 km, of which 1,650 km connectors |
-| Tiles | 226 files of 0.5°, 19.5 MiB (9.2 MiB gzipped), largest 0.21 MiB gzipped |
-| Place tiles | 229 files, 9.8 MiB (2.3 MiB gzipped), largest 143 KiB: 39,300 towns, 5,900 stations, 38,000 hotels |
-| `search.json` | 2.8 MiB (0.7 MiB gzipped): 31,800 towns and 5,900 stations on the network |
-| Route lines | 3,500 files, 15 MiB, largest 206 KiB |
-| `routes.json` | 1.8 MiB: 16,300 routes |
-| `reach/<station>.json` | 1.3 MiB (0.35 MiB gzipped) per home station, 11 s: 5,200 stations within 12 h of Karlsruhe |
-| `route-stations.json` | 0.6 MiB (0.3 MiB gzipped), 7 s: 547 routes in 570 parts, 10,000 stations |
+| Route network | 159,500 nodes, 213,900 edges, 222,600 km, of which 1,700 km connectors |
+| Tiles | 254 files of 0.5°, 20.5 MiB (9.8 MiB gzipped), largest 0.21 MiB gzipped |
+| Place tiles | 260 files, 10.9 MiB, largest 143 KiB: 42,900 towns, 7,000 stations, 43,000 hotels |
+| `search.json` | 3 MiB: towns and stations on the network |
+| Route lines | 3,800 files, 16 MiB, largest 206 KiB |
+| `routes.json` | 1.9 MiB: 16,700 routes |
+| `reach/<station>.json` | 1.3 MiB (0.35 MiB gzipped) per home station, 12 s: 5,300 stations within 12 h of Karlsruhe |
+| `route-stations.json` | 0.7 MiB, 6 s: 605 routes in 634 parts, 12,000 stations |
 | `areas.json` | 0.5 MiB (0.36 MiB gzipped), 3 s: 146 areas, 5,900 stations |
 
 A 200 km trip loads up to about 110 tiles, about 12 MiB (6 MiB gzipped).
@@ -53,13 +53,13 @@ A 200 km trip loads up to about 110 tiles, about 12 MiB (6 MiB gzipped).
 
 ## Network tiles
 
-`tiles/<x>_<y>.bin` hold the route network in tiles of 0.5°, gzipped. The manifest lists them under `tiles` with `format: 1`. `export.pack_tile` writes them, `packages/providers/src/networkTile.ts` and `export.read_tile` read them. A tile holds its nodes, every edge that touches one of them, and the far nodes of those edges.
+`tiles/<x>_<y>.bin` hold the route network in tiles of 0.5°, gzipped. The manifest lists them under `tiles` with `format: 1`. `export.pack_tile` writes them, `packages/providers/src/networkTile.ts` and `export.read_tile` read them. A tile holds its nodes, every edge that touches one of them, and the far nodes of those edges. Both readers also read version 1 (`WNT1`), which has no urban column.
 
 All numbers are little-endian. Coordinates are degrees × 10⁵. Shares are × 1000. "Delta" means each value minus the one before, the first as is.
 
 | Field | Type | Count |
 |---|---|---|
-| `WNT1` | 4 bytes | |
+| `WNT2` | 4 bytes | |
 | Nodes n, edges m, points p, route refs r, name bytes b | u32 | 5 |
 | Names: route and place names, UTF-8, joined by `\n` | bytes | b |
 | Node ids, delta | i32 | n |
@@ -78,6 +78,7 @@ All numbers are little-endian. Coordinates are degrees × 10⁵. Shares are × 1
 | Score | u16 | m |
 | Ascent, descent in m | u16 | 2 × m |
 | Scenery forest, water, vineyard, nature (shares) and sights (count), 65535 for none | u16 | 5 × m |
+| Scenery urban (share), 65535 for none | u16 | m |
 | Routes per edge | u8 | m |
 | Points per edge | u32 | m |
 | Routes (index in names), edge by edge | u32 | r |
@@ -135,7 +136,7 @@ The map draws the signed routes from vector tiles, not from the network tiles.
 
 ## Scenery
 
-Each edge has `scenery`: how much of it runs through forest, along water, through vineyards and in nature areas, and how many sights are near (`Scenery` in `packages/domain/src/geodata.ts`).
+Each edge has `scenery`: how much of it runs through forest, along water, through vineyards, in nature areas and through built-up land, and how many sights are near (`Scenery` in `packages/domain/src/geodata.ts`).
 
 - `scenery.py` draws the areas and rivers of each class onto a grid of 50 m cells over the region.
 - An edge's share of a class is the share of its points (every 50 m) on a cell of that class.
@@ -146,15 +147,16 @@ Each edge has `scenery`: how much of it runs through forest, along water, throug
 | `forest` | `landuse=forest`, `natural=wood` | 50 m |
 | `water` | `waterway=river\|canal`, `natural=water` over 5 ha (not basins or wastewater) | 150 m |
 | `vineyard` | `landuse=vineyard` | 100 m |
-| `nature` | `leisure=nature_reserve`, `boundary=national_park`, `boundary=protected_area` with `protect_class` 1–4, and nature parks (`Naturpark` in name or `protection_title`) | none |
+| `nature` | `leisure=nature_reserve`, `boundary=national_park`, `boundary=protected_area` with `protect_class` 1–4, nature parks (`Naturpark` in name or `protection_title`) and biosphere reserves (`designation=unesco_biosphere_reserve`, or `Biosphärenreservat` in name or `protection_title`) | none |
+| `urban` | `landuse=residential\|commercial\|industrial\|retail` | none |
 | `sights` | Named `historic=castle\|ruins\|monastery\|city_gate`, `tourism=attraction\|viewpoint\|museum` (nodes, and areas by their center) | counted within 500 m |
 
 - Pillow draws areas about 25 m too large. The buffers above come on top.
 - Landscape protection areas (`protect_class=5` without `Naturpark`) don't count. They cover about a third of the land.
 - Nature parks are large and include towns, e.g. Heidelberg is in Geo-Naturpark Bergstraße-Odenwald.
-- The extract holds only the part of a relation inside Germany. Areas that reach outside are dropped, except water: its open outline is closed with a straight line. So the Bodensee covers its German side.
+- The extract holds only the part of a relation inside Germany. Areas that reach outside are dropped, except water and nature: their open outline is closed with a straight line. So the Bodensee and the Pfälzerwald cover their German side.
 
-Mean share per edge km, October 2026:
+Mean share per edge km, October 2026, before urban and biosphere reserves:
 
 | forest | water | vineyard | nature |
 |---|---|---|---|
@@ -258,7 +260,7 @@ Format in `ReachFile` in `packages/domain/src/geodata.ts`. Per station id: minut
 | `build.py` | Runs everything |
 | `download.py` | Downloads the inputs |
 | `extract.py` | Reads cycling routes, towns, stations and hotels from a PBF file |
-| `scenery.py` | Reads forests, water, vineyards, nature areas and sights, and scores edges |
+| `scenery.py` | Reads forests, water, vineyards, nature areas, built-up land and sights, and scores edges |
 | `graph.py` | Builds the route graph (docs/05-trip-generation.md) |
 | `dem.py` | Reads elevation from the DEM tiles |
 | `export.py` | Writes nodes, edges and places in the format of `packages/domain/src/geodata.ts` |

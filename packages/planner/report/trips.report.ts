@@ -26,6 +26,7 @@ const koeln = place("Köln", [6.959, 50.943]);
 const berlin = place("Berlin", [13.369, 52.525]);
 const freiburg = place("Freiburg", [7.841, 47.998]);
 const garmisch = place("Garmisch", [11.096, 47.491]);
+const luzern = place("Luzern", [8.3103, 47.0502]);
 
 type Trip = [
   string,
@@ -93,6 +94,8 @@ const trips: Trip[] = [
   ["Day loop Berlin 70", "day-loop", berlin, undefined, 1, 70, 300],
   ["Day loop Freiburg 50", "day-loop", freiburg, undefined, 1, 50, 800],
   ["Day loop Garmisch 50", "day-loop", garmisch, undefined, 1, 50, 800],
+  ["Day loop Luzern 50", "day-loop", luzern, undefined, 1, 50, 800],
+  ["Loop Luzern 3×60", "multi-day-loop", luzern, undefined, 3, 60, 1000],
   ["Open ride Bamberg 80", "one-way", bamberg, undefined, 1, 80, 800],
   ["Open ride Köln 70", "one-way", koeln, undefined, 1, 70, 600],
   [

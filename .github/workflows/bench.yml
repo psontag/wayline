@@ -52,7 +52,7 @@ jobs:
         with:
           path: |
             apps/web/public/data/latest.json
-            apps/web/public/data/de-*
+            apps/web/public/data/eu-*
           key: data-none
           restore-keys: data-
           fail-on-cache-miss: true
@@ -66,7 +66,7 @@ jobs:
           BENCH_OUT: ${{ runner.temp }}/base.json
         run: |
           git worktree add -q "$RUNNER_TEMP/base" FETCH_HEAD
-          ln -s "$PWD"/apps/web/public/data/latest.json "$PWD"/apps/web/public/data/de-* "$RUNNER_TEMP/base/apps/web/public/data/"
+          ln -s "$PWD"/apps/web/public/data/latest.json "$PWD"/apps/web/public/data/eu-* "$RUNNER_TEMP/base/apps/web/public/data/"
           cd "$RUNNER_TEMP/base"
           pnpm install --frozen-lockfile
           pnpm bench

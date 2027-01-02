@@ -36,7 +36,7 @@ def build(tmp_path, rv, fv, rv_agency="DB Regio AG"):
     feed_zip(tmp_path / "rv_free.zip", rv_agency, rv)
     feed_zip(tmp_path / "fv_free.zip", "DB Fernverkehr AG", fv)
     paths = {"rv_free": str(tmp_path / "rv_free.zip"), "fv_free": str(tmp_path / "fv_free.zip")}
-    files = reach.build(paths, OURS, "test", log=lambda *a: None, homes=["Home Hbf"])
+    files, _ = reach.build(paths, OURS, "test", log=lambda *a: None, homes=["Home Hbf"])
     return files[f"{HOME}.json"]
 
 
@@ -74,6 +74,25 @@ def test_change_needs_time(tmp_path):
     fv = [("fa", [("1", "08:10"), ("3", "09:07")])]
     out = build(tmp_path, RV, fv)["out"]["weekday"]
     assert out["n4"] == [None, None, 90, None, None, 90, 0]
+
+
+def test_trains_a_day(tmp_path):
+    feed_zip(tmp_path / "rv_free.zip", "DB Regio AG", RV)
+    paths = {"rv_free": str(tmp_path / "rv_free.zip")}
+    _, trains = reach.build(paths, OURS, "test", log=lambda *a: None, homes=["Home Hbf"])
+    # Trains that end at a station don't count there.
+    assert trains == {"n1": 1, "n2": 1, "n3": 2, "n4": 0}
+
+
+def test_trains_on_the_day_with_the_fewest():
+    class Weekdays:
+        trips = {"a": ("daily", False), "b": ("weekdays", False)}
+
+        def runs(self, service, date):
+            return service == "daily" or date == "tuesday"
+
+    stops = [(0, "x", 480, 480, True, True), (1, "y", 500, 500, True, True), (2, "z", 510, 510, True, True)]
+    assert reach.departures(Weekdays(), {"a": stops[1:], "b": stops}, ["tuesday", "sunday"]) == {"x": 0, "y": 1}
 
 
 def test_out_window_and_longest_journey(tmp_path):
