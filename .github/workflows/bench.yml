@@ -1,12 +1,17 @@
-# Search benchmark on PRs that change the search or the routing: the PR next to
-# its base. Fails when the PR needs over 20 % more work.
-# See "Search benchmark" in docs/09-development.md.
+# On PRs that change the search, the routing or route edits: the search
+# benchmark, the PR next to its base, and edits of real routes.
+# See "Search benchmark" and "Edits on real routes" in docs/09-development.md.
 name: Bench
 
 on:
   pull_request:
     paths:
       - .github/workflows/bench.yml
+      - apps/web/bench/**
+      - apps/web/src/data/LocalRouting.ts
+      - apps/web/src/pages/tripEditor/edits.ts
+      - apps/web/src/pages/tripEditor/routeEdits.ts
+      - apps/web/src/pages/tripEditor/routeThrough.ts
       - packages/domain/src/**
       - packages/planner/bench/**
       - packages/planner/src/**
@@ -56,6 +61,19 @@ jobs:
           key: data-none
           restore-keys: data-
           fail-on-cache-miss: true
+
+      - name: Edit real routes
+        if: steps.changed.outputs.data == 'false'
+        shell: bash
+        run: |
+          status=0
+          pnpm bench:edits | tee "$RUNNER_TEMP/edits.txt" || status=$?
+          {
+            echo "## Edits on real routes"
+            echo
+            grep '^|' "$RUNNER_TEMP/edits.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
 
       # Without time limits, so the work counts are exact on any machine.
       - name: Benchmark the base

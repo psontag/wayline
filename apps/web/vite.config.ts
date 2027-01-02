@@ -4,6 +4,9 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Vite allows one dev server per cache folder. The browser tests set their
+  // own, so they run next to `pnpm dev`.
+  cacheDir: process.env.VITE_CACHE_DIR || "node_modules/.vite",
   build: {
     // Tailwind v4 baseline.
     cssTarget: ["chrome111", "edge111", "firefox128", "safari16.4"],

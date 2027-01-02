@@ -20,6 +20,7 @@
     "data:build": "pipeline/build.sh",
     "report:trips": "vitest run --config packages/planner/report/vitest.config.ts --root . --disable-console-intercept",
     "bench": "vitest run --config packages/planner/bench/vitest.config.ts --root . --disable-console-intercept",
+    "bench:edits": "vitest run --config apps/web/bench/vitest.config.ts --root . --disable-console-intercept",
     "check": "pnpm run --aggregate-output \"/^(lint|typecheck|test|format:check)$/\"",
     "e2e": "playwright test",
     "e2e:safari": "E2E_SAFARI=1 playwright test",
