@@ -261,6 +261,8 @@
     "gettingThere": "Getting there",
     "gettingHome": "Getting home",
     "ride": "Ride",
+    "way": "On the way",
+    "loops": "Other loops",
     "route": "Route",
     "hotel": "Hotel"
   },
@@ -318,6 +320,15 @@
     "title": "Draft",
     "detail": "Goes away after {{date}}",
     "keep": "Keep"
+  },
+  "way": {
+    "summary": "There at {{time}}",
+    "top": "Highest point",
+    "topDetail": "{{elevation}} · {{distance}}",
+    "beforeSunset": "{{duration}} before sunset"
+  },
+  "loops": {
+    "summary": "from {{place}}"
   },
   "ride": {
     "summary": "{{share}} paved"

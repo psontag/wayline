@@ -331,6 +331,8 @@ Sections hold only these patterns:
 | Stat tiles | `StatTile` | Totals: icon and label, value, optional second line |
 | Choice list | `ChoiceList` | Pick one of several: radio, name, muted second line, optional tag, actions at the end. The current row has a `selected-border` outline. `MoreRow` shows the rest of a long list. |
 | Choice table | `StopChoices` | Pick one of several when the options are compared by numbers in columns |
+| Route cards | `RouteCards` | Pick one of several routes by its shape, e.g. other loops from the same place. Color as on the map. |
+| Timeline | `RideTimeline` | A ride by time: stops, with the weather on the way to the next one. The line has the color of the wind. |
 | Item rows | `DayCard`, `LinkRow`, `ProposalCard`, `TripRow` | Rows that open the next level. End in a right chevron. A proposal card and a trip row open in place. |
 | Form fields | `FormField` with an input | Only in form panels |
 | Detail rows | `Stat`, `SurfaceBar`, short text | Facts about the item |
@@ -351,6 +353,8 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | `days` | `List` | Days, proposals, files: lists of items |
 | `trains` | `TrainFront` | Trains, Getting there, Getting home |
 | `ride` | `Route` | Ride |
+| `way` | `Waypoints` | On the way |
+| `loops` | `Repeat` | Other loops |
 | `routes` | `Signpost` | Signed routes |
 | `stop` | `MapPin` | Stop, start, end |
 | `hotel` | `BedDouble` | Hotel |
@@ -377,7 +381,7 @@ Exported as `sectionIcons` from `packages/ui/src/icons.ts`. One icon per kind of
 | Level | Header | Sections |
 |---|---|---|
 | Trip | Trip name, trip menu | Dates, Trip, Days, Trains |
-| Day | All days, day chips | Getting there (first day), Ride, Route, Hotel, Getting home (last day) |
+| Day | All days, day chips | Getting there (first day), Ride, On the way, Route, Hotel, Getting home (last day). A loop in one day has Other loops in place of Route. |
 
 Click a day card, a route on the map or a day chip to open a day.
 

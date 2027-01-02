@@ -19,6 +19,8 @@
     "icons": "Icons, stats and day list"
   },
   "demo": {
+    "ride": "Ride from Bamberg",
+    "loops": "Other loops",
     "filterTitle": "Trips",
     "filterSearch": "Search name or town",
     "filterLength": "Trip length",
