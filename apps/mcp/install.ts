@@ -52,7 +52,11 @@ const config = existsSync(path)
 const entry = {
   command: process.execPath,
   args: [join(target, "server.js")],
-  env: { WAYLINE_DATA: data },
+  env: {
+    WAYLINE_DATA: data,
+    WAYLINE_URL:
+      process.env.WAYLINE_URL ?? "https://wayline-api.psontag.workers.dev",
+  },
 };
 if (!isDeepStrictEqual(config.mcpServers?.wayline, entry)) {
   config.mcpServers = { ...config.mcpServers, wayline: entry };

@@ -8,6 +8,7 @@ const data =
   process.env.WAYLINE_DATA ??
   fileURLToPath(new URL("../../web/public/data", import.meta.url));
 
-await createServer(new Planning(() => loadData(data))).connect(
+const planning = new Planning(() => loadData(data));
+await createServer(planning, process.env.WAYLINE_URL).connect(
   new StdioServerTransport(),
 );

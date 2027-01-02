@@ -16,8 +16,17 @@
 - Claude calls Booking.com itself. Wayline never talks to it.
 - With coordinates, the day ends at the hotel. Without them, the server looks for the name in the OSM hotels near the stop. Else the day ends in the middle of the town and the chat says so.
 - A hotel over 15 km from the route is refused.
-- Trips live in memory until the server stops. Nothing is saved in Wayline and nothing is booked.
+- Trips live in memory until the server stops. Nothing is saved until you open the trip in Wayline. Nothing is booked.
 - The view is one HTML file. It loads map tiles from OpenFreeMap. If they are blocked, it draws the route without a map.
+
+## Open in Wayline
+
+The button below the map opens `/open#<trip>` in the browser. The whole trip is in the link, compressed, about 20 KB for 3 days. Servers never see the part after `#`. The browser is logged in to Wayline already, so the local server needs no access of its own.
+
+- The page saves the trip as a draft and opens it. The same link opens the same trip again. A changed trip gives another link and another draft.
+- Anyone can make such a link. `tripFromLink` in `packages/trips` checks it.
+- If the browser has to log in first, the trip is cut off. The page then says to press the button again.
+- `WAYLINE_URL` in Claude's entry sets the address. Without it there is no button.
 
 ## Set up
 

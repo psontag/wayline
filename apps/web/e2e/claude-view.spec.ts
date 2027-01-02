@@ -23,6 +23,7 @@ const day = {
 const back = { ...day, start: day.end, end: day.start };
 const trip = {
   name: "Loop from Bamberg",
+  link: "https://wayline.example/open#trip",
   thereAndBack: false,
   days: [
     {
@@ -55,11 +56,14 @@ addEventListener("message", ({ data }) => {
       result: {
         protocolVersion: data.params.protocolVersion,
         hostInfo: { name: "test", version: "0" },
-        hostCapabilities: {},
+        hostCapabilities: { openLinks: {} },
         hostContext: { theme: "light" },
       },
     });
-  else if (data.method === "ui/notifications/initialized")
+  else if (data.method === "ui/open-link") {
+    document.title = data.params.url;
+    send({ id: data.id, result: {} });
+  } else if (data.method === "ui/notifications/initialized")
     send({
       method: "ui/notifications/tool-result",
       params: { content: [], structuredContent: ${JSON.stringify(result)} },
@@ -100,6 +104,8 @@ for (const { name, shown, labels } of [
       await expect(view.getByText(label).first()).toBeVisible();
     }
     await expect(view.locator(".maplibregl-marker")).toHaveCount(2);
+    await view.getByRole("button", { name: "Open in Wayline" }).click();
+    await expect(page).toHaveTitle(trip.link);
     const wide = await view
       .locator("body")
       .evaluate((body) => body.scrollWidth > innerWidth);

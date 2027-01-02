@@ -8,12 +8,15 @@ import {
 } from "@modelcontextprotocol/ext-apps/server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { tripLink } from "@wayline/trips";
 import { type Planning, PlanningError } from "./planning";
+import type { TripView } from "./view/types";
 
 const VIEW = "ui://wayline/trip.html";
 const MAP = "https://tiles.openfreemap.org";
 
-export function createServer(planning: Planning): McpServer {
+/** `appUrl` is the address of Wayline, for the button that opens a trip. */
+export function createServer(planning: Planning, appUrl?: string): McpServer {
   const server = new McpServer(
     { name: "wayline", version: "0.0.0" },
     {
@@ -24,12 +27,23 @@ export function createServer(planning: Planning): McpServer {
 3. Let the user pick a hotel. Then call use_hotel with its name, coordinates, price and url exactly as Booking.com returned them. It ends the day at the hotel and routes both days again.
 4. Nothing free or too expensive? other_stops lists other towns for that night. Search there too.
 
-Take every distance, height, price and rating from a tool result. Never estimate them. Prices can change until booking. The user books on Booking.com. Nothing is saved in Wayline yet.`,
+Take every distance, height, price and rating from a tool result. Never estimate them. Prices can change until booking. The user books on Booking.com. ${
+        appUrl
+          ? "Below the map is a button that opens the trip in Wayline and keeps it there as a draft. Mention it when the trip is ready."
+          : "Nothing is saved in Wayline."
+      }`,
     },
   );
 
   const text = (value: unknown) => ({
     content: [{ type: "text" as const, text: JSON.stringify(value) }],
+  });
+
+  const view = async (tripId: string): Promise<TripView> => ({
+    ...planning.view(tripId),
+    ...(appUrl && {
+      link: await tripLink(appUrl, planning.tripToKeep(tripId)),
+    }),
   });
 
   /** Errors Claude can act on become a tool result. */
@@ -109,7 +123,7 @@ Take every distance, height, price and rating from a tool result. Never estimate
     ({ tripId }) =>
       answer(async () => ({
         ...text(await planning.summary(tripId)),
-        structuredContent: planning.view(tripId),
+        structuredContent: await view(tripId),
       })),
   );
 
@@ -166,7 +180,7 @@ Take every distance, height, price and rating from a tool result. Never estimate
               note: "The exact position is unknown. The day ends in the middle of the town. Tell the user.",
             }),
           }),
-          structuredContent: planning.view(tripId),
+          structuredContent: await view(tripId),
         };
       }),
   );
