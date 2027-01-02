@@ -15,6 +15,7 @@ import region
 GEOFABRIK = "https://download.geofabrik.de/europe/{}-latest.osm.pbf"
 DEM = "https://copernicus-dem-30m.s3.amazonaws.com/{0}/{0}.tif"
 PARALLEL = 8
+RETRY_WAITS = (5, 20, 60)  # seconds
 
 
 def dem_name(lat, lon):
@@ -31,12 +32,19 @@ def fetch(url, path, max_age_days=None):
         return
     print(f"get {url}", flush=True)
     tmp = path + ".part"
-    try:
-        urllib.request.urlretrieve(url, tmp)
-    except urllib.error.HTTPError as e:
-        # Tiles over sea or outside the DEM do not exist.
-        print(f"{e.code}, skipped {url}", flush=True)
-        return
+    for wait in (*RETRY_WAITS, None):
+        try:
+            urllib.request.urlretrieve(url, tmp)
+            break
+        except OSError as e:
+            # Tiles over sea or outside the DEM do not exist.
+            if isinstance(e, urllib.error.HTTPError) and e.code == 404:
+                print(f"404, skipped {url}", flush=True)
+                return
+            if wait is None:
+                raise
+            print(f"{e}, again in {wait} s: {url}", flush=True)
+            time.sleep(wait)
     os.replace(tmp, path)
 
 
