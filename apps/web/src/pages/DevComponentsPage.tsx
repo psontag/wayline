@@ -71,6 +71,10 @@ import {
   ViaActions,
   ViaMarker,
   ViaRow,
+  type RideStop,
+  RideTimeline,
+  type RouteCard,
+  RouteCards,
   type TimelineHour,
   WeatherTimeline,
   MessagePanel,
@@ -631,11 +635,82 @@ const hours: TimelineHour[] = Array.from({ length: 12 }, (_, i) => {
   };
 });
 
+const rideStops: RideStop[] = [
+  {
+    km: 0,
+    hour: 9,
+    name: "Bamberg",
+    kind: "end",
+    detail: "15 km",
+    feelsLike: 9,
+    wind: { kind: "cross", speed: 17 },
+  },
+  {
+    km: 15,
+    hour: 10,
+    name: "Baunach",
+    kind: "town",
+    detail: "31 km",
+    feelsLike: 11,
+    wind: { kind: "tail", speed: 21 },
+  },
+  {
+    km: 46,
+    hour: 12.05,
+    name: "Highest point",
+    kind: "top",
+    detail: "359 m · 20 km",
+    feelsLike: 14,
+    wind: { kind: "head", speed: 25 },
+    rain: 2.3,
+  },
+  {
+    km: 66,
+    hour: 13.35,
+    name: "Bamberg",
+    kind: "end",
+    detail: "3 h 20 before sunset",
+    feelsLike: 15,
+  },
+];
+
+const loop = (lon: number, lat: number): [number, number][] =>
+  Array.from({ length: 41 }, (_, i) => {
+    const a = (i / 40) * 2 * Math.PI;
+    return [
+      10.9 + lon * Math.sin(a) * (1 + 0.3 * Math.cos(3 * a)),
+      49.9 + lat * Math.cos(a),
+    ];
+  });
+
+const loopCards: RouteCard[] = [
+  {
+    id: "a",
+    name: "via Hirschaid, Pommersfelden",
+    line: loop(0.2, 0.08),
+    color: "route2",
+    distance: 67_000,
+    ascent: 329,
+    detail: "Hillier",
+  },
+  {
+    id: "b",
+    name: "via Lohndorf",
+    line: loop(0.1, 0.12),
+    color: "route3",
+    distance: 71_000,
+    ascent: 695,
+    detail: "Hillier · Scenic",
+  },
+];
+
 function TripEditorParts() {
   const { t } = useTranslation("devComponents");
   const [hoverKm, setHoverKm] = useState<number>();
   const [rideStart, setRideStart] = useState(9);
   const [mapTime, setMapTime] = useState(10);
+  const [rideStop, setRideStop] = useState<number>();
+  const [loopId, setLoopId] = useState<string>();
   const [date, setDate] = useState("2027-06-12");
   const [name, setName] = useState("Franconia, four days");
   const [renaming, setRenaming] = useState(false);
@@ -687,6 +762,21 @@ function TripEditorParts() {
             onTimeChange={setMapTime}
           />
         </ChartPanel>
+      </Card>
+      <Card className="flex flex-col gap-3">
+        <RideTimeline
+          aria-label={t("demo.ride")}
+          stops={rideStops}
+          active={rideStop}
+          onHover={setRideStop}
+        />
+        <RouteCards
+          aria-label={t("demo.loops")}
+          routes={loopCards}
+          hoveredId={loopId}
+          onHover={setLoopId}
+          onSelect={setLoopId}
+        />
       </Card>
       <Card className="flex flex-col gap-3">
         <HotelRow

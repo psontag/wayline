@@ -2,6 +2,7 @@ import type { LonLat, Place, RouteTag } from "@wayline/domain";
 import { HOTEL_KM } from "@wayline/providers";
 import {
   Button,
+  RouteCards,
   type RouteColor,
   type StopChoice as ChoiceRow,
   StopChoices,
@@ -215,6 +216,46 @@ export function DayChoiceTable({
         </>
       }
       {...(hotels && { hotelsRadius: HOTEL_KM * 1000 })}
+    />
+  );
+}
+
+/** The day's other loops as cards. Hover previews one, a click picks it. */
+export function LoopCards({
+  state,
+  disabled,
+}: {
+  state: DayChoicesState;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("tripEditor");
+  return (
+    <RouteCards
+      aria-label={t("section.loops")}
+      routes={state.choices.flatMap(
+        ({ id, name, line, color, distance, ascent, detail, current }) =>
+          current || !line || !color
+            ? []
+            : [
+                {
+                  id,
+                  name,
+                  line,
+                  color,
+                  distance,
+                  ascent,
+                  ...(detail && { detail }),
+                },
+              ],
+      )}
+      disabled={disabled}
+      onSelect={(id) => {
+        const choice = state.choices.find((c) => c.id === id);
+        if (choice) state.onPick(choice);
+      }}
+      onHover={state.onHover}
+      {...(state.hovered && { hoveredId: state.hovered })}
+      footer={<WaysStatus state={state} />}
     />
   );
 }

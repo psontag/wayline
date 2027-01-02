@@ -18,7 +18,22 @@ test("a day trip opens in its day", async ({ page }, info) => {
   await expect(page.getByText(/^via /).first()).toBeVisible({
     timeout: 30_000,
   });
+  const way = page.getByRole("list", { name: "On the way" });
+  await expect(way.getByRole("button").first()).toContainText("09:00");
+  await expect(way.getByRole("button").nth(2)).toBeVisible();
   await screenshots(page, info, "day-trip-open");
+
+  // Taking another loop names the trip after it. Undo brings both back.
+  const title = page.getByRole("heading", { name: /^Loop from/ }).first();
+  const before = (await title.textContent()) ?? "";
+  await page
+    .getByRole("list", { name: "Other loops" })
+    .getByRole("button")
+    .first()
+    .click();
+  await expect(title).not.toHaveText(before);
+  await page.getByRole("button", { name: "Undo" }).first().click();
+  await expect(title).toHaveText(before);
 
   const time = page.getByRole("combobox", { name: "Start time" });
   await expect(time).toHaveText("09:00");

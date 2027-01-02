@@ -29,6 +29,7 @@ import { BookingLink } from "./BookingLink";
 import { DayTripHeader } from "./DayTripHeader";
 import { DestinationSection } from "./DestinationSection";
 import { HotelChoices } from "./HotelChoices";
+import { OnTheWay, type WayState } from "./OnTheWay";
 import { viaDistances } from "./routeEdits";
 import { StageChange } from "./StageChange";
 import { dayWarnings, stageWind } from "./stageWeather";
@@ -53,6 +54,7 @@ export function DayPanel({
   choices,
   selectedVia,
   onSelectVia,
+  way,
   chart,
 }: {
   /** Phones: elevation and weather, right under the header. */
@@ -78,6 +80,8 @@ export function DayPanel({
   /** Via point selected here and on the map. */
   selectedVia?: number;
   onSelectVia: (index: number | undefined) => void;
+  /** Place on the way, here, on the map and in the chart. */
+  way: WayState;
 }) {
   const { t } = useTranslation("tripEditor");
   const format = useFormat();
@@ -226,6 +230,7 @@ export function DayPanel({
           highlighted={highlightedClimb}
         />
       </PanelSection>
+      <OnTheWay trip={trip} index={index} way={way} />
       {!isLast && (
         <PanelSection
           icon="stop"

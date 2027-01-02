@@ -184,6 +184,19 @@
     "rainTick": "{{rain}}/h",
     "gustsAt": "gusts {{gusts}}"
   },
+  "rideTimeline": {
+    "km": "km {{km}}",
+    "rain": "Rain {{amount}}/h",
+    "wind": {
+      "head": "Headwind {{speed}}",
+      "cross": "Crosswind {{speed}}",
+      "tail": "Tailwind {{speed}}",
+      "calm": "Calm"
+    }
+  },
+  "routeCards": {
+    "stats": "{{distance}} · {{ascent}}"
+  },
   "climbs": {
     "none": "No real climbs",
     "summary_one": "1 climb · {{length}} at {{grade}}",
