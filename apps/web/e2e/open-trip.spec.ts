@@ -20,10 +20,11 @@ test("a link from the chat opens its trip as a draft, once", async ({
 
   await page.goto("/trips");
   await expect(page.getByRole("button", { name: /Drafts/ })).toBeVisible();
-  // Not goto: the page moves on to the trip before it has loaded, and WebKit
-  // fails on that.
-  await page.evaluate((to) => location.assign(to), path);
+  // The page moves on to the trip before it has loaded. WebKit calls that an
+  // interrupted navigation.
+  await page.goto(path).catch(() => undefined);
   await expect(page).toHaveURL(first);
+  await expect(page.getByText("From the chat").first()).toBeVisible();
 
   await page.goto("/trips");
   await page.getByRole("button", { name: /Drafts/ }).click();
