@@ -8,7 +8,12 @@ import {
   type Trip,
 } from "@wayline/domain";
 import { legPoints, setStage, withLegs } from "./edits";
-import { type Rerouted, routeThrough, type RouteTools } from "./routeThrough";
+import {
+  type Rerouted,
+  routeThrough,
+  type RouteTools,
+  type ThroughOptions,
+} from "./routeThrough";
 
 /** A route this close in length to the old one is the same route. */
 const SAME_ROUTE_M = 50;
@@ -111,15 +116,22 @@ function rerouteTarget(
   target: ViaTarget,
   at: LonLat,
   tools: RouteTools,
+  options?: ThroughOptions,
 ) {
   const first = "leg" in target ? target.leg : joinAt(stage, target.via) - 1;
   const last = first + ("leg" in target ? 1 : 2);
   if (first < 0 || last > stage.legs.length) return undefined;
-  return routeThrough(stage, first, last, at, tools);
+  return routeThrough(stage, first, last, at, tools, options);
 }
 
 const sum = (legs: Leg[], key: "distance" | "ascent") =>
   legs.reduce((total, leg) => total + leg[key], 0);
+
+export type PreviewOptions = {
+  signal?: AbortSignal;
+  /** Called with a first route when the search for a better one goes on. */
+  onFirst?: (first: ViaPreview) => void;
+};
 
 /** The route through a point while it is placed or dragged. Not saved. */
 export async function previewVia(
@@ -127,18 +139,24 @@ export async function previewVia(
   target: ViaTarget,
   at: LonLat,
   tools: RouteTools,
+  { signal, onFirst }: PreviewOptions = {},
 ): Promise<ViaPreview | undefined> {
-  const routed = await rerouteTarget(stage, target, at, tools);
-  if (!routed) return undefined;
-  const { legs } = routed;
-  const old = stage.legs.slice(routed.from, routed.to);
-  return {
-    line: legs.flatMap((l) => decodeLine(l.geometry)),
-    legs: spliced(stage, routed),
-    distance: sum(legs, "distance") - sum(old, "distance"),
-    ascent: sum(legs, "ascent") - sum(old, "ascent"),
-    twice: routed.twice,
+  const previewOf = (routed: Rerouted): ViaPreview => {
+    const { legs } = routed;
+    const old = stage.legs.slice(routed.from, routed.to);
+    return {
+      line: legs.flatMap((l) => decodeLine(l.geometry)),
+      legs: spliced(stage, routed),
+      distance: sum(legs, "distance") - sum(old, "distance"),
+      ascent: sum(legs, "ascent") - sum(old, "ascent"),
+      twice: routed.twice,
+    };
   };
+  const routed = await rerouteTarget(stage, target, at, tools, {
+    signal,
+    onFirst: onFirst && ((first) => onFirst(previewOf(first))),
+  });
+  return routed && previewOf(routed);
 }
 
 /**

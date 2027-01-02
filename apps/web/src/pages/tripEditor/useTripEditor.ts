@@ -34,6 +34,7 @@ import {
   legNow,
   moveVia,
   type NewVia,
+  type PreviewOptions,
   previewVia,
   type ViaTarget,
   removeVia,
@@ -197,11 +198,15 @@ export function useTripEditor(trip: Trip, readOnly = false) {
     void client.invalidateQueries({ queryKey: queryKeys.trip(trip.id) });
   };
 
-  const tools: RouteTools = {
+  const toolsFor = (signal?: AbortSignal): RouteTools => ({
     route: (points: LonLat[]) =>
-      routing.route(points, { profile: trip.settings.profile }),
+      routing.route(points, {
+        profile: trip.settings.profile,
+        ...(signal && { signal }),
+      }),
     snap,
-  };
+  });
+  const tools = toolsFor();
 
   // Routing can fail, e.g. when the router is down. Nothing changes then.
   // INTERNAL is a setup problem or a bug, such as route data without
@@ -392,10 +397,15 @@ export function useTripEditor(trip: Trip, readOnly = false) {
       if (canEdit) commit(toggleSavedHotel(trip, hotel));
     },
     /** The route through a point while it is placed, for a live preview. */
-    preview: (index: number, target: ViaTarget, at: LonLat) => {
+    preview: (
+      index: number,
+      target: ViaTarget,
+      at: LonLat,
+      options: PreviewOptions,
+    ) => {
       const stage = trip.stages[index];
       return stage
-        ? previewVia(stage, target, at, tools)
+        ? previewVia(stage, target, at, toolsFor(options.signal), options)
         : Promise.resolve(undefined);
     },
     // The leg and the via point are the ones on screen. By the time the edit
