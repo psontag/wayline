@@ -33,6 +33,19 @@ Each deploy holds everything on `main`. If a newer push cancels a waiting run, t
 - `.github/actions/route-data/action.yml` has the files that count as a pipeline change.
 - If a data build fails after a pipeline change, nothing deploys until it is fixed. Start it again under Actions → Route data → Run workflow.
 
+### Compatibility
+
+The app and the route data change at different times. An open browser tab can also be older than the data. So both must work with a newer or older counterpart.
+
+| Change | Rule |
+|---|---|
+| New field or file | Optional in `packages/domain/src/geodata.ts`. Without it, the app hides what needs it. |
+| Removed or renamed field | First the app stops reading it. The data drops it in a later PR. |
+| New binary layout | A new magic or `format` number. The app reads the old one too. |
+| New value in a list, e.g. a way type | The app treats unknown values as "other". |
+
+An exception is fine when this takes a lot of effort. Say so in the PR.
+
 ## Caching
 
 `apps/web/public/_headers` sets the cache headers for static files.

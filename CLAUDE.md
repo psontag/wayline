@@ -42,6 +42,7 @@ Follow `docs/07-design-system.md`. Mockups are in `design/`.
 - Done means `pnpm check` passes. UI changes are checked in light and dark on `/dev/components` or in the app.
 - Never use `PROVIDERS=live` unless asked.
 - Never edit an applied migration.
+- Keep route data and app compatible both ways: new code reads older data, older code reads new data. Break this only when it would take a lot of effort. See "Compatibility" in `docs/12-deploy.md`.
 - Prefer few dependencies.
 - Code changes go on a branch with a PR via `gh`. Docs-only changes may go to `main`.
 
